@@ -1,6 +1,7 @@
 /*
- * Ironrack — Historial: los entrenos terminados, por meses, y el detalle de
- * cada uno con sus series, para repetirlo o borrarlo.
+ * Ironrack — Calendario: cada mes, día a día, la fuerza (y el cardio, cuando
+ * lo haya) y el agua; al tocar un día, lo de ese día. Debajo, los entrenos del
+ * mes. El detalle de cada entreno, con sus series, para repetirlo o borrarlo.
  */
 (function () {
   "use strict";
@@ -8,44 +9,91 @@
   const U = IR.u, A = IR.almacen, esc = U.esc;
   const S = A.S;
 
-  function lista() {
-    const ss = S.doc.sesiones;
-    if (!ss.length) return `<section class="cabeza"><h1>Historial</h1><p>Tus entrenos terminados, del más reciente al más antiguo.</p></section>
-      <p class="vacio">Aquí aparecerán tus entrenos cuando termines el primero.</p>`;
-    const inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0);
-    const esteMes = ss.filter((s) => s.inicio >= inicioMes.getTime());
-    let mesActual = "";
-    const filas = ss.map((s) => {
-      const m = U.mes(s.inicio);
-      const cab = m !== mesActual ? `<h2>${esc((mesActual = m))}</h2>` : "";
-      const ejs = s.ejercicios;
-      return cab + `<a class="tarjeta enlace-tarjeta" href="#historial/${esc(s.id)}">
+  // El mes que se mira («2026-11») y el día elegido; se quedan mientras dura la sesión
+  let mesVisto = null, diaVisto = null;
+  const DIAS = ["L", "M", "X", "J", "V", "S", "D"];
+  const mesDe = (dd) => dd.slice(0, 7);
+  const sesionesDe = (dd) => S.doc.sesiones.filter((s) => U.dia(s.inicio) === dd);
+
+  function tarjetaSesion(s) {
+    const ejs = s.ejercicios;
+    return `<a class="tarjeta enlace-tarjeta" href="#historial/${esc(s.id)}">
         <div class="tarjeta-cab"><h3>${esc(s.nombre)}</h3><small class="suave">${esc(U.fecha(s.inicio))}</small></div>
         <ul class="resumen-ej">${ejs.slice(0, 4).map((e) =>
-          `<li><span>${U.efectivas(e.series).length} × ${esc(IR.bib.nombre(e.ej))}</span><small>${mejorSerie(e.series)}</small></li>`).join("")}
+          `<li><span>${U.efectivas(e.series).length} × ${esc(IR.bib.nombre(e.ej))}</span><small>${mejorSerie(e.ej, e.series)}</small></li>`).join("")}
           ${ejs.length > 4 ? `<li class="suave">y ${ejs.length - 4} más</li>` : ""}</ul>
         <div class="tarjeta-pie suave"><small>⏱ ${U.duracion(s.fin - s.inicio)}</small><small>${U.volumen(U.volSesion(s))}</small></div>
       </a>`;
-    }).join("");
-    return `<section class="cabeza"><h1>Historial</h1><p>Tus entrenos terminados, del más reciente al más antiguo.</p></section>
-      <div class="stats">
-        <div class="stat"><b>${esteMes.length}</b><span>este mes</span></div>
-        <div class="stat"><b>${U.volumen(esteMes.reduce((t, s) => t + U.volSesion(s), 0))}</b><span>volumen del mes</span></div>
-        <div class="stat"><b>${ss.length}</b><span>en total</span></div>
-      </div>${filas}`;
   }
 
-  // La serie con más 1RM estimado, que es la que mejor resume el ejercicio
-  function mejorSerie(series) {
+  function lista() {
+    const hoy = U.dia();
+    const ym = mesVisto || mesDe(hoy);
+    const [a, m] = ym.split("-").map(Number);
+    const primero = ym + "-01", nDias = new Date(a, m, 0).getDate();
+    const hueco = (new Date(a, m - 1, 1).getDay() + 6) % 7;
+    const sel = diaVisto && mesDe(diaVisto) === ym ? diaVisto : mesDe(hoy) === ym ? hoy : null;
+    const meta = IR.agua.meta();
+    const delMes = S.doc.sesiones.filter((s) => mesDe(U.dia(s.inicio)) === ym);
+    const celdas = [];
+    for (let i = 0; i < hueco; i++) celdas.push('<span class="cal-vacio"></span>');
+    let diasAgua = 0, mlMes = 0, diasConAgua = 0;
+    for (let d = 1; d <= nDias; d++) {
+      const dd = U.masDias(primero, d - 1), ses = sesionesDe(dd), ml = IR.agua.total(dd);
+      if (ml >= meta) diasAgua++;
+      if (IR.agua.hay(dd)) { mlMes += ml; diasConAgua++; }
+      const futuro = dd > hoy, p = Math.min(1, ml / meta);
+      const etiqueta = U.fechaLarga(U.fechaDe(dd)) + (ses.length ? ", " + (ses.length === 1 ? "1 entreno" : ses.length + " entrenos") : "") + (ml ? ", " + U.litros(ml) + " de agua" : "");
+      celdas.push(`<button class="cal-dia ${dd === hoy ? "hoy" : ""} ${dd === sel ? "elegido" : ""} ${futuro ? "futuro" : ""}" data-a="verDiaCal" data-d="${dd}" aria-pressed="${dd === sel}" aria-label="${esc(etiqueta)}" ${futuro ? "disabled" : ""}>
+        <b>${d}</b>
+        <span class="cal-marcas">${ses.length ? '<i class="m-fuerza"></i>' : ""}</span>
+        ${ml ? `<span class="cal-agua" style="--p:${(p * 100).toFixed(0)}%"></span>` : ""}
+      </button>`);
+    }
+    const nombreMes = U.mes(U.fechaDe(primero));
+    const siguiente = ym < mesDe(hoy);
+    const diaPanel = sel ? (() => {
+      const ses = sesionesDe(sel);
+      return `<h2>${esc(U.fechaLarga(U.fechaDe(sel)).replace(/ de \d{4}$/, ""))}</h2>
+        ${ses.map(tarjetaSesion).join("") || `<p class="vacio">${sel === hoy ? "Hoy aún no has entrenado." : "Ese día no entrenaste."}</p>`}
+        ${IR.agua.tarjeta(sel)}`;
+    })() : "";
+    return `<section class="cabeza"><h1>Calendario</h1><p>Lo que has entrenado y el agua que has bebido, día a día.</p></section>
+      <article class="tarjeta calendario">
+        <div class="cal-cab">
+          <button class="icono" data-a="mesCal" data-d="-1" aria-label="Mes anterior">‹</button>
+          <b>${esc(nombreMes)}</b>
+          <button class="icono" data-a="mesCal" data-d="1" aria-label="Mes siguiente" ${siguiente ? "" : "disabled"}>›</button>
+        </div>
+        <div class="cal-rejilla" role="group" aria-label="${esc(nombreMes)}">
+          ${DIAS.map((x) => `<span class="cal-semana">${x}</span>`).join("")}
+          ${celdas.join("")}
+        </div>
+        <div class="cal-leyenda"><span><i class="m-fuerza"></i>Fuerza</span><span><i class="cal-agua-ley"></i>Agua (llena: meta)</span></div>
+      </article>
+      <div class="stats">
+        <div class="stat"><b>${delMes.length}</b><span>${delMes.length === 1 ? "entreno" : "entrenos"}</span></div>
+        <div class="stat"><b>${diasAgua}</b><span>días con la meta de agua</span></div>
+        <div class="stat"><b>${diasConAgua ? U.litros(mlMes / diasConAgua) : "–"}</b><span>de agua al día</span></div>
+      </div>
+      ${diaPanel}
+      ${delMes.length ? `<h2>Entrenos de ${esc(nombreMes.toLowerCase())}</h2>${delMes.map(tarjetaSesion).join("")}` : ""}`;
+  }
+
+  // La serie que mejor resume el ejercicio: la de más 1RM estimado con kilos;
+  // con peso corporal, la de más lastre y repeticiones; en un isométrico, la más larga
+  function mejorSerie(ejId, series) {
+    const t = IR.bib.tipo(ejId);
+    const valor = (s) => (t === "kg" ? U.e1rm(s.kg, s.reps) : (s.kg || 0) * 1000 + (t === "iso" ? IR.bib.seg(s) : s.reps));
     let m = null;
-    U.efectivas(series).forEach((s) => { if (!m || U.e1rm(s.kg, s.reps) > U.e1rm(m.kg, m.reps)) m = s; });
-    return m ? `${U.kg(m.kg)} kg × ${m.reps}` : "";
+    U.efectivas(series).forEach((s) => { if (!m || valor(s) > valor(m)) m = s; });
+    return m ? IR.bib.serieTexto(t, m) : "";
   }
 
   function detalle(id) {
     const s = S.doc.sesiones.find((x) => x.id === id);
     if (!s) return '<p class="vacio">Este entreno ya no existe.</p><a class="btn ancho" href="#historial">Volver</a>';
-    return `<a class="volver" href="#historial">‹ Historial</a>
+    return `<a class="volver" href="#historial">‹ Calendario</a>
       <section class="cabeza"><h1>${esc(s.nombre)}</h1>
         <p class="suave">${esc(U.fechaLarga(s.inicio))} · ${esc(U.hora(s.inicio))}–${esc(U.hora(s.fin))}</p></section>
       <div class="stats">
@@ -56,11 +104,14 @@
       ${s.notas ? `<p class="notas">${esc(s.notas)}</p>` : ""}
       ${s.ejercicios.map((e) => {
         let n = 0;
+        const t = IR.bib.tipo(e.ej), lastre = (kg) => (kg ? (kg > 0 ? "+" : "−") + U.kg(Math.abs(kg)) : "–");
+        const cab = t === "kg" ? "<th>Kg</th><th>Reps</th><th>1RM est.</th>" : t === "iso" ? "<th>Lastre</th><th>Segundos</th>" : "<th>Lastre</th><th>Reps</th>";
+        const celdas = (x) => (t === "kg" ? `<td>${U.kg(x.kg)}</td><td>${x.reps}</td><td class="suave">${x.tipo === "cal" ? "" : U.kg(Math.round(U.e1rm(x.kg, x.reps) * 10) / 10)}</td>`
+          : `<td>${lastre(x.kg)}</td><td>${t === "iso" ? IR.bib.seg(x) + " s" : x.reps}</td>`);
         return `<article class="ej">
           <header><a class="ej-nombre" href="#progreso/${esc(e.ej)}">${esc(IR.bib.nombre(e.ej))}</a></header>
-          <table class="tabla-series"><thead><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>1RM est.</th></tr></thead><tbody>
-          ${e.series.map((x) => `<tr class="${x.tipo === "cal" ? "cal" : ""}"><td>${x.tipo === "cal" ? "C" : ++n}</td><td>${U.kg(x.kg)}</td><td>${x.reps}</td>
-            <td class="suave">${x.tipo === "cal" ? "" : U.kg(Math.round(U.e1rm(x.kg, x.reps) * 10) / 10)}</td></tr>`).join("")}
+          <table class="tabla-series"><thead><tr><th>Serie</th>${cab}</tr></thead><tbody>
+          ${e.series.map((x) => `<tr class="${x.tipo === "cal" ? "cal" : ""}"><td>${x.tipo === "cal" ? "C" : ++n}</td>${celdas(x)}</tr>`).join("")}
           </tbody></table></article>`;
       }).join("")}
       <button class="btn primario ancho" data-a="repetirSesion" data-id="${esc(s.id)}">Repetir este entreno</button>
@@ -71,6 +122,14 @@
   IR.vistas.historial = { html: (id) => (id ? detalle(id) : lista()) };
 
   Object.assign(IR.acc, {
+    verDiaCal(el) { diaVisto = el.dataset.d; IR.app.render(true); },
+    mesCal(el) {
+      const [a, m] = (mesVisto || mesDe(U.dia())).split("-").map(Number), f = new Date(a, m - 1 + +el.dataset.d, 1);
+      mesVisto = f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0");
+      if (mesVisto > mesDe(U.dia())) mesVisto = mesDe(U.dia());
+      diaVisto = null;
+      IR.app.render(true);
+    },
     async borrarSesion(el) {
       const s = S.doc.sesiones.find((x) => x.id === el.dataset.id);
       if (!s || !(await IR.ui.confirmar("¿Borrar este entreno?", { detalle: s.nombre + " · " + U.fecha(s.inicio) + ". No se puede deshacer.", si: "Borrar", peligro: true }))) return;

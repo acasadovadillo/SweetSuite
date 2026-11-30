@@ -4,7 +4,7 @@
  * La entrada es la de SweetSuite: Ironrack arranca ya con la cuenta abierta,
  * con el secreto que le da SweetSuite (suite-puente.js).
  *
- * Las vistas se eligen por el hash: #entrenar, #historial/<id>, #progreso/<ej>,
+ * Las vistas se eligen por el hash: #entrenar, #historial (el calendario) y #historial/<id>, #progreso/<ej>,
  * #rutinas/<id>, #ejercicios, #ajustes/<pestaña>. Cada vista es una función que
  * devuelve HTML a partir del documento; volver a pintar es volver a llamarla.
  */
@@ -13,7 +13,7 @@
   const IR = (window.IR = window.IR || {});
   const U = IR.u, A = IR.almacen, esc = U.esc, $ = IR.ui.$;
   const S = A.S;
-  const VERSION = "2.1.0";
+  const VERSION = "2.3.0";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -114,7 +114,7 @@
   // título, una línea gris y el contenido. Los nombres compartidos son los
   // mismos en las dos apps (Apariencia, Sincronización, Seguridad).
   const PESTANAS = [
-    ["entreno", "Entreno", "Lo que pasa mientras entrenas."],
+    ["entreno", "Entreno", "Lo que pasa mientras entrenas, y el agua."],
     ["apariencia", "Apariencia", ""],
     ["sincronizacion", "Sincronización", "La copia cifrada de tus entrenos en GitHub."],
     ["seguridad", "Seguridad", "Copias de tus datos y tu cuenta de SweetSuite."],
@@ -137,6 +137,14 @@
               `<option value="${s}" ${s === aj.descanso ? "selected" : ""}>${s < 60 ? s + " s" : U.reloj(s * 1000).replace(/^0/, "") + " min"}</option>`).join("")}</select>`)}
           ${fila("Pitido al terminar el descanso", "Y vibración, si el dispositivo lo permite.",
             `<input type="checkbox" class="conmutador" data-cambio="ajSonido" aria-label="Pitido al terminar el descanso" ${aj.sonido !== false ? "checked" : ""}>`)}
+        </div>
+        <h2>Agua</h2>
+        <div class="tarjeta filas">
+          ${fila("Meta de cada día", "La que tú quieras. Sale en Entrenar y en el calendario.",
+            `<select class="selector" data-cambio="ajMetaAgua" aria-label="Meta de agua">${[1000, 1500, 2000, 2500, 3000, 3500, 4000].map((ml) =>
+              `<option value="${ml}" ${ml === IR.agua.meta() ? "selected" : ""}>${U.litros(ml)}</option>`).join("")}</select>`)}
+          ${fila("Preguntar por el agua de ayer", "Si un día no apuntas nada, al día siguiente te lo pregunta una vez.",
+            `<input type="checkbox" class="conmutador" data-cambio="ajPreguntarAgua" aria-label="Preguntar por el agua de ayer" ${aj.preguntarAgua !== false ? "checked" : ""}>`)}
         </div>`;
     },
 
@@ -206,6 +214,8 @@
 
   Object.assign(IR.acc, {
     ajDescanso: (el) => A.cambiarAjustes((a) => { a.descanso = +el.value; }, { render: false }),
+    ajMetaAgua: (el) => A.cambiarAjustes((a) => { a.metaAgua = +el.value; }, { render: false }),
+    ajPreguntarAgua: (el) => A.cambiarAjustes((a) => { a.preguntarAgua = el.checked; }, { render: false }),
     ajSonido: (el) => A.cambiarAjustes((a) => { a.sonido = el.checked; }, { render: false }),
     ajAcento: (el) => { IR.tema.aplicar(el.dataset.c); A.cambiarAjustes((a) => { a.acento = el.dataset.c; }); },
     // Mientras se arrastra en el selector de color solo se pinta; al soltar, se guarda
@@ -343,13 +353,6 @@
       pendiente: () => A.pendiente(),
       alCambiarClaves: async () => { await A.refrescarClaves(); render(true); },
       llaveroCambiado: () => A.sincronizar({ forzar: true }),
-      // Odisea pide los entrenos: solo cuándo y cuánto duraron. «completo» si
-      // lo de aquí es lo de GitHub (así sabe que lo que falta está borrado).
-      async contar(a) {
-        if (a !== "odisea" || !S.doc) return null;
-        await A.sincronizar();
-        return { completo: S.estado === "ok", entrenos: S.doc.sesiones.map((s) => ({ id: s.id, inicio: s.inicio, fin: s.fin })) };
-      },
     });
     arrancar();
   }
@@ -366,7 +369,11 @@
     if (!location.hash) history.replaceState(null, "", "#entrenar");
     render(true);
     pintarEstado();
+    // Lo del agua de ayer, cuando ya ha llegado lo de GitHub
+    setTimeout(() => IR.agua.preguntar(), 3000);
   }
+  // Y al volver a la app otro día
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.doc) setTimeout(() => IR.agua.preguntar(), 1500); });
 
   const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="20" width="7" height="24" rx="2"/><rect x="14" y="14" width="8" height="36" rx="2"/><rect x="42" y="14" width="8" height="36" rx="2"/><rect x="51" y="20" width="7" height="24" rx="2"/><rect x="22" y="29" width="20" height="6" rx="1"/></svg>`;
 
@@ -378,8 +385,7 @@
     $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].map((a) => a.outerHTML).join("");
     // El inicio de SweetSuite y las demás apps de la cuenta
     const ICONOS = { solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
-      agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>',
-      odisea: '<path d="M12 3 4 6.8v5.2c0 4.6 3.3 8 8 9 4.7-1 8-4.4 8-9V6.8L12 3Z"/><path d="m12 8 1.2 2.5 2.8.4-2 1.9.5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-1.9 2.8-.4L12 8Z"/>' };
+      agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>' };
     $("#nav-suite").innerHTML = `<a href="#" data-a="volverSuite"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Inicio</a>` +
       IR.suite.apps().filter((a) => a.id !== "ironrack").map((a) =>
         `<a href="#" data-a="irApp" data-app="${esc(a.id)}"><svg viewBox="0 0 24 24">${ICONOS[a.id] || '<use href="#i-suite"/>'}</svg>${esc(a.nombre)}</a>`).join("");

@@ -54,9 +54,19 @@
 
   // Las series de calentamiento no cuentan para récords ni volumen.
   const efectivas = (series) => (series || []).filter((s) => s.tipo !== "cal");
-  const volSeries = (series) => efectivas(series).reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0);
+  // Sin lastre o con asistencia no hay volumen; los isométricos no tienen
+  // repeticiones, así que tampoco suman
+  const volSeries = (series) => efectivas(series).reduce((t, s) => t + Math.max(0, s.kg || 0) * (s.seg != null ? 0 : s.reps || 0), 0);
   const volSesion = (ses) => (ses.ejercicios || []).reduce((t, e) => t + volSeries(e.series), 0);
   const nSeries = (ses) => (ses.ejercicios || []).reduce((t, e) => t + efectivas(e.series).length, 0);
+
+  // El día de una fecha, en la hora de aquí («2026-11-30»), y vuelta a fecha a
+  // mediodía (así sumar días no tropieza con el cambio de hora)
+  const dia = (t) => { const d = new Date(t == null ? Date.now() : t); return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate()); };
+  const fechaDe = (dd) => { const [a, m, d] = dd.split("-").map(Number); return new Date(a, m - 1, d, 12).getTime(); };
+  const masDias = (dd, n) => { const f = new Date(fechaDe(dd)); f.setDate(f.getDate() + n); return dia(f); };
+  // 1,5 L o 750 ml
+  const litros = (ml) => (ml >= 1000 ? nf.format(Math.round(ml / 50) / 20) + " L" : Math.round(ml) + " ml");
 
   // Lunes 00:00 de la semana de t
   function lunes(t) {
@@ -68,6 +78,6 @@
 
   IR.u = {
     esc, uid, num, kg, volumen, fecha, fechaLarga, hora, mes, corta, reloj, duracion,
-    e1rm, efectivas, volSeries, volSesion, nSeries, lunes,
+    e1rm, efectivas, volSeries, volSesion, nSeries, lunes, dia, fechaDe, masDias, litros,
   };
 })();

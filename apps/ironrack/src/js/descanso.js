@@ -115,5 +115,5 @@
     descansoSaltar: () => parar(),
   });
 
-  IR.descanso = { iniciar, parar, pintar, desbloquear };
+  IR.descanso = { iniciar, parar, pintar, desbloquear, pitar };
 })();

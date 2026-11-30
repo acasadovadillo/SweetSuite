@@ -16,7 +16,7 @@
       <button class="btn primario ancho" data-a="nuevaRutina">+ Nueva rutina</button>
       ${rs.length ? rs.map((r) => `<article class="tarjeta">
           <a class="tarjeta-cab enlace-tarjeta" href="#rutinas/${esc(r.id)}"><h3>${esc(r.nombre)}</h3><span class="suave">${r.ejercicios.length} ejercicios ›</span></a>
-          <ul class="resumen-ej">${r.ejercicios.map((x) => `<li><span>${esc(IR.bib.nombre(x.ej))}</span><small>${x.series} × ${x.reps || "–"}${x.kg ? " · " + U.kg(x.kg) + " kg" : ""}${x.descanso ? " · " + IR.entrenar.textoDescanso(x.descanso) : ""}</small></li>`).join("")}</ul>
+          <ul class="resumen-ej">${r.ejercicios.map((x) => `<li><span>${esc(IR.bib.nombre(x.ej))}</span><small>${x.series} × ${x.reps || "–"}${IR.bib.tipo(x.ej) === "iso" ? " s" : ""}${x.kg ? " · " + (IR.bib.tipo(x.ej) === "kg" ? "" : "+") + U.kg(x.kg) + " kg" : ""}${x.descanso ? " · " + IR.entrenar.textoDescanso(x.descanso) : ""}</small></li>`).join("")}</ul>
           <div class="tarjeta-pie"><span></span><button class="btn primario" data-a="empezarRutina" data-id="${esc(r.id)}" ${r.ejercicios.length ? "" : "disabled"}>Empezar</button></div>
         </article>`).join("")
         : '<p class="vacio">Aún no tienes rutinas. Crea una, o guarda como rutina un entreno al terminarlo.</p>'}`;
@@ -41,8 +41,8 @@
               <b>${x.series}</b>
               <button class="icono" data-a="seriesRutina" data-id="${esc(r.id)}" data-i="${i}" data-d="1" aria-label="Más series">+</button>
             </div></div>
-          <label class="campo"><span>Reps</span><input inputmode="numeric" value="${x.reps != null ? x.reps : ""}" placeholder="–" data-on="objRutina" data-id="${esc(r.id)}" data-i="${i}" data-campo="reps"></label>
-          <label class="campo"><span>Kg</span><input inputmode="decimal" value="${x.kg != null ? esc(String(x.kg).replace(".", ",")) : ""}" placeholder="–" data-on="objRutina" data-id="${esc(r.id)}" data-i="${i}" data-campo="kg"></label>
+          <label class="campo"><span>${IR.bib.tipo(x.ej) === "iso" ? "Segundos" : "Reps"}</span><input inputmode="numeric" value="${x.reps != null ? x.reps : ""}" placeholder="–" data-on="objRutina" data-id="${esc(r.id)}" data-i="${i}" data-campo="reps"></label>
+          <label class="campo"><span>${IR.bib.tipo(x.ej) === "kg" ? "Kg" : "Lastre"}</span><input inputmode="decimal" value="${x.kg != null ? esc(String(x.kg).replace(".", ",")) : ""}" placeholder="–" data-on="objRutina" data-id="${esc(r.id)}" data-i="${i}" data-campo="kg"></label>
           <label class="campo"><span>Descanso</span><select class="selector" data-cambio="descansoRutina" data-id="${esc(r.id)}" data-i="${i}" aria-label="Descanso">${IR.entrenar.DESCANSOS.map((d) =>
             `<option value="${d}" ${d === (x.descanso || IR.entrenar.descansoDe(x.ej)) ? "selected" : ""}>${IR.entrenar.textoDescanso(d)}</option>`).join("")}</select></label>
         </div>
@@ -67,7 +67,7 @@
     const ejercicios = ses.ejercicios.map((e) => {
       const ef = U.efectivas(e.series);
       const ult = ef[ef.length - 1] || e.series[e.series.length - 1];
-      return { ej: e.ej, series: Math.max(1, ef.length), reps: ult ? ult.reps : null, kg: ult ? ult.kg : null, descanso: e.descanso || null };
+      return { ej: e.ej, series: Math.max(1, ef.length), reps: ult ? (IR.bib.tipo(e.ej) === "iso" ? IR.bib.seg(ult) : ult.reps) : null, kg: ult ? ult.kg : null, descanso: e.descanso || null };
     });
     crear(ses.nombre, ejercicios);
     IR.ui.aviso("Rutina creada");
@@ -96,7 +96,7 @@
     async anadirEjRutina(el) {
       const id = el.dataset.id;
       const ids = await IR.ui.elegirEjercicios();
-      if (ids.length) A.cambiarItem("rutinas", id, (r) => { r.ejercicios.push(...ids.map((ej) => ({ ej, series: 3, reps: 10, kg: null, descanso: IR.entrenar.descansoDe(ej) }))); });
+      if (ids.length) A.cambiarItem("rutinas", id, (r) => { r.ejercicios.push(...ids.map((ej) => ({ ej, series: 3, reps: IR.bib.tipo(ej) === "iso" ? 30 : 10, kg: null, descanso: IR.entrenar.descansoDe(ej) }))); });
     },
     async borrarRutina(el) {
       const r = S.doc.rutinas.find((x) => x.id === el.dataset.id);

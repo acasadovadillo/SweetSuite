@@ -38,12 +38,14 @@
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
 
   // ── El documento ──
-  const COLECCIONES = ["ejercicios", "rutinas", "sesiones"];
+  // agua: un apunte por cada vaso ({ dia, ml }), que se suman; así dos
+  // dispositivos que apuntan a la vez no se pisan
+  const COLECCIONES = ["ejercicios", "rutinas", "sesiones", "agua"];
 
   function nuevo() {
     return {
       v: 1, creado: Date.now(), mod: Date.now(),
-      ejercicios: [], rutinas: [], sesiones: [],
+      ejercicios: [], rutinas: [], sesiones: [], agua: [],
       actual: null, actualMod: 0,
       ajustes: { descanso: 90, sonido: true, mod: 0 },
       borrados: {},

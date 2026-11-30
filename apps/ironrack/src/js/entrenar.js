@@ -37,10 +37,20 @@
     return S.doc.ajustes.descanso || 90;
   }
   const descansoEj = (ej) => ej.descanso || S.doc.ajustes.descanso || 90;
+  // Qué se cuenta en cada serie: repeticiones o, en un isométrico, segundos
+  const tipoEj = (ej) => IR.bib.tipo(ej.ej);
+  const campo = (ej) => (tipoEj(ej) === "iso" ? "seg" : "reps");
+  const valorDe = (s, c) => (c === "seg" ? IR.bib.seg(s) : s.reps);
+  // ¿Asistencia (los kilos restan)? Lo elegido; si no, lo de la última vez
+  const asistDe = (ej) => (ej.asistencia != null ? !!ej.asistencia : U.efectivas(IR.analisis.previo(ej.ej)).some((s) => s.kg < 0));
   // Lo que se busca en un ejercicio: las repeticiones del plan de su primera serie
-  const repsObjetivo = (ej) => { const s = ej.series.find((x) => x.tipo !== "cal" && x.obj && x.obj.reps != null); return s ? s.obj.reps : null; };
-  const nuevoEj = (id, n, reps) => ({ uid: U.uid(), ej: id, descanso: descansoDe(id),
-    series: Array.from({ length: n }, () => serieVacia(reps != null ? { reps } : null)) });
+  // (o los segundos, en un isométrico)
+  const repsObjetivo = (ej) => { const c = campo(ej), s = ej.series.find((x) => x.tipo !== "cal" && x.obj && x.obj[c] != null); return s ? s.obj[c] : null; };
+  const nuevoEj = (id, n, objetivo) => {
+    const c = IR.bib.tipo(id) === "iso" ? "seg" : "reps";
+    return { uid: U.uid(), ej: id, descanso: descansoDe(id),
+      series: Array.from({ length: n }, () => serieVacia(objetivo != null ? { [c]: objetivo } : null)) };
+  };
 
   // Preparar: la sesión existe, pero sin reloj
   async function empezar({ nombre, rutina = null, ejercicios = [] }) {
@@ -56,14 +66,15 @@
     window.scrollTo(0, 0);
   }
 
+  // En la rutina, «reps» es el objetivo: repeticiones o, en un isométrico, segundos
   const desdeRutina = (r) => r.ejercicios.map((x) => ({
     uid: U.uid(), ej: x.ej, descanso: x.descanso || descansoDe(x.ej),
-    series: Array.from({ length: Math.max(1, x.series || 1) }, () => serieVacia({ kg: x.kg, reps: x.reps })),
+    series: Array.from({ length: Math.max(1, x.series || 1) }, () => serieVacia({ kg: x.kg, [IR.bib.tipo(x.ej) === "iso" ? "seg" : "reps"]: x.reps })),
   }));
 
   const desdeSesion = (ses) => ses.ejercicios.map((e) => ({
     uid: U.uid(), ej: e.ej, descanso: e.descanso || descansoDe(e.ej),
-    series: e.series.map((s) => Object.assign(serieVacia({ kg: s.kg, reps: s.reps }), { tipo: s.tipo || "normal" })),
+    series: e.series.map((s) => Object.assign(serieVacia(IR.bib.tipo(e.ej) === "iso" ? { kg: s.kg, seg: IR.bib.seg(s) } : { kg: s.kg, reps: s.reps }), { tipo: s.tipo || "normal" })),
   }));
 
   function empezarRutina(id) {
@@ -92,15 +103,17 @@
   function sugerencia(ej, j, previos) {
     const s = ej.series[j], p = previaDe(ej, j, previos) || {}, o = s.obj || {};
     const arriba = j > 0 ? valorO(ej, j - 1, previos) : {};
+    const c = campo(ej), pv = p.kg !== undefined || p.reps !== undefined ? valorDe(p, c) : null;
     return {
       kg: p.kg != null ? p.kg : o.kg != null ? o.kg : arriba.kg,
-      reps: o.reps != null ? o.reps : p.reps != null ? p.reps : arriba.reps,
+      [c]: o[c] != null ? o[c] : pv != null ? pv : arriba[c],
     };
   }
   function valorO(ej, j, previos) {
-    const s = ej.series[j], sug = sugerencia(ej, j, previos);
-    return { kg: s.kg != null ? s.kg : sug.kg, reps: s.reps != null ? s.reps : sug.reps };
+    const s = ej.series[j], sug = sugerencia(ej, j, previos), c = campo(ej);
+    return { kg: s.kg != null ? s.kg : sug.kg, [c]: s[c] != null ? s[c] : sug[c] };
   }
+
 
   // ── Vista ──
   function htmlInicio() {
@@ -138,6 +151,7 @@
         <div class="stat"><b>${d.sesiones.length}</b><span>entrenos</span></div>
       </div>
       <button class="btn primario grande ancho" data-a="empezarVacio">Nuevo entreno</button>
+      ${IR.agua.tarjeta(U.dia())}
       <h2>Tus rutinas</h2>
       ${rutinas || `<article class="tarjeta vacia"><p>Guarda tus rutinas (Push, Pull, Pierna…) para empezar con todo ya puesto.</p>
         <button class="btn" data-a="nuevaRutina">Crear rutina</button></article>`}
@@ -150,20 +164,57 @@
         </article>` : ""}`;
   }
 
+  // El cronómetro de un isométrico: en memoria, de la serie que se está aguantando
+  let crono = null;          // { uid, is, inicio, avisado }
+  const ICONO_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+  const ICONO_PARAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/></svg>';
+
+  // Al llegar a los segundos que se buscan, un pitido (y se sigue contando)
+  setInterval(() => {
+    if (!crono || crono.avisado || !S.doc || !S.doc.actual) return;
+    const ej = S.doc.actual.ejercicios.find((e) => e.uid === crono.uid);
+    const s = ej && ej.series[crono.is], obj = s && s.obj && s.obj.seg;
+    if (obj && Date.now() - crono.inicio >= obj * 1000) {
+      crono.avisado = true;
+      IR.descanso.pitar();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+  }, 250);
+
+  // «Anterior», corto: 80 × 8, +10 × 8, 8, 45 s, +5 · 45 s
+  function antTexto(t, p) {
+    if (!p) return "–";
+    const lastre = p.kg ? (p.kg > 0 ? "+" : "−") + U.kg(Math.abs(p.kg)) : "";
+    if (t === "iso") return (lastre ? lastre + " · " : "") + IR.bib.seg(p) + " s";
+    if (t === "corporal") return lastre ? lastre + " × " + p.reps : String(p.reps);
+    return `${U.kg(p.kg)} × ${p.reps}`;
+  }
+
   function htmlSerie(ej, ie, j, previos, numero, toca) {
-    const s = ej.series[j];
+    const s = ej.series[j], t = tipoEj(ej), c = campo(ej);
     const sug = sugerencia(ej, j, previos);
     const p = previaDe(ej, j, previos);
-    const ant = p ? `${U.kg(p.kg)} × ${p.reps}` : "–";
     const cal = s.tipo === "cal";
-    return `<div class="serie ${s.hecha ? "hecha" : ""} ${cal ? "cal" : ""} ${toca ? "toca" : ""}" ${toca ? 'id="serie-toca"' : ""}>
+    // El lastre se escribe sin signo; con asistencia se guarda en negativo
+    const kgVer = (v) => (v == null ? null : t === "kg" ? v : Math.abs(v));
+    const kgPh = sug.kg != null ? U.kg(kgVer(sug.kg)) : t === "kg" ? "kg" : "0";
+    const corriendo = crono && crono.uid === ej.uid && crono.is === j;
+    const etiqueta = t === "kg" ? "Kilos" : asistDe(ej) ? "Asistencia en kilos" : "Lastre en kilos";
+    let boton;
+    if (t === "iso" && !s.hecha && corriendo) boton = `<button class="ok crono-on" data-a="pararCrono" data-ie="${ie}" data-is="${j}" aria-label="Parar y apuntar">${ICONO_PARAR}</button>`;
+    else if (t === "iso" && !s.hecha && s.seg == null) boton = `<button class="ok crono" data-a="cronoSerie" data-ie="${ie}" data-is="${j}" aria-label="Empezar a contar">${ICONO_PLAY}</button>`;
+    else boton = `<button class="ok" data-a="hecha" data-ie="${ie}" data-is="${j}" aria-label="${s.hecha ? "Desmarcar" : "Marcar hecha"}">✓</button>`;
+    const valor = corriendo
+      ? `<span class="crono-tiempo" data-reloj="${crono.inicio}" aria-live="off">${U.reloj(Date.now() - crono.inicio)}</span>`
+      : `<input class="reps" inputmode="numeric" enterkeyhint="done" data-on="valorSerie" data-ie="${ie}" data-is="${j}" data-campo="${c}"
+        value="${s[c] != null ? s[c] : ""}" placeholder="${sug[c] != null ? sug[c] : c === "seg" ? "s" : "reps"}" aria-label="${c === "seg" ? "Segundos" : "Repeticiones"}">`;
+    return `<div class="serie ${s.hecha ? "hecha" : ""} ${cal ? "cal" : ""} ${toca ? "toca" : ""} ${corriendo ? "corriendo" : ""}" ${toca ? 'id="serie-toca"' : ""}>
       <button class="n" data-a="menuSerie" data-ie="${ie}" data-is="${j}" aria-label="Opciones de la serie">${cal ? "C" : numero}</button>
-      <span class="ant">${ant}</span>
+      <span class="ant">${antTexto(t, p)}</span>
       <input class="kg" inputmode="decimal" enterkeyhint="next" data-on="valorSerie" data-ie="${ie}" data-is="${j}" data-campo="kg"
-        value="${s.kg != null ? esc(String(s.kg).replace(".", ",")) : ""}" placeholder="${sug.kg != null ? esc(U.kg(sug.kg)) : "kg"}" aria-label="Kilos">
-      <input class="reps" inputmode="numeric" enterkeyhint="done" data-on="valorSerie" data-ie="${ie}" data-is="${j}" data-campo="reps"
-        value="${s.reps != null ? s.reps : ""}" placeholder="${sug.reps != null ? sug.reps : "reps"}" aria-label="Repeticiones">
-      <button class="ok" data-a="hecha" data-ie="${ie}" data-is="${j}" aria-label="${s.hecha ? "Desmarcar" : "Marcar hecha"}">✓</button>
+        value="${s.kg != null && (t === "kg" || s.kg !== 0 || s.hecha) ? esc(String(kgVer(s.kg)).replace(".", ",")) : ""}" placeholder="${esc(kgPh)}" aria-label="${etiqueta}">
+      ${valor}
+      ${boton}
     </div>`;
   }
 
@@ -179,7 +230,7 @@
         <button class="icono" data-a="menuEj" data-ie="${ie}" aria-label="Opciones del ejercicio">⋯</button>
       </header>
       <div class="series">
-        <div class="serie cab"><span>Serie</span><span>Anterior</span><span>Kg</span><span>Reps</span><span></span></div>
+        <div class="serie cab"><span>Serie</span><span>Anterior</span><span>${tipoEj(ej) === "kg" ? "Kg" : asistDe(ej) ? "Asist." : "Lastre"}</span><span>${campo(ej) === "seg" ? "Seg" : "Reps"}</span><span></span></div>
         ${filas}
       </div>
       <button class="btn fantasma ancho" data-a="masSerie" data-ie="${ie}">+ Añadir serie</button>
@@ -190,7 +241,7 @@
     let hechas = 0, total = 0, vol = 0;
     a.ejercicios.forEach((e) => e.series.forEach((s) => {
       total++;
-      if (s.hecha) { hechas++; if (s.tipo !== "cal") vol += (s.kg || 0) * (s.reps || 0); }
+      if (s.hecha) { hechas++; vol += U.volSeries([s]); }
     }));
     return { hechas, total, vol };
   }
@@ -210,8 +261,10 @@
     if (!x) return null;
     const ej = a.ejercicios[x.ie], efectivas = ej.series.filter((s) => s.tipo !== "cal");
     const cal = x.s.tipo === "cal", n = efectivas.indexOf(x.s) + 1;
-    const v = valorO(ej, x.is, IR.analisis.previo(ej.ej));
-    const peso = v.kg != null && v.reps != null ? U.kg(v.kg) + " kg × " + v.reps : v.reps != null ? v.reps + " reps" : "";
+    const v = valorO(ej, x.is, IR.analisis.previo(ej.ej)), t = tipoEj(ej);
+    const peso = t === "kg" ? (v.kg != null && v.reps != null ? U.kg(v.kg) + " kg × " + v.reps : v.reps != null ? v.reps + " reps" : "")
+      : t === "iso" ? (v.seg != null ? IR.bib.serieTexto("iso", { kg: v.kg || 0, seg: v.seg }) : "")
+      : v.reps != null ? IR.bib.serieTexto("corporal", { kg: v.kg || 0, reps: v.reps }) : "";
     const serie = cal ? "Calentamiento" : "Serie " + n + " de " + efectivas.length;
     return { ej: IR.bib.nombre(ej.ej), serie, donde: serie + " · " + IR.bib.nombre(ej.ej), peso };
   }
@@ -242,7 +295,7 @@
       <input class="titulo-sesion" value="${esc(a.nombre)}" placeholder="${esc(nombreDelDia())}" data-on="nombreSesion" aria-label="Nombre del entreno" maxlength="60">
       ${a.ejercicios.map((e, i) => {
         const prev = U.efectivas(IR.analisis.previo(e.ej)), ult = prev[prev.length - 1];
-        const n = e.series.filter((s) => s.tipo !== "cal").length, reps = repsObjetivo(e);
+        const n = e.series.filter((s) => s.tipo !== "cal").length, reps = repsObjetivo(e), iso = campo(e) === "seg";
         return `<article class="ej editor-ej" id="ej-${esc(e.uid)}">
           <header><span class="ej-nombre">${esc(IR.bib.nombre(e.ej))}</span>
             <span class="acciones-ej">
@@ -257,11 +310,11 @@
                 <b>${n}</b>
                 <button class="icono" data-a="seriesPrep" data-i="${i}" data-d="1" aria-label="Más series">+</button>
               </div></div>
-            <label class="campo"><span>Reps</span><input inputmode="numeric" value="${reps != null ? reps : ""}" placeholder="–" data-on="repsPrep" data-i="${i}" aria-label="Repeticiones de ${esc(IR.bib.nombre(e.ej))}"></label>
+            <label class="campo"><span>${iso ? "Segundos" : "Reps"}</span><input inputmode="numeric" value="${reps != null ? reps : ""}" placeholder="–" data-on="repsPrep" data-i="${i}" aria-label="${iso ? "Segundos" : "Repeticiones"} de ${esc(IR.bib.nombre(e.ej))}"></label>
             <label class="campo"><span>Descanso</span><select class="selector" data-cambio="descansoPrep" data-i="${i}" aria-label="Descanso de ${esc(IR.bib.nombre(e.ej))}">${DESCANSOS.map((d) =>
               `<option value="${d}" ${d === descansoEj(e) ? "selected" : ""}>${textoDescanso(d)}</option>`).join("")}</select></label>
           </div>
-          <p class="suave pequeno-izq">${ult ? "La última vez: " + U.kg(ult.kg) + " kg × " + ult.reps + " · " + U.fecha(IR.analisis.historialDe(e.ej).slice(-1)[0].ses.inicio) : "Primera vez: los kilos, al entrenar."}</p>
+          <p class="suave pequeno-izq">${ult ? "La última vez: " + IR.bib.serieTexto(tipoEj(e), ult) + " · " + U.fecha(IR.analisis.historialDe(e.ej).slice(-1)[0].ses.inicio) : "Primera vez: los kilos, al entrenar."}</p>
         </article>`;
       }).join("") || '<p class="vacio">Añade los ejercicios que vas a hacer.</p>'}
       <button class="btn ancho" data-a="anadirEj">+ Añadir ejercicios</button>
@@ -273,6 +326,30 @@
   }
 
   IR.vistas.entrenar = { html: () => (S.doc.actual ? htmlActual() : htmlInicio()) };
+
+
+  // Marcar (o desmarcar) una serie hecha. Lo que no se ha escrito se toma de lo
+  // propuesto en la casilla.
+  function marcar(ie, is) {
+    const ej = S.doc.actual.ejercicios[ie], s = ej.series[is], c = campo(ej);
+    if (s.hecha) { A.cambiarActual(() => { s.hecha = false; }); return; }
+    const v = valorO(ej, is, IR.analisis.previo(ej.ej));
+    if (!v[c]) { IR.ui.aviso(c === "seg" ? "Escribe los segundos, o pulsa ▶ para contarlos" : "Escribe las repeticiones"); return; }
+    A.cambiarActual(() => {
+      s.kg = v.kg != null ? v.kg : 0;
+      s[c] = v[c];
+      s.hecha = true;
+    });
+    const a = S.doc.actual, sig = siguiente(a, { ie, is });
+    // El descanso es el de este ejercicio; la barra dice lo que viene
+    if (s.tipo !== "cal" && sig) IR.descanso.iniciar(descansoEj(ej), textoSiguiente(a, sig));
+    else if (!sig) { IR.descanso.parar(); IR.ui.aviso("¡Todo hecho! Pulsa Terminar para guardarlo", "var(--ok)"); }
+    // Si lo siguiente es otro ejercicio, se baja hasta él
+    if (sig && sig.ie !== ie) {
+      const el2 = document.getElementById("ej-" + a.ejercicios[sig.ie].uid);
+      if (el2) setTimeout(() => el2.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+    }
+  }
 
   // ── Acciones ──
   const serieDe = (el) => S.doc.actual.ejercicios[+el.dataset.ie].series[+el.dataset.is];
@@ -287,40 +364,32 @@
     },
 
     valorSerie(el) {
-      const campo = el.dataset.campo;
+      const campo = el.dataset.campo, ej = S.doc.actual.ejercicios[+el.dataset.ie];
       let v = U.num(el.value);
-      if (v != null && campo === "reps") v = Math.max(0, Math.round(v));
+      if (v != null && (campo === "reps" || campo === "seg")) v = Math.max(0, Math.round(v));
       if (v != null && v < 0) v = null;
+      // Con asistencia, los kilos restan
+      if (v != null && campo === "kg" && tipoEj(ej) !== "kg" && asistDe(ej)) v = -v;
       A.cambiarActual(() => { serieDe(el)[campo] = v; }, { render: false });
       const m = IR.ui.$("#volumen-actual");
       if (m) m.textContent = textoMeta(meta(S.doc.actual));
     },
 
-    hecha(el) {
-      const ie = +el.dataset.ie, is = +el.dataset.is;
-      const ej = S.doc.actual.ejercicios[ie];
-      const s = ej.series[is];
-      if (s.hecha) {
-        A.cambiarActual(() => { s.hecha = false; });
-        return;
-      }
-      // Lo que no se ha escrito se toma de lo propuesto en la casilla
-      const v = valorO(ej, is, IR.analisis.previo(ej.ej));
-      if (!v.reps) { IR.ui.aviso("Escribe las repeticiones"); return; }
-      A.cambiarActual(() => {
-        s.kg = v.kg != null ? v.kg : 0;
-        s.reps = v.reps;
-        s.hecha = true;
-      });
-      const a = S.doc.actual, sig = siguiente(a, { ie, is });
-      // El descanso es el de este ejercicio; la barra dice lo que viene
-      if (s.tipo !== "cal" && sig) IR.descanso.iniciar(descansoEj(ej), textoSiguiente(a, sig));
-      else if (!sig) { IR.descanso.parar(); IR.ui.aviso("¡Todo hecho! Pulsa Terminar para guardarlo", "var(--ok)"); }
-      // Si lo siguiente es otro ejercicio, se baja hasta él
-      if (sig && sig.ie !== ie) {
-        const el2 = document.getElementById("ej-" + a.ejercicios[sig.ie].uid);
-        if (el2) setTimeout(() => el2.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
-      }
+    hecha(el) { marcar(+el.dataset.ie, +el.dataset.is); },
+    // El isométrico: ▶ empieza a contar y ■ para y apunta los segundos
+    cronoSerie(el) {
+      const ej = S.doc.actual.ejercicios[+el.dataset.ie];
+      IR.descanso.desbloquear();
+      IR.descanso.parar();
+      crono = { uid: ej.uid, is: +el.dataset.is, inicio: Date.now(), avisado: false };
+      IR.app.render(true);
+    },
+    pararCrono(el) {
+      if (!crono) return;
+      const ie = +el.dataset.ie, is = +el.dataset.is, seg = Math.max(1, Math.round((Date.now() - crono.inicio) / 1000));
+      crono = null;
+      A.cambiarActual((a) => { a.ejercicios[ie].series[is].seg = seg; }, { render: false });
+      marcar(ie, is);
     },
 
     masSerie(el) {
@@ -346,8 +415,13 @@
       const a = S.doc.actual;
       const ej = a.ejercicios[ie];
       const mover = (d) => A.cambiarActual((x) => { const [e] = x.ejercicios.splice(ie, 1); x.ejercicios.splice(ie + d, 0, e); });
-      const ops = [{ texto: "Ver progreso", fn: () => { location.hash = "#progreso/" + ej.ej; } },
-        { texto: "Descanso: " + textoDescanso(descansoEj(ej)), fn: () => IR.acc.descansoEj(el) }];
+      const ops = [{ texto: "Ver progreso", fn: () => { location.hash = "#progreso/" + ej.ej; } }];
+      // Peso corporal e isométricos: lastre (suma) o asistencia con goma (resta)
+      if (tipoEj(ej) !== "kg") ops.push({ texto: asistDe(ej) ? "Apuntar lastre (kilos que sumas)" : "Apuntar asistencia (goma, kilos que restan)", fn: () => A.cambiarActual(() => {
+        ej.asistencia = !asistDe(ej);
+        ej.series.forEach((s) => { if (s.kg) s.kg = ej.asistencia ? -Math.abs(s.kg) : Math.abs(s.kg); });
+      }) });
+      ops.push({ texto: "Descanso: " + textoDescanso(descansoEj(ej)), fn: () => IR.acc.descansoEj(el) });
       if (ie > 0) ops.push({ texto: "Subir", fn: () => mover(-1) });
       if (ie < a.ejercicios.length - 1) ops.push({ texto: "Bajar", fn: () => mover(1) });
       ops.push({ texto: "Cambiar por otro ejercicio", fn: async () => {
@@ -365,9 +439,9 @@
       const ids = await IR.ui.elegirEjercicios();
       if (!ids.length) return;
       const nuevos = ids.map((id) => {
-        const prev = U.efectivas(IR.analisis.previo(id));
+        const prev = U.efectivas(IR.analisis.previo(id)), iso = IR.bib.tipo(id) === "iso";
         const ult = prev[prev.length - 1];
-        return nuevoEj(id, Math.max(1, prev.length || 3), ult ? ult.reps : 10);
+        return nuevoEj(id, Math.max(1, prev.length || 3), ult ? (iso ? IR.bib.seg(ult) : ult.reps) : iso ? 30 : 10);
       });
       A.cambiarActual((a) => { a.ejercicios.push(...nuevos); });
       const ult = document.getElementById("ej-" + nuevos[0].uid);
@@ -391,7 +465,7 @@
     repsPrep(el) {
       let v = U.num(el.value);
       v = v != null && v > 0 ? Math.round(v) : null;
-      A.cambiarActual((a) => { a.ejercicios[+el.dataset.i].series.forEach((s) => { if (s.tipo !== "cal") s.obj = Object.assign({}, s.obj, { reps: v }); }); }, { render: false });
+      A.cambiarActual((a) => { const e = a.ejercicios[+el.dataset.i], c = campo(e); e.series.forEach((s) => { if (s.tipo !== "cal") s.obj = Object.assign({}, s.obj, { [c]: v }); }); }, { render: false });
     },
     descansoPrep(el) { A.cambiarActual((a) => { a.ejercicios[+el.dataset.i].descanso = +el.value; }, { render: false }); },
     moverPrep(el) {
@@ -455,7 +529,9 @@
     const ses = {
       id: a.id, nombre: a.nombre.trim() || nombreDelDia(), inicio: a.inicio, fin: ahora, rutina: a.rutina || null, notas,
       ejercicios: a.ejercicios
-        .map((e) => ({ ej: e.ej, descanso: descansoEj(e), series: e.series.filter((s) => s.hecha).map((s) => ({ kg: s.kg || 0, reps: s.reps, tipo: s.tipo === "cal" ? "cal" : "normal" })) }))
+        .map((e) => ({ ej: e.ej, descanso: descansoEj(e), series: e.series.filter((s) => s.hecha).map((s) => (campo(e) === "seg"
+          ? { kg: s.kg || 0, seg: s.seg, tipo: s.tipo === "cal" ? "cal" : "normal" }
+          : { kg: s.kg || 0, reps: s.reps, tipo: s.tipo === "cal" ? "cal" : "normal" })) }))
         .filter((e) => e.series.length),
       creado: ahora, mod: ahora,
     };

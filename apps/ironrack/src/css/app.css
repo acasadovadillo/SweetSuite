@@ -653,3 +653,50 @@ a.ej-nombre:hover { color: var(--acento); }
 .objetivos .selector { height: 36px; font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--texto); background-color: var(--pozo); }
 .fila-meta .suave { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .titulo-sesion::placeholder { color: var(--acento); opacity: .45; }
+/* Isométricos: el cronómetro de la serie */
+.serie .ok.crono { color: var(--acento-tinta); }
+.serie .ok svg { width: 15px; height: 15px; display: block; margin: auto; }
+.serie .ok.crono-on { background: var(--boton); border-color: var(--boton); color: var(--boton-texto); }
+.serie.corriendo { background: var(--acento-suave); }
+.crono-tiempo { height: 34px; display: grid; place-items: center; font-family: var(--mono); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--acento-tinta); background: var(--pozo); border: 1px solid var(--acento-elegido-borde); border-radius: 8px; }
+
+/* ── Agua ── */
+.agua .tarjeta-cab h3 { display: flex; align-items: center; gap: 8px; }
+.agua .tarjeta-cab h3 svg { width: 18px; height: 18px; fill: #4fa7f0; stroke: none; }
+.agua-cifra { font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.agua-cifra b { color: var(--texto); font-size: 15px; font-weight: 600; }
+.agua-barra { height: 8px; border-radius: 4px; background: var(--pozo); border: 1px solid var(--borde); overflow: hidden; margin: 10px 0 8px; }
+.agua-barra i { display: block; height: 100%; background: #4fa7f0; border-radius: 4px; transition: width .3s; }
+.agua-vasos { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+.agua-vasos span { width: 14px; height: 18px; border-radius: 2px 2px 4px 4px; border: 1.5px solid color-mix(in srgb, #4fa7f0 45%, var(--tarjeta)); }
+.agua-vasos span.lleno { background: #4fa7f0; border-color: #4fa7f0; }
+.agua-botones { margin-top: 8px; }
+.agua-botones .icono svg { width: 18px; height: 18px; }
+.agua-botones .icono { flex: none; width: 38px; height: 38px; font-size: 17px; background: var(--control); border: 1px solid var(--control-borde); }
+.agua-ok { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--ok); }
+.agua-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
+:root[data-tema="claro"] .agua .tarjeta-cab h3 svg, :root[data-tema="claro"] .agua-barra i, :root[data-tema="claro"] .agua-vasos span.lleno { fill: #1f74c2; background: #1f74c2; border-color: #1f74c2; }
+
+/* ── Calendario ── */
+.calendario { padding: 12px; }
+.cal-cab { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 10px; }
+.cal-cab b { font-size: 15px; font-weight: 600; }
+.cal-rejilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-semana { text-align: center; font-size: 11px; font-weight: 600; color: var(--suave); padding: 2px 0 4px; }
+.cal-dia { position: relative; font: inherit; color: var(--texto); background: var(--pozo); border: 1px solid var(--borde); border-radius: 8px; min-height: 56px; padding: 5px 0 0; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; overflow: hidden; }
+.cal-dia b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+.cal-dia:hover:not(:disabled) { border-color: var(--control-borde); }
+.cal-dia.hoy b { color: var(--acento-tinta); }
+.cal-dia.elegido { border-color: var(--acento-elegido-borde); box-shadow: inset 0 0 0 1px var(--acento-elegido-borde); }
+.cal-dia.futuro { opacity: .35; cursor: default; }
+.cal-marcas { display: flex; gap: 3px; height: 8px; position: relative; z-index: 1; }
+.cal-marcas i, .cal-leyenda i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.m-fuerza { background: var(--acento); }
+.m-cardio { background: #31b9b0; }
+/* El agua llena la casilla desde abajo, hasta la meta */
+.cal-agua { position: absolute; left: 0; right: 0; bottom: 0; height: var(--p); background: color-mix(in srgb, #4fa7f0 28%, transparent); border-top: 2px solid color-mix(in srgb, #4fa7f0 70%, transparent); }
+.cal-leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--suave); padding: 10px 2px 0; }
+.cal-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-agua-ley { border-radius: 2px !important; background: color-mix(in srgb, #4fa7f0 28%, transparent); border-top: 2px solid #4fa7f0; }
+.cal-vacio { min-height: 56px; }
+@media (min-width: 720px) { .cal-dia, .cal-vacio { min-height: 70px; } }

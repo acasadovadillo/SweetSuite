@@ -765,62 +765,14 @@ async function main() {
         !W.document.body.textContent.includes("no tiene Solvento");`);
   });
 
-  // ── Odisea ──
-  const Od = await dispositivo();
-  await Od.abrir(URL_SUITE);
-  await prueba("Odisea: se crea el personaje, se marca un hábito y se gana (con o sin 3D)", () => Od.js(`
+  // ── Ironrack: preparar el entreno ──
+  const Ir = await dispositivo();
+  await Ir.abrir(URL_SUITE);
+  await prueba("Ironrack: se prepara sin reloj; al empezar, el descanso de cada ejercicio sale arriba con lo que toca", () => Ir.js(`
     await entrar("olmo", "olmo-12345");
     await hasta(() => $("#b-nueva")); $("#b-nueva").click();
     await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "olmo-12345"; c.requestSubmit();
     await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
-    await hasta(() => location.hash === "#inicio");
-    location.hash = "#app/odisea";
-    const W = await hasta(() => { const w = marco("odisea"); return w && w.OD && w.OD.almacen && w.OD.almacen.S.doc && w; }, 30000), d = W.document;
-    await hasta(() => d.querySelector('[data-a="empezar"]')).then((b) => b.click());
-    await hasta(() => W.location.hash === "#hoy" && d.querySelector(".marcar"));
-    const antes = W.OD.app.estado().xp;
-    d.querySelector(".marcar").click();
-    await hasta(() => W.OD.app.estado().xp > antes && d.querySelector(".habito.hecho"));
-    await hasta(() => d.querySelector(".escenario.listo") || W.OD.escenario.fallo, 40000);
-    return W.OD.app.estado().monedas > 0;`));
-  await prueba("Odisea trae los entrenos de Ironrack y el ahorro de Solvento, y nada más", () => Od.js(`
-    location.hash = "#app/ironrack";
-    const I = await hasta(() => { const w = marco("ironrack"); return w && w.IR && w.IR.almacen && w.IR.almacen.S.doc && w; }, 30000);
-    I.IR.almacen.anadir("sesiones", { id: "od-1", nombre: "Pierna", inicio: Date.now() - 3600000, fin: Date.now(), notas: "privado", ejercicios: [] });
-    location.hash = "#app/solvento";
-    const F = await hasta(() => { const w = marco("solvento"); return w && w.SolventoDB && w.SolventoDB.state.doc && w.document.getElementById("boot-overlay").style.display === "none" && w; }, 40000);
-    // Sin token, Solvento aún no sabe si hay datos en GitHub: no cuenta nada
-    const sinToken = (await window.SweetSuite.pedir("odisea", "solvento")) === null;
-    F.document.getElementById("sync-token").value = "dev"; F.document.getElementById("sync-save-token").click();
-    await hasta(() => F.document.getElementById("sync-status").textContent.includes("empieza vacío"), 30000);
-    await sinDialogo();
-    await apuntarFinanzas(F, "Olmo");
-    location.hash = "#app/odisea";
-    const W = marco("odisea"), D = W.OD.almacen.S;
-    await hasta(async () => { await W.OD.app.traerApps(); return D.doc.entrenos.length === 1 && D.doc.meses.length === 1; }, 40000);
-    const m = D.doc.meses[0], txt = JSON.stringify(D.doc);
-    return sinToken && m.id === "2026-09" && m.ingresos === 1800 && m.ahorro === 1738 && D.doc.entrenos[0].minutos === 60 && W.OD.app.estado().entrenos === 1 &&
-      !txt.includes("Pierna") && !txt.includes("privado") && !txt.includes("Supermercado") && !txt.includes("Banco de prueba") &&
-      (await window.SweetSuite.pedir("solvento", "ironrack")) === null;`));
-  await prueba("Odisea: sin monedas no se compra; con ellas sí, y con el token sube cifrado a su repositorio", () => Od.js(`
-    const W = marco("odisea"), d = W.document, O = W.OD;
-    W.location.hash = "#tienda"; await hasta(() => d.querySelector('[data-id="cam-blanca"]'));
-    d.querySelector('[data-id="cam-blanca"]').click();
-    const b = await hasta(() => d.querySelector('[data-a="comprar"]'));
-    const cerrada = b.disabled; b.disabled = false; b.click();
-    const nada = O.almacen.S.doc.compras.length === 0;
-    const hoy = O.u.dia();
-    O.almacen.cambiar((x) => { x.objetivos.push({ id: "o1", nombre: "Meta", area: "mente", fuente: "manual", meta: 1, avance: 1, tamano: 1, desde: hoy, creado: 1, mod: Date.now() }); });
-    (await hasta(() => { const x = d.querySelector('[data-a="comprar"]'); return x && !x.disabled && x; })).click();
-    await hasta(() => O.almacen.S.doc.avatar.puesto.torso === "cam-blanca");
-    await O.almacen.cambiarToken("dev"); await sinDialogo();
-    await hasta(() => !O.almacen.pendiente(), 30000);
-    const leer = (r) => fetch("/__dev/api/repos/dev/odisea-data-dev/contents/" + r, { headers: { Authorization: "Bearer dev" } });
-    const r = await leer("olmo-odisea.enc"), txt = r.ok ? atob((await r.json()).content.replace(/\\s/g, "")) : "";
-    return cerrada && nada && txt.length > 500 && !txt.includes("cam-blanca") && !txt.includes("habitos") && (await leer("olmo.llavero.json")).ok;`));
-
-  await prueba("Ironrack: se prepara sin reloj; al empezar, el descanso de cada ejercicio sale arriba con lo que toca", () => Od.js(`
-    location.hash = "#app/ironrack";
     const W = await hasta(() => { const w = marco("ironrack"); return w && w.IR && w.IR.almacen && w.IR.almacen.S.doc && w; }, 30000), d = W.document, Al = W.IR.almacen;
     W.location.hash = "#entrenar"; await espera(300);
     (await hasta(() => d.querySelector('[data-a="empezarVacio"]'))).click();
@@ -848,6 +800,67 @@ async function main() {
     d.querySelector('[data-a="terminar"]').click(); (await hasta(() => d.querySelector('[data-a="_guardarSesion"]'))).click();
     await hasta(() => !Al.S.doc.actual);
     return ok && Al.S.doc.sesiones[0].ejercicios[0].descanso === 120 && W.IR.entrenar.descansoDe("press-banca") === 120;`));
+
+  await prueba("Ironrack: un isométrico se cuenta en segundos con ▶, el peso corporal lleva lastre y los propios eligen su tipo", () => Ir.js(`
+    const W = marco("ironrack"), d = W.document, Al = W.IR.almacen;
+    W.location.hash = "#entrenar"; await espera(300);
+    (await hasta(() => d.querySelector('[data-a="empezarVacio"]'))).click();
+    await hasta(() => d.querySelector('[data-a="comenzar"]'));
+    d.querySelector('[data-a="anadirEj"]').click();
+    (await hasta(() => d.querySelector('.chip[data-g="Calistenia"]'))).click();
+    await hasta(() => d.querySelector('.fila-ej[data-id="plancha"]') && !d.querySelector('.fila-ej[data-id="press-banca"]'));
+    d.querySelector('.fila-ej[data-id="plancha"]').click(); d.querySelector('.fila-ej[data-id="dominadas"]').click();
+    d.querySelector('[data-a="_anadirElegidos"]').click();
+    await hasta(() => Al.S.doc.actual.ejercicios.length === 2 && d.querySelector("#hoja").hidden);
+    const etiquetas = [...d.querySelectorAll(".campo > span")].map((x) => x.textContent).join();
+    d.querySelector('[data-a="comenzar"]').click();
+    (await hasta(() => d.querySelector('[data-a="cronoSerie"]'))).click();
+    await hasta(() => d.querySelector(".crono-tiempo")); await espera(1300);
+    d.querySelector('[data-a="pararCrono"]').click();
+    await hasta(() => Al.S.doc.actual.ejercicios[0].series[0].hecha);
+    const plancha = Al.S.doc.actual.ejercicios[0].series[0];
+    const dom = Al.S.doc.actual.ejercicios[1], caja = d.querySelector("#ej-" + dom.uid + " input.kg");
+    caja.value = "7,5"; caja.dispatchEvent(new Event("input", { bubbles: true }));
+    const reps = d.querySelector("#ej-" + dom.uid + " input.reps"); reps.value = "6"; reps.dispatchEvent(new Event("input", { bubbles: true }));
+    d.querySelector("#ej-" + dom.uid + " .ok").click();
+    await hasta(() => dom.series[0].hecha);
+    W.IR.descanso.parar();
+    d.querySelector('[data-a="terminar"]').click(); (await hasta(() => d.querySelector('[data-a="_guardarSesion"]'))).click();
+    await hasta(() => !Al.S.doc.actual); W.IR.ui.cerrarHoja();
+    const ses = Al.S.doc.sesiones[0], [p, x] = ses.ejercicios;
+    // Un ejercicio propio, isométrico
+    W.location.hash = "#ejercicios"; (await hasta(() => d.querySelector('[data-a="nuevoEj"]'))).click();
+    const f = await hasta(() => d.querySelector("#f-ej")); f.nombre.value = "Pino libre"; f.tipo.value = "iso"; f.requestSubmit();
+    await hasta(() => Al.S.doc.ejercicios.length === 1);
+    (await hasta(() => d.querySelector('.chip[data-g="Tuyos"]'))).click();
+    await hasta(() => d.querySelector("#lista-bib").textContent.includes("Pino libre"));
+    return etiquetas.includes("Segundos") && etiquetas.includes("Reps") && plancha.seg >= 1 && plancha.reps == null &&
+      p.series[0].seg >= 1 && x.series[0].kg === 7.5 && x.series[0].reps === 6 && W.IR.bib.tipo(Al.S.doc.ejercicios[0].id) === "iso" &&
+      W.IR.analisis.records("dominadas").lastreMax.kg === 7.5 && W.IR.analisis.records("plancha").segMax.v === p.series[0].seg;`));
+
+  await prueba("Ironrack: el agua se suma vaso a vaso, se pregunta la de ayer una vez y el calendario enseña fuerza y agua", () => Ir.js(`
+    const W = marco("ironrack"), d = W.document, Al = W.IR.almacen, U = W.IR.u, hoy = U.dia(), ayer = U.masDias(hoy, -1);
+    W.location.hash = "#entrenar"; await espera(300);
+    (await hasta(() => d.querySelector('[data-a="aguaMas"][data-ml="500"]'))).click();
+    (await hasta(() => d.querySelector('[data-a="aguaMas"][data-ml="250"]'))).click();
+    (await hasta(() => d.querySelector('[data-a="aguaMas"][data-ml="250"]'))).click();
+    await hasta(() => W.IR.agua.total(hoy) === 1000);
+    d.querySelector('[data-a="aguaQuitar"]').click();
+    await hasta(() => W.IR.agua.total(hoy) === 750);
+    // La pregunta de ayer: la cuenta tiene que venir de antes
+    Al.cambiar((x) => { x.creado = Date.now() - 864e5 * 5; }, { render: false });
+    localStorage.removeItem("sweetsuite_ironrack_agua_preguntado_" + Al.S.usuario);
+    W.IR.agua.preguntar();
+    (await hasta(() => d.querySelector('[data-a="_aguaAyer"][data-ml="1500"]'))).click();
+    await hasta(() => W.IR.agua.total(ayer) === 1500 && d.querySelector("#hoja").hidden);
+    W.IR.agua.preguntar(); await espera(300);
+    const noRepite = d.querySelector("#hoja").hidden;
+    W.location.hash = "#historial";
+    const celda = await hasta(() => d.querySelector('.cal-dia[data-d="' + hoy + '"]'));
+    const fuerza = !!celda.querySelector(".m-fuerza"), agua = !!celda.querySelector(".cal-agua");
+    const ayerCelda = d.querySelector('.cal-dia[data-d="' + ayer + '"]');
+    if (ayerCelda) ayerCelda.click();
+    return noRepite && fuerza && agua && (!ayerCelda || (await hasta(() => d.querySelector("#vista").textContent.includes("1,5 L"))));`));
 
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();

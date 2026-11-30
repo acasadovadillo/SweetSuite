@@ -27,22 +27,13 @@
       "acento": "#3fb0a0",
       "icono": "apps/agora/img/icono.svg",
       "iconoApple": "apps/agora/img/icono-180.png"
-    },
-    {
-      "id": "odisea",
-      "nombre": "Odisea",
-      "descripcion": "Tu vida como una aventura: hábitos, niveles y tu personaje.",
-      "ruta": "apps/odisea/",
-      "acento": "#f572b4",
-      "icono": "apps/odisea/img/icono.svg",
-      "iconoApple": "apps/odisea/img/icono-180.png"
     }
   ],
   "cuentas": [
     { "usuario": "alberto", "nombre": "Alberto", "tipo": "persona", "apps": ["solvento", "ironrack"] },
     { "usuario": "hafsa", "nombre": "Hafsa", "tipo": "persona", "apps": ["solvento", "ironrack"] },
     { "usuario": "abies", "nombre": "ABIES", "tipo": "organizacion", "apps": ["solvento", "agora"], "representantes": ["alberto"], "cargos": { "alberto": "Presidencia" } },
-    { "usuario": "olmo", "nombre": "Olmo", "tipo": "persona", "apps": ["solvento", "ironrack", "odisea"] },
+    { "usuario": "olmo", "nombre": "Olmo", "tipo": "persona", "apps": ["ironrack"] },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },
     { "usuario": "admin", "nombre": "Admin", "tipo": "admin", "apps": [] }
   ]

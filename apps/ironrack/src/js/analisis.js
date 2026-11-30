@@ -28,8 +28,26 @@
     return h.length ? h[h.length - 1].series : [];
   }
 
-  function recordsDe(entradas) {
-    const r = { pesoMax: null, e1rm: null, volSesion: null, repsMax: null, sesiones: entradas.length };
+  // Según el tipo (biblioteca.js): con kilos, el peso, el 1RM y el volumen; con
+  // peso corporal, las repeticiones y el lastre; en un isométrico, los segundos
+  // y el lastre. «total» es lo mejor de una sesión: repeticiones o segundos.
+  function recordsDe(entradas, tipo = "kg") {
+    const r = { pesoMax: null, e1rm: null, volSesion: null, repsMax: null, lastreMax: null, segMax: null, total: null, sesiones: entradas.length };
+    if (tipo !== "kg") {
+      entradas.forEach(({ ses, series }) => {
+        let total = 0;
+        U.efectivas(series).forEach((s) => {
+          const kg = s.kg || 0, v = tipo === "iso" ? IR.bib.seg(s) || 0 : s.reps || 0;
+          if (!v) return;
+          total += v;
+          if (kg > 0 && (!r.lastreMax || kg > r.lastreMax.kg || (kg === r.lastreMax.kg && v > r.lastreMax.v))) r.lastreMax = { kg, v, t: ses.inicio };
+          const k = tipo === "iso" ? "segMax" : "repsMax";
+          if (!r[k] || v > r[k].v || (v === r[k].v && kg > r[k].kg)) r[k] = { v, kg, reps: v, t: ses.inicio };
+        });
+        if (total && (!r.total || total > r.total.v)) r.total = { v: total, t: ses.inicio };
+      });
+      return r;
+    }
     entradas.forEach(({ ses, series }) => {
       const vol = U.volSeries(series);
       if (vol > 0 && (!r.volSesion || vol > r.volSesion.v)) r.volSesion = { v: vol, t: ses.inicio };
@@ -44,7 +62,7 @@
     });
     return r;
   }
-  const records = (ejId, opc) => recordsDe(historialDe(ejId, opc));
+  const records = (ejId, opc) => recordsDe(historialDe(ejId, opc), IR.bib.tipo(ejId));
 
   // Récords que bate una sesión respecto a todo lo anterior a ella. La primera
   // vez que haces un ejercicio no es un récord: no hay con qué compararla.
@@ -58,8 +76,16 @@
       ses.ejercicios.forEach((x) => { if (x.ej === e.ej) series.push(...x.series); });
       const antes = records(e.ej, { antesDe: ses.inicio });
       if (!antes.sesiones) return;
-      const ahora = recordsDe([{ ses, series }]);
+      const tipo = IR.bib.tipo(e.ej), ahora = recordsDe([{ ses, series }], tipo);
       const nombre = IR.bib.nombre(e.ej);
+      if (tipo !== "kg") {
+        const k = tipo === "iso" ? "segMax" : "repsMax";
+        if (ahora.lastreMax && (!antes.lastreMax || ahora.lastreMax.kg > antes.lastreMax.kg))
+          out.push({ ej: e.ej, nombre, tipo: "Más lastre", valor: IR.bib.serieTexto(tipo, tipo === "iso" ? { kg: ahora.lastreMax.kg, seg: ahora.lastreMax.v } : { kg: ahora.lastreMax.kg, reps: ahora.lastreMax.v }) });
+        else if (ahora[k] && antes[k] && ahora[k].v > antes[k].v)
+          out.push({ ej: e.ej, nombre, tipo: tipo === "iso" ? "Más tiempo" : "Más repeticiones", valor: tipo === "iso" ? ahora[k].v + " s" : ahora[k].v + " reps" });
+        return;
+      }
       if (ahora.pesoMax && antes.pesoMax && ahora.pesoMax.kg > antes.pesoMax.kg)
         out.push({ ej: e.ej, nombre, tipo: "Peso máximo", valor: U.kg(ahora.pesoMax.kg) + " kg × " + ahora.pesoMax.reps });
       else if (ahora.e1rm && antes.e1rm && ahora.e1rm.v > antes.e1rm.v + 0.01)

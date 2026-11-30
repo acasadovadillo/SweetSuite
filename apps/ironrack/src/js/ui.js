@@ -79,11 +79,11 @@
 
       const lista = () => {
         const xs = IR.bib.buscar(texto, grupo);
-        if (!xs.length) return `<p class="vacio">Nada con «${esc(texto)}». Puedes crearlo en Ejercicios.</p>`;
+        if (!xs.length) return `<p class="vacio">${grupo === "Tuyos" && !texto ? "Aún no has creado ninguno. Se crean en Ejercicios." : "Nada con «" + esc(texto) + "». Puedes crearlo en Ejercicios."}</p>`;
         return xs.map((x) => {
           const n = elegidos.indexOf(x.id);
           return `<button class="fila-ej ${n >= 0 ? "elegido" : ""}" data-a="_elegir" data-id="${esc(x.id)}">
-            <span><b>${esc(x.nombre)}</b><small>${esc(x.grupo)} · ${esc(x.equipo)}${x.propio ? " · propio" : ""}</small></span>
+            <span><b>${esc(x.nombre)}</b><small>${esc(x.grupo)} · ${esc(x.equipo)}${IR.bib.tipoDe(x) === "iso" ? " · isométrico" : ""}${x.propio ? " · tuyo" : ""}</small></span>
             <span class="marca-elegido">${n >= 0 ? (multiple ? n + 1 : "✓") : "+"}</span></button>`;
         }).join("");
       };
@@ -93,7 +93,7 @@
 
       const h = hoja(`<h3>${esc(titulo)}</h3>
         <input class="buscador" type="search" placeholder="Buscar ejercicio" data-on="_buscarEj" autocomplete="off">
-        <div class="chips desliza">${["", ...IR.bib.GRUPOS].map((g) =>
+        <div class="chips desliza">${["", ...IR.bib.FILTROS, ...IR.bib.GRUPOS].map((g) =>
           `<button class="chip ${g === grupo ? "activo" : ""}" data-a="_grupoEj" data-g="${esc(g)}">${g || "Todos"}</button>`).join("")}</div>
         <div class="lista-ej">${lista()}</div>
         <div class="hoja-pie">${pie()}</div>`, { onCerrar: () => fin([]) });
@@ -128,18 +128,23 @@
           <label>Nombre <input name="nombre" required maxlength="60" value="${esc(ej ? ej.nombre : "")}" autocomplete="off"></label>
           <label>Grupo muscular <select name="grupo">${opc(IR.bib.GRUPOS, ej ? ej.grupo : "Pecho")}</select></label>
           <label>Material <select name="equipo">${opc(IR.bib.EQUIPOS, ej ? ej.equipo : "Barra")}</select></label>
+          <label>Qué se apunta <select name="tipo">${IR.bib.TIPOS.map((t) => `<option value="${t.id}" ${t.id === (ej ? IR.bib.tipoDe(ej) : "kg") ? "selected" : ""}>${esc(t.nombre)}</option>`).join("")}</select></label>
           <div class="botones">
             ${ej ? '<button type="button" class="btn peligro" data-a="_borrarEj">Borrar</button>' : '<button type="button" class="btn" data-a="_cancelarEj">Cancelar</button>'}
             <button class="btn primario">Guardar</button>
           </div>
         </form>`, { onCerrar: () => fin(null) });
       const f = $("#f-ej");
+      // Si aún no se ha elegido el tipo, el material lo propone
+      let tipoTocado = !!ej;
+      f.tipo.addEventListener("change", () => { tipoTocado = true; });
+      f.equipo.addEventListener("change", () => { if (!tipoTocado) f.tipo.value = IR.bib.CALISTENIA.indexOf(f.equipo.value) >= 0 ? "corporal" : "kg"; });
       if (!ej) setTimeout(() => f.nombre.focus(), 250);
       f.addEventListener("submit", (ev) => {
         ev.preventDefault();
         const nombre = f.nombre.value.trim();
         if (!nombre) return;
-        fin({ nombre, grupo: f.grupo.value, equipo: f.equipo.value });
+        fin({ nombre, grupo: f.grupo.value, equipo: f.equipo.value, tipo: f.tipo.value });
         cerrarHoja();
       });
       IR.acc._cancelarEj = () => cerrarHoja();

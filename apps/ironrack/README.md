@@ -5,8 +5,12 @@ App web para apuntar los entrenos del gimnasio: ejercicios, series, repeticiones
 - **Preparar**: un entreno nuevo, una rutina o «Repetir» abren primero Preparar, sin reloj: los ejercicios, cuántas series, las repeticiones que buscas y el descanso de cada uno (por defecto, el de la última vez). Los kilos no se piden: al entrenar salen los de la última vez. El reloj arranca al pulsar Empezar.
 - **Entrenar**: cada serie muestra lo que hiciste la última vez y propone los kilos y las repeticiones. La que toca va resaltada; al marcarla con ✓ arranca el descanso de ese ejercicio y, si lo siguiente es otro, la pantalla baja hasta él.
 - **Descanso**, en la cabecera del entreno: la cuenta atrás, ±15 s, Saltar y lo que viene («Press de banca · Serie 2 de 3 · 80 kg × 8»). Al terminar, pitido, vibración y en verde lo que toca. Cuenta hasta una hora de fin, así que sigue bien aunque bloquees el móvil.
+- **Tipos de ejercicio**: con **kilos** (kilos × repeticiones), de **peso corporal** (repeticiones, con lastre opcional o, desde el menú ⋯, asistencia con goma, que resta) e **isométricos** (segundos: el botón ▶ de la serie cuenta, pita al llegar al objetivo y al pararlo apunta los segundos). Cada tipo tiene sus récords: 1RM y volumen, repeticiones y lastre, o segundos.
+- **Calistenia**: unos 37 ejercicios más (flexiones, dominadas y sus progresiones, muscle-up, pistol, nórdico, L-sit, front lever, plancha…) y un filtro «Calistenia».
+- **Ejercicios propios**: en Ejercicios, con su grupo, su material y su tipo; salen en «Tuyos».
 - **Rutinas**: plantillas con series, repeticiones, kilos objetivo y descanso. Un entreno, preparado o terminado, se puede guardar como rutina.
-- **Historial**: entrenos por meses, detalle con 1RM estimado por serie, repetir y borrar.
+- **Agua**: en Entrenar, «Agua de hoy» con +250 ml, +500 ml y quitar el último vaso, y la meta que elijas (Ajustes › Entreno). Cada vaso es un apunte, así que dos dispositivos no se pisan. Si un día no apuntas nada, al día siguiente te pregunta una vez cuánta bebiste.
+- **Calendario** (antes Historial): el mes día a día, con un punto si entrenaste y el agua llenando la casilla hasta la meta; al tocar un día, sus entrenos y su agua (que se puede apuntar también ahí). Debajo, los entrenos del mes; el detalle de cada uno, con su 1RM estimado por serie, para repetirlo o borrarlo.
 - **Progreso**: entrenos por semana y, por ejercicio, récords (peso máximo, 1RM estimado, volumen, repeticiones) y gráfica. Al terminar un entreno avisa de los récords nuevos.
 - **Ejercicios**: unos 85 en el catálogo, por grupo muscular, y los tuyos propios.
 
