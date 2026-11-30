@@ -13,7 +13,7 @@
   const IR = (window.IR = window.IR || {});
   const U = IR.u, A = IR.almacen, esc = U.esc, $ = IR.ui.$;
   const S = A.S;
-  const VERSION = "2.0.0";
+  const VERSION = "2.1.0";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -34,7 +34,7 @@
     document.querySelectorAll("[data-tab]").forEach((a) => a.classList.toggle("activo", a.dataset.tab === v));
     document.body.className = document.body.className.replace(/\bvista-\S+/g, "").trim();
     document.body.classList.add("vista-" + v);
-    document.body.classList.toggle("entrenando", !!S.doc.actual);
+    document.body.classList.toggle("entrenando", !!S.doc.actual && !S.doc.actual.preparando);
     // En el móvil las secciones de Ajustes son una fila que se desliza: la
     // elegida, a la vista aunque esté al final.
     const tab = document.querySelector(".aj-tab.activo");
@@ -52,7 +52,7 @@
     const fecha = ult && new Date(ult.inicio).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
     IR.suite.resumen("ironrack", { lineas: [
       semana === 1 ? "1 entreno esta semana" : semana + " entrenos esta semana",
-      S.doc.actual ? "Entreno en curso" : ult ? "Último: " + ult.nombre + " · " + fecha : "Aún sin entrenos",
+      S.doc.actual ? (S.doc.actual.preparando ? "Entreno preparándose" : "Entreno en curso") : ult ? "Último: " + ult.nombre + " · " + fecha : "Aún sin entrenos",
     ] });
   }
   document.addEventListener("focusout", () => {
@@ -132,7 +132,7 @@
       const DESCANSOS = [45, 60, 90, 120, 150, 180, 240, 300];
       return `<h2>Descanso</h2>
         <div class="tarjeta filas">
-          ${fila("Descanso entre series", "Arranca solo al marcar una serie con ✓.",
+          ${fila("Descanso entre series", "El de los ejercicios nuevos. Cada ejercicio guarda el suyo, y arranca solo al marcar una serie con ✓.",
             `<select class="selector" data-cambio="ajDescanso" aria-label="Descanso entre series">${DESCANSOS.map((s) =>
               `<option value="${s}" ${s === aj.descanso ? "selected" : ""}>${s < 60 ? s + " s" : U.reloj(s * 1000).replace(/^0/, "") + " min"}</option>`).join("")}</select>`)}
           ${fila("Pitido al terminar el descanso", "Y vibración, si el dispositivo lo permite.",
@@ -343,6 +343,13 @@
       pendiente: () => A.pendiente(),
       alCambiarClaves: async () => { await A.refrescarClaves(); render(true); },
       llaveroCambiado: () => A.sincronizar({ forzar: true }),
+      // Odisea pide los entrenos: solo cuándo y cuánto duraron. «completo» si
+      // lo de aquí es lo de GitHub (así sabe que lo que falta está borrado).
+      async contar(a) {
+        if (a !== "odisea" || !S.doc) return null;
+        await A.sincronizar();
+        return { completo: S.estado === "ok", entrenos: S.doc.sesiones.map((s) => ({ id: s.id, inicio: s.inicio, fin: s.fin })) };
+      },
     });
     arrancar();
   }
@@ -371,7 +378,8 @@
     $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].map((a) => a.outerHTML).join("");
     // El inicio de SweetSuite y las demás apps de la cuenta
     const ICONOS = { solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
-      agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>' };
+      agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>',
+      odisea: '<path d="M12 3 4 6.8v5.2c0 4.6 3.3 8 8 9 4.7-1 8-4.4 8-9V6.8L12 3Z"/><path d="m12 8 1.2 2.5 2.8.4-2 1.9.5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-1.9 2.8-.4L12 8Z"/>' };
     $("#nav-suite").innerHTML = `<a href="#" data-a="volverSuite"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Inicio</a>` +
       IR.suite.apps().filter((a) => a.id !== "ironrack").map((a) =>
         `<a href="#" data-a="irApp" data-app="${esc(a.id)}"><svg viewBox="0 0 24 24">${ICONOS[a.id] || '<use href="#i-suite"/>'}</svg>${esc(a.nombre)}</a>`).join("");

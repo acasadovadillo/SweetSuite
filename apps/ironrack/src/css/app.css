@@ -132,7 +132,6 @@ main {
   max-width: 760px; margin: 0 auto;
   padding: 20px 16px 48px;
 }
-body.con-descanso main { padding-bottom: 140px; }
 /* Las curvas de nivel del fondo de OpenClaw */
 #app::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -174,7 +173,6 @@ body.entrenando [data-tab="entrenar"]::after { content: ""; position: absolute; 
 @media (max-width: 640px) {
   .tabs { display: grid; }
   main { padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 28px); }
-  body.con-descanso main { padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 110px); }
 }
 
 /* La barra lateral: medidas de la de Solvento (#sidebar) */
@@ -236,7 +234,6 @@ body.entrenando .lateral-nav [data-tab="entrenar"]::after { top: 12px; left: aut
   .barra-sup, .lateral-velo, .lateral-cerrar { display: none !important; }
   main { width: 100%; padding: 44px 48px 80px; max-width: calc(760px + 96px); grid-column: 2; }
   .lateral { position: sticky; grid-column: 1; grid-row: 1; transform: none; visibility: visible; max-width: none; transition: none; }
-  .descanso { left: calc(var(--lateral) + 16px); bottom: 20px; }
   .hoja { bottom: auto; top: 50%; border-radius: 16px; transform: translateY(calc(-50% + 30px)) !important; opacity: 0; max-height: 80vh; padding-bottom: 20px; }
   .hoja.abierta { transform: translateY(-50%) !important; opacity: 1; }
   .hoja-asa { display: none; }
@@ -485,23 +482,34 @@ a.ej-nombre:hover { color: var(--acento); }
 .grafica .barra { fill: var(--control); stroke: none; }
 .grafica .barra.actual { fill: var(--acento); }
 
-/* ── Temporizador de descanso ── */
-.descanso {
-  position: fixed; z-index: 15; left: 12px; right: 12px;
-  bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 10px);
-  max-width: 560px; margin: 0 auto; overflow: hidden;
-  background: var(--tarjeta); border: 1px solid var(--acento-elegido-borde); border-radius: var(--radio);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
-}
+/* ── Temporizador de descanso: en la cabecera del entreno ── */
+.descanso { position: relative; overflow: hidden; margin-top: 10px; background: var(--tarjeta); border: 1px solid var(--acento-elegido-borde); border-radius: var(--radio-control); }
 .descanso-barra { position: absolute; inset: 0; background: var(--acento-elegido); transform-origin: left; transition: transform .25s linear; }
-.descanso-fila { position: relative; display: flex; align-items: center; gap: 6px; padding: 8px 10px; }
-.descanso-fila .icono { font-size: 13px; font-weight: 600; color: var(--texto); background: var(--pozo); border: 1px solid var(--borde); }
-.descanso-tiempo { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.descanso-tiempo small { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); }
+.descanso-fila { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; }
+.descanso-fila .icono { width: 40px; font-size: 12.5px; font-weight: 600; color: var(--texto); background: var(--pozo); border: 1px solid var(--borde); flex: none; }
+.descanso-tiempo { display: flex; flex-direction: column; flex: none; min-width: 64px; }
+.descanso-tiempo small { font-size: 10.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
 .descanso-tiempo b { font-family: var(--mono); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.descanso .btn { min-height: 34px; padding: 6px 12px; }
-.descanso.terminado { border-color: var(--ok); animation: aviso-fin .5s 3 alternate; }
-.descanso.terminado .descanso-tiempo b { color: var(--ok); }
+.descanso-sig { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; }
+.descanso-sig small { font-size: 10.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.descanso-sig span { color: var(--texto-medio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.descanso-sig b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.descanso .btn { min-height: 34px; padding: 6px 12px; flex: none; }
+.descanso.terminado { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--tarjeta)); animation: aviso-fin .5s 3 alternate; }
+.descanso.terminado .descanso-barra { display: none; }
+.descanso.terminado .descanso-tiempo b, .descanso.terminado .descanso-tiempo small { color: var(--ok); }
+.descanso.terminado .descanso-sig small { color: var(--ok); }
+@media (max-width: 420px) { .descanso-fila .icono { width: 34px; } .descanso-tiempo { min-width: 56px; } .descanso-tiempo b { font-size: 19px; } }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+/* La serie que toca y su ejercicio */
+.ej.en-curso { border-color: var(--acento-linea); }
+.serie.toca { background: var(--acento-suave); box-shadow: inset 3px 0 0 var(--acento); }
+.serie.toca .ok { border-color: var(--acento-elegido-borde); color: var(--acento-tinta); }
+.chip-descanso { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 14px; font: 500 12.5px/1 var(--fuente); color: var(--texto-medio); background: var(--pozo); border: 1px solid var(--borde); cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip-descanso:hover { color: var(--texto); }
+.chip-descanso svg { width: 14px; height: 14px; }
+.ej > header .ej-nombre { min-width: 0; }
+.objetivos .selector { width: 100%; }
 @keyframes aviso-fin { to { background: color-mix(in srgb, var(--ok) 14%, var(--tarjeta)); } }
 
 /* ── Hoja (en el móvil sube desde abajo; en el ordenador, diálogo) ── */
@@ -642,3 +650,6 @@ a.ej-nombre:hover { color: var(--acento); }
   .aj-body { padding: 20px; }
 }
 @media (min-width: 1024px) { body.vista-ajustes main { max-width: calc(1040px + 96px); } }
+.objetivos .selector { height: 36px; font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--texto); background-color: var(--pozo); }
+.fila-meta .suave { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titulo-sesion::placeholder { color: var(--acento); opacity: .45; }

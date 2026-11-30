@@ -1,7 +1,8 @@
 /*
  * Ironrack — Rutinas: plantillas de entreno con sus ejercicios, cuántas series
- * y el objetivo de repeticiones y kilos. Empezar una rutina crea la sesión con
- * todo eso ya puesto; editarla no cambia los entrenos que ya hiciste con ella.
+ * el objetivo de repeticiones y kilos, y el descanso. Empezar una rutina abre
+ * Preparar con todo eso ya puesto, para retocarlo ese día; editarla no cambia
+ * los entrenos que ya hiciste con ella.
  */
 (function () {
   "use strict";
@@ -15,7 +16,7 @@
       <button class="btn primario ancho" data-a="nuevaRutina">+ Nueva rutina</button>
       ${rs.length ? rs.map((r) => `<article class="tarjeta">
           <a class="tarjeta-cab enlace-tarjeta" href="#rutinas/${esc(r.id)}"><h3>${esc(r.nombre)}</h3><span class="suave">${r.ejercicios.length} ejercicios ›</span></a>
-          <ul class="resumen-ej">${r.ejercicios.map((x) => `<li><span>${esc(IR.bib.nombre(x.ej))}</span><small>${x.series} × ${x.reps || "–"}${x.kg ? " · " + U.kg(x.kg) + " kg" : ""}</small></li>`).join("")}</ul>
+          <ul class="resumen-ej">${r.ejercicios.map((x) => `<li><span>${esc(IR.bib.nombre(x.ej))}</span><small>${x.series} × ${x.reps || "–"}${x.kg ? " · " + U.kg(x.kg) + " kg" : ""}${x.descanso ? " · " + IR.entrenar.textoDescanso(x.descanso) : ""}</small></li>`).join("")}</ul>
           <div class="tarjeta-pie"><span></span><button class="btn primario" data-a="empezarRutina" data-id="${esc(r.id)}" ${r.ejercicios.length ? "" : "disabled"}>Empezar</button></div>
         </article>`).join("")
         : '<p class="vacio">Aún no tienes rutinas. Crea una, o guarda como rutina un entreno al terminarlo.</p>'}`;
@@ -42,19 +43,21 @@
             </div></div>
           <label class="campo"><span>Reps</span><input inputmode="numeric" value="${x.reps != null ? x.reps : ""}" placeholder="–" data-on="objRutina" data-id="${esc(r.id)}" data-i="${i}" data-campo="reps"></label>
           <label class="campo"><span>Kg</span><input inputmode="decimal" value="${x.kg != null ? esc(String(x.kg).replace(".", ",")) : ""}" placeholder="–" data-on="objRutina" data-id="${esc(r.id)}" data-i="${i}" data-campo="kg"></label>
+          <label class="campo"><span>Descanso</span><select class="selector" data-cambio="descansoRutina" data-id="${esc(r.id)}" data-i="${i}" aria-label="Descanso">${IR.entrenar.DESCANSOS.map((d) =>
+            `<option value="${d}" ${d === (x.descanso || IR.entrenar.descansoDe(x.ej)) ? "selected" : ""}>${IR.entrenar.textoDescanso(d)}</option>`).join("")}</select></label>
         </div>
       </article>`).join("") || '<p class="vacio">Añade los ejercicios de esta rutina.</p>'}
       <button class="btn ancho" data-a="anadirEjRutina" data-id="${esc(r.id)}">+ Añadir ejercicios</button>
-      <button class="btn primario ancho" data-a="empezarRutina" data-id="${esc(r.id)}" ${r.ejercicios.length ? "" : "disabled"}>Empezar ahora</button>
+      <button class="btn primario ancho" data-a="empezarRutina" data-id="${esc(r.id)}" ${r.ejercicios.length ? "" : "disabled"}>Preparar entreno</button>
       <button class="btn ancho texto-peligro" data-a="borrarRutina" data-id="${esc(r.id)}">Borrar rutina</button>`;
   }
 
   IR.vistas.rutinas = { html: (id) => (id ? editor(id) : lista()) };
 
-  function crear(nombre, ejercicios) {
+  function crear(nombre, ejercicios, { abrir = true } = {}) {
     const r = { id: U.uid(), nombre, ejercicios: ejercicios || [] };
-    A.anadir("rutinas", r, { render: false });
-    location.hash = "#rutinas/" + r.id;
+    A.anadir("rutinas", r, { render: !abrir });
+    if (abrir) location.hash = "#rutinas/" + r.id;
     return r;
   }
 
@@ -64,7 +67,7 @@
     const ejercicios = ses.ejercicios.map((e) => {
       const ef = U.efectivas(e.series);
       const ult = ef[ef.length - 1] || e.series[e.series.length - 1];
-      return { ej: e.ej, series: Math.max(1, ef.length), reps: ult ? ult.reps : null, kg: ult ? ult.kg : null };
+      return { ej: e.ej, series: Math.max(1, ef.length), reps: ult ? ult.reps : null, kg: ult ? ult.kg : null, descanso: e.descanso || null };
     });
     crear(ses.nombre, ejercicios);
     IR.ui.aviso("Rutina creada");
@@ -88,11 +91,12 @@
       const i = +el.dataset.i, [x] = r.ejercicios.splice(i, 1);
       r.ejercicios.splice(i + +el.dataset.d, 0, x);
     }),
+    descansoRutina: (el) => conRutina(el, (r) => { r.ejercicios[+el.dataset.i].descanso = +el.value; }, { render: false }),
     quitarEjRutina: (el) => conRutina(el, (r) => { r.ejercicios.splice(+el.dataset.i, 1); }),
     async anadirEjRutina(el) {
       const id = el.dataset.id;
       const ids = await IR.ui.elegirEjercicios();
-      if (ids.length) A.cambiarItem("rutinas", id, (r) => { r.ejercicios.push(...ids.map((ej) => ({ ej, series: 3, reps: 10, kg: null }))); });
+      if (ids.length) A.cambiarItem("rutinas", id, (r) => { r.ejercicios.push(...ids.map((ej) => ({ ej, series: 3, reps: 10, kg: null, descanso: IR.entrenar.descansoDe(ej) }))); });
     },
     async borrarRutina(el) {
       const r = S.doc.rutinas.find((x) => x.id === el.dataset.id);

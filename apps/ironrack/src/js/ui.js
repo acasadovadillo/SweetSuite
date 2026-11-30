@@ -14,18 +14,21 @@
   const $ = (s, r) => (r || document).querySelector(s);
 
   // ── Hoja inferior ──
-  let alCerrar = null;
+  let alCerrar = null, veces = 0;
   function hoja(html, { onCerrar } = {}) {
     if (alCerrar) { const f = alCerrar; alCerrar = null; f(); }
     const h = $("#hoja");
     h.innerHTML = '<div class="hoja-asa"></div>' + html;
     $("#velo").hidden = false;
     h.hidden = false;
-    requestAnimationFrame(() => { h.classList.add("abierta"); $("#velo").classList.add("abierto"); });
+    // Se abre en el fotograma siguiente (para la animación), salvo que ya se haya cerrado
+    const vez = ++veces;
+    requestAnimationFrame(() => { if (vez === veces) { h.classList.add("abierta"); $("#velo").classList.add("abierto"); } });
     alCerrar = onCerrar || null;
     return h;
   }
   function cerrarHoja() {
+    veces++;
     const h = $("#hoja");
     h.classList.remove("abierta");
     $("#velo").classList.remove("abierto");

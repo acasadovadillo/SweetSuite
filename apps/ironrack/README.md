@@ -2,9 +2,10 @@
 
 App web para apuntar los entrenos del gimnasio: ejercicios, series, repeticiones y kilos. Pensada para el móvil (se instala en la pantalla de inicio) y para funcionar sin cobertura.
 
-- **Entrenar**: entreno vacío, desde una rutina o repitiendo uno anterior. Cada serie muestra lo que hiciste la última vez y propone los kilos y las repeticiones; al marcarla con ✓ arranca el descanso.
-- **Temporizador de descanso**: cuenta hasta una hora de fin, así que sigue bien aunque bloquees el móvil. ±15 s, pitido y vibración al terminar.
-- **Rutinas**: plantillas con series, repeticiones y kilos objetivo. Un entreno terminado se puede guardar como rutina.
+- **Preparar**: un entreno nuevo, una rutina o «Repetir» abren primero Preparar, sin reloj: los ejercicios, cuántas series, las repeticiones que buscas y el descanso de cada uno (por defecto, el de la última vez). Los kilos no se piden: al entrenar salen los de la última vez. El reloj arranca al pulsar Empezar.
+- **Entrenar**: cada serie muestra lo que hiciste la última vez y propone los kilos y las repeticiones. La que toca va resaltada; al marcarla con ✓ arranca el descanso de ese ejercicio y, si lo siguiente es otro, la pantalla baja hasta él.
+- **Descanso**, en la cabecera del entreno: la cuenta atrás, ±15 s, Saltar y lo que viene («Press de banca · Serie 2 de 3 · 80 kg × 8»). Al terminar, pitido, vibración y en verde lo que toca. Cuenta hasta una hora de fin, así que sigue bien aunque bloquees el móvil.
+- **Rutinas**: plantillas con series, repeticiones, kilos objetivo y descanso. Un entreno, preparado o terminado, se puede guardar como rutina.
 - **Historial**: entrenos por meses, detalle con 1RM estimado por serie, repetir y borrar.
 - **Progreso**: entrenos por semana y, por ejercicio, récords (peso máximo, 1RM estimado, volumen, repeticiones) y gráfica. Al terminar un entreno avisa de los récords nuevos.
 - **Ejercicios**: unos 85 en el catálogo, por grupo muscular, y los tuyos propios.

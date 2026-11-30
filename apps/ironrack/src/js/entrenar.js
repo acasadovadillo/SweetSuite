@@ -1,6 +1,11 @@
 /*
- * Ironrack — Entrenar: empezar una sesión (vacía, desde una rutina o repitiendo
+ * Ironrack — Entrenar: preparar una sesión (vacía, desde una rutina o repitiendo
  * una anterior) y apuntar series mientras se entrena.
+ *
+ * Primero se prepara, sin reloj: los ejercicios, sus series, las repeticiones
+ * que se buscan y el descanso de cada uno (actual.preparando). El reloj arranca
+ * al pulsar Empezar. Los kilos no se piden al preparar: al entrenar salen los
+ * de la última vez.
  *
  * La sesión en curso vive en doc.actual y se guarda con cada cambio, así que
  * cerrar la app a mitad de entreno no pierde nada. Al terminar pasa a
@@ -20,13 +25,31 @@
     return h < 12 ? "Entreno de mañana" : h < 20 ? "Entreno de tarde" : "Entreno de noche";
   }
 
+  // Los descansos que se pueden elegir, en segundos
+  const DESCANSOS = [45, 60, 90, 120, 150, 180, 240, 300];
+  const textoDescanso = (seg) => (seg < 60 ? seg + " s" : (seg % 60 ? Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0") : seg / 60) + " min");
+  // El de la última vez en ese ejercicio; si no, el de Ajustes
+  function descansoDe(ejId) {
+    for (const ses of S.doc.sesiones) {
+      const e = ses.ejercicios.find((x) => x.ej === ejId && x.descanso);
+      if (e) return e.descanso;
+    }
+    return S.doc.ajustes.descanso || 90;
+  }
+  const descansoEj = (ej) => ej.descanso || S.doc.ajustes.descanso || 90;
+  // Lo que se busca en un ejercicio: las repeticiones del plan de su primera serie
+  const repsObjetivo = (ej) => { const s = ej.series.find((x) => x.tipo !== "cal" && x.obj && x.obj.reps != null); return s ? s.obj.reps : null; };
+  const nuevoEj = (id, n, reps) => ({ uid: U.uid(), ej: id, descanso: descansoDe(id),
+    series: Array.from({ length: n }, () => serieVacia(reps != null ? { reps } : null)) });
+
+  // Preparar: la sesión existe, pero sin reloj
   async function empezar({ nombre, rutina = null, ejercicios = [] }) {
     if (S.doc.actual) {
       const ok = await IR.ui.confirmar("Ya tienes un entreno en curso", { detalle: "Termínalo o descártalo antes de empezar otro.", si: "Ir al entreno", no: "Cerrar" });
       if (ok) location.hash = "#entrenar";
       return;
     }
-    const actual = { id: U.uid(), nombre: nombre || nombreDelDia(), inicio: Date.now(), rutina, notas: "", ejercicios };
+    const actual = { id: U.uid(), nombre: nombre || "", inicio: null, preparando: true, rutina, notas: "", ejercicios };
     A.cambiar((d) => { d.actual = actual; d.actualMod = Date.now(); }, { render: false });
     location.hash = "#entrenar";
     IR.app.render(true);
@@ -34,12 +57,12 @@
   }
 
   const desdeRutina = (r) => r.ejercicios.map((x) => ({
-    uid: U.uid(), ej: x.ej,
+    uid: U.uid(), ej: x.ej, descanso: x.descanso || descansoDe(x.ej),
     series: Array.from({ length: Math.max(1, x.series || 1) }, () => serieVacia({ kg: x.kg, reps: x.reps })),
   }));
 
   const desdeSesion = (ses) => ses.ejercicios.map((e) => ({
-    uid: U.uid(), ej: e.ej,
+    uid: U.uid(), ej: e.ej, descanso: e.descanso || descansoDe(e.ej),
     series: e.series.map((s) => Object.assign(serieVacia({ kg: s.kg, reps: s.reps }), { tipo: s.tipo || "normal" })),
   }));
 
@@ -114,7 +137,7 @@
         <div class="stat"><b>${racha}</b><span>${racha === 1 ? "semana seguida" : "semanas seguidas"}</span></div>
         <div class="stat"><b>${d.sesiones.length}</b><span>entrenos</span></div>
       </div>
-      <button class="btn primario grande ancho" data-a="empezarVacio">Empezar entreno vacío</button>
+      <button class="btn primario grande ancho" data-a="empezarVacio">Nuevo entreno</button>
       <h2>Tus rutinas</h2>
       ${rutinas || `<article class="tarjeta vacia"><p>Guarda tus rutinas (Push, Pull, Pierna…) para empezar con todo ya puesto.</p>
         <button class="btn" data-a="nuevaRutina">Crear rutina</button></article>`}
@@ -127,13 +150,13 @@
         </article>` : ""}`;
   }
 
-  function htmlSerie(ej, ie, j, previos, numero) {
+  function htmlSerie(ej, ie, j, previos, numero, toca) {
     const s = ej.series[j];
     const sug = sugerencia(ej, j, previos);
     const p = previaDe(ej, j, previos);
     const ant = p ? `${U.kg(p.kg)} × ${p.reps}` : "–";
     const cal = s.tipo === "cal";
-    return `<div class="serie ${s.hecha ? "hecha" : ""} ${cal ? "cal" : ""}">
+    return `<div class="serie ${s.hecha ? "hecha" : ""} ${cal ? "cal" : ""} ${toca ? "toca" : ""}" ${toca ? 'id="serie-toca"' : ""}>
       <button class="n" data-a="menuSerie" data-ie="${ie}" data-is="${j}" aria-label="Opciones de la serie">${cal ? "C" : numero}</button>
       <span class="ant">${ant}</span>
       <input class="kg" inputmode="decimal" enterkeyhint="next" data-on="valorSerie" data-ie="${ie}" data-is="${j}" data-campo="kg"
@@ -144,14 +167,15 @@
     </div>`;
   }
 
-  function htmlEjercicio(ej, ie) {
+  function htmlEjercicio(ej, ie, sig) {
     const info = IR.bib.ejercicio(ej.ej);
     const previos = IR.analisis.previo(ej.ej);
     let n = 0;
-    const filas = ej.series.map((s, j) => htmlSerie(ej, ie, j, previos, s.tipo === "cal" ? 0 : ++n)).join("");
-    return `<article class="ej" id="ej-${esc(ej.uid)}">
+    const filas = ej.series.map((s, j) => htmlSerie(ej, ie, j, previos, s.tipo === "cal" ? 0 : ++n, sig && sig.ie === ie && sig.is === j)).join("");
+    return `<article class="ej ${sig && sig.ie === ie ? "en-curso" : ""}" id="ej-${esc(ej.uid)}">
       <header>
         <a class="ej-nombre" href="#progreso/${esc(ej.ej)}">${esc(info.nombre)}</a>
+        <button class="chip-descanso" data-a="descansoEj" data-ie="${ie}" aria-label="Descanso: ${textoDescanso(descansoEj(ej))}. Cambiar">${RELOJ}${textoDescanso(descansoEj(ej))}</button>
         <button class="icono" data-a="menuEj" data-ie="${ie}" aria-label="Opciones del ejercicio">⋯</button>
       </header>
       <div class="series">
@@ -170,21 +194,82 @@
     }));
     return { hechas, total, vol };
   }
-  const textoMeta = (m) => `${m.hechas}/${m.total} series · ${U.volumen(m.vol)}`;
+  const textoMeta = (m) => `${m.hechas} de ${m.total} series · ${U.volumen(m.vol)}`;
+
+  const RELOJ = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>';
+
+  // La serie que toca: la primera sin hacer, de arriba abajo
+  function siguiente(a, desde) {
+    const lista = [];
+    a.ejercicios.forEach((e, ie) => e.series.forEach((s, is) => lista.push({ ie, is, s })));
+    const i0 = desde ? lista.findIndex((x) => x.ie === desde.ie && x.is === desde.is) + 1 : 0;
+    return lista.slice(i0).find((x) => !x.s.hecha) || lista.find((x) => !x.s.hecha) || null;
+  }
+  // «Serie 3 de 4 · Press banca», y lo que se propone para ella
+  function textoSiguiente(a, x) {
+    if (!x) return null;
+    const ej = a.ejercicios[x.ie], efectivas = ej.series.filter((s) => s.tipo !== "cal");
+    const cal = x.s.tipo === "cal", n = efectivas.indexOf(x.s) + 1;
+    const v = valorO(ej, x.is, IR.analisis.previo(ej.ej));
+    const peso = v.kg != null && v.reps != null ? U.kg(v.kg) + " kg × " + v.reps : v.reps != null ? v.reps + " reps" : "";
+    const serie = cal ? "Calentamiento" : "Serie " + n + " de " + efectivas.length;
+    return { ej: IR.bib.nombre(ej.ej), serie, donde: serie + " · " + IR.bib.nombre(ej.ej), peso };
+  }
 
   function htmlActual() {
     const a = S.doc.actual;
+    if (a.preparando) return htmlPreparar(a);
+    const sig = siguiente(a), t = textoSiguiente(a, sig);
     return `<section class="sesion-cab">
         <input class="titulo-sesion" value="${esc(a.nombre)}" data-on="nombreSesion" aria-label="Nombre del entreno" maxlength="60">
         <div class="fila-meta">
           <span class="reloj" data-reloj="${a.inicio}">${U.reloj(Date.now() - a.inicio)}</span>
-          <span class="suave" id="meta-actual">${textoMeta(meta(a))}</span>
+          <span class="suave" id="meta-actual">${t ? esc(t.donde) : "Todo hecho"}</span>
           <button class="btn primario" data-a="terminar">Terminar</button>
         </div>
+        <div id="descanso" class="descanso" hidden></div>
       </section>
-      ${a.ejercicios.map(htmlEjercicio).join("") || '<p class="vacio">Añade el primer ejercicio para empezar.</p>'}
+      ${a.ejercicios.map((e, ie) => htmlEjercicio(e, ie, sig)).join("") || '<p class="vacio">Añade el primer ejercicio para empezar.</p>'}
+      <p class="suave centro pequeno" id="volumen-actual">${textoMeta(meta(a))}</p>
       <button class="btn ancho" data-a="anadirEj">+ Añadir ejercicio</button>
       <button class="btn ancho texto-peligro" data-a="descartar">Descartar entreno</button>`;
+  }
+
+  // ── Preparar: ejercicios, series, repeticiones y descanso; sin reloj ──
+  function htmlPreparar(a) {
+    const total = a.ejercicios.reduce((t, e) => t + e.series.filter((s) => s.tipo !== "cal").length, 0);
+    return `<section class="cabeza"><h1>Preparar entreno</h1><p>Elige qué vas a hacer. El reloj empieza cuando pulses Empezar.</p></section>
+      <input class="titulo-sesion" value="${esc(a.nombre)}" placeholder="${esc(nombreDelDia())}" data-on="nombreSesion" aria-label="Nombre del entreno" maxlength="60">
+      ${a.ejercicios.map((e, i) => {
+        const prev = U.efectivas(IR.analisis.previo(e.ej)), ult = prev[prev.length - 1];
+        const n = e.series.filter((s) => s.tipo !== "cal").length, reps = repsObjetivo(e);
+        return `<article class="ej editor-ej" id="ej-${esc(e.uid)}">
+          <header><span class="ej-nombre">${esc(IR.bib.nombre(e.ej))}</span>
+            <span class="acciones-ej">
+              <button class="icono" data-a="moverPrep" data-i="${i}" data-d="-1" ${i ? "" : "disabled"} aria-label="Subir">↑</button>
+              <button class="icono" data-a="moverPrep" data-i="${i}" data-d="1" ${i < a.ejercicios.length - 1 ? "" : "disabled"} aria-label="Bajar">↓</button>
+              <button class="icono" data-a="quitarPrep" data-i="${i}" aria-label="Quitar">✕</button>
+            </span></header>
+          <div class="objetivos">
+            <div class="campo"><span>Series</span>
+              <div class="paso">
+                <button class="icono" data-a="seriesPrep" data-i="${i}" data-d="-1" ${n > 1 ? "" : "disabled"} aria-label="Menos series">−</button>
+                <b>${n}</b>
+                <button class="icono" data-a="seriesPrep" data-i="${i}" data-d="1" aria-label="Más series">+</button>
+              </div></div>
+            <label class="campo"><span>Reps</span><input inputmode="numeric" value="${reps != null ? reps : ""}" placeholder="–" data-on="repsPrep" data-i="${i}" aria-label="Repeticiones de ${esc(IR.bib.nombre(e.ej))}"></label>
+            <label class="campo"><span>Descanso</span><select class="selector" data-cambio="descansoPrep" data-i="${i}" aria-label="Descanso de ${esc(IR.bib.nombre(e.ej))}">${DESCANSOS.map((d) =>
+              `<option value="${d}" ${d === descansoEj(e) ? "selected" : ""}>${textoDescanso(d)}</option>`).join("")}</select></label>
+          </div>
+          <p class="suave pequeno-izq">${ult ? "La última vez: " + U.kg(ult.kg) + " kg × " + ult.reps + " · " + U.fecha(IR.analisis.historialDe(e.ej).slice(-1)[0].ses.inicio) : "Primera vez: los kilos, al entrenar."}</p>
+        </article>`;
+      }).join("") || '<p class="vacio">Añade los ejercicios que vas a hacer.</p>'}
+      <button class="btn ancho" data-a="anadirEj">+ Añadir ejercicios</button>
+      <button class="btn primario grande ancho" data-a="comenzar" ${a.ejercicios.length ? "" : "disabled"}>Empezar${total ? " · " + total + (total === 1 ? " serie" : " series") : ""}</button>
+      <div class="botones">
+        ${a.ejercicios.length && !a.rutina ? '<button class="btn" data-a="prepComoRutina">Guardar como rutina</button>' : ""}
+        <button class="btn texto-peligro" data-a="descartar">Descartar</button>
+      </div>`;
   }
 
   IR.vistas.entrenar = { html: () => (S.doc.actual ? htmlActual() : htmlInicio()) };
@@ -207,7 +292,7 @@
       if (v != null && campo === "reps") v = Math.max(0, Math.round(v));
       if (v != null && v < 0) v = null;
       A.cambiarActual(() => { serieDe(el)[campo] = v; }, { render: false });
-      const m = IR.ui.$("#meta-actual");
+      const m = IR.ui.$("#volumen-actual");
       if (m) m.textContent = textoMeta(meta(S.doc.actual));
     },
 
@@ -227,7 +312,15 @@
         s.reps = v.reps;
         s.hecha = true;
       });
-      if (s.tipo !== "cal") IR.descanso.iniciar(S.doc.ajustes.descanso);
+      const a = S.doc.actual, sig = siguiente(a, { ie, is });
+      // El descanso es el de este ejercicio; la barra dice lo que viene
+      if (s.tipo !== "cal" && sig) IR.descanso.iniciar(descansoEj(ej), textoSiguiente(a, sig));
+      else if (!sig) { IR.descanso.parar(); IR.ui.aviso("¡Todo hecho! Pulsa Terminar para guardarlo", "var(--ok)"); }
+      // Si lo siguiente es otro ejercicio, se baja hasta él
+      if (sig && sig.ie !== ie) {
+        const el2 = document.getElementById("ej-" + a.ejercicios[sig.ie].uid);
+        if (el2) setTimeout(() => el2.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+      }
     },
 
     masSerie(el) {
@@ -253,7 +346,8 @@
       const a = S.doc.actual;
       const ej = a.ejercicios[ie];
       const mover = (d) => A.cambiarActual((x) => { const [e] = x.ejercicios.splice(ie, 1); x.ejercicios.splice(ie + d, 0, e); });
-      const ops = [{ texto: "Ver progreso", fn: () => { location.hash = "#progreso/" + ej.ej; } }];
+      const ops = [{ texto: "Ver progreso", fn: () => { location.hash = "#progreso/" + ej.ej; } },
+        { texto: "Descanso: " + textoDescanso(descansoEj(ej)), fn: () => IR.acc.descansoEj(el) }];
       if (ie > 0) ops.push({ texto: "Subir", fn: () => mover(-1) });
       if (ie < a.ejercicios.length - 1) ops.push({ texto: "Bajar", fn: () => mover(1) });
       ops.push({ texto: "Cambiar por otro ejercicio", fn: async () => {
@@ -271,17 +365,60 @@
       const ids = await IR.ui.elegirEjercicios();
       if (!ids.length) return;
       const nuevos = ids.map((id) => {
-        const prev = IR.analisis.previo(id);
-        const n = Math.max(1, U.efectivas(prev).length || 3);
-        return { uid: U.uid(), ej: id, series: Array.from({ length: n }, () => serieVacia()) };
+        const prev = U.efectivas(IR.analisis.previo(id));
+        const ult = prev[prev.length - 1];
+        return nuevoEj(id, Math.max(1, prev.length || 3), ult ? ult.reps : 10);
       });
       A.cambiarActual((a) => { a.ejercicios.push(...nuevos); });
       const ult = document.getElementById("ej-" + nuevos[0].uid);
       if (ult) ult.scrollIntoView({ behavior: "smooth", block: "start" });
     },
 
+    // Preparar
+    comenzar() {
+      if (!S.doc.actual || !S.doc.actual.ejercicios.length) return;
+      IR.descanso.desbloquear();                  // para que luego suene el pitido
+      A.cambiarActual((a) => { a.preparando = false; a.inicio = Date.now(); if (!a.nombre.trim()) a.nombre = nombreDelDia(); });
+      window.scrollTo(0, 0);
+    },
+    seriesPrep(el) {
+      A.cambiarActual((a) => {
+        const e = a.ejercicios[+el.dataset.i], efectivas = e.series.filter((s) => s.tipo !== "cal");
+        if (+el.dataset.d > 0) { const u = efectivas[efectivas.length - 1]; e.series.push(serieVacia(u && u.obj ? Object.assign({}, u.obj) : { reps: repsObjetivo(e) })); }
+        else if (efectivas.length > 1) e.series.splice(e.series.lastIndexOf(efectivas[efectivas.length - 1]), 1);
+      });
+    },
+    repsPrep(el) {
+      let v = U.num(el.value);
+      v = v != null && v > 0 ? Math.round(v) : null;
+      A.cambiarActual((a) => { a.ejercicios[+el.dataset.i].series.forEach((s) => { if (s.tipo !== "cal") s.obj = Object.assign({}, s.obj, { reps: v }); }); }, { render: false });
+    },
+    descansoPrep(el) { A.cambiarActual((a) => { a.ejercicios[+el.dataset.i].descanso = +el.value; }, { render: false }); },
+    moverPrep(el) {
+      A.cambiarActual((a) => { const i = +el.dataset.i, [e] = a.ejercicios.splice(i, 1); a.ejercicios.splice(i + +el.dataset.d, 0, e); });
+    },
+    quitarPrep(el) { A.cambiarActual((a) => { a.ejercicios.splice(+el.dataset.i, 1); }); },
+    prepComoRutina() {
+      const a = S.doc.actual;
+      const r = IR.rutinas.crear(a.nombre.trim() || "Nueva rutina", a.ejercicios.map((e) => {
+        const ef = e.series.filter((s) => s.tipo !== "cal");
+        return { ej: e.ej, series: Math.max(1, ef.length), reps: repsObjetivo(e), kg: null, descanso: descansoEj(e) };
+      }), { abrir: false });
+      A.cambiarActual((x) => { x.rutina = r.id; });
+      IR.ui.aviso("Rutina «" + r.nombre + "» guardada");
+    },
+    // El descanso de un ejercicio, también a mitad de entreno
+    descansoEj(el) {
+      const ie = +el.dataset.ie, ej = S.doc.actual.ejercicios[ie];
+      IR.ui.menu("Descanso · " + IR.bib.nombre(ej.ej), DESCANSOS.map((d) => ({
+        texto: textoDescanso(d) + (d === descansoEj(ej) ? "  ✓" : ""),
+        fn: () => A.cambiarActual((a) => { a.ejercicios[ie].descanso = d; }),
+      })));
+    },
+
     async descartar() {
-      if (!(await IR.ui.confirmar("¿Descartar este entreno?", { detalle: "No se guardará nada de esta sesión.", si: "Descartar", peligro: true }))) return;
+      const prep = S.doc.actual && S.doc.actual.preparando;
+      if (!(await IR.ui.confirmar("¿Descartar este entreno?", { detalle: prep ? "Se pierde lo que has preparado." : "No se guardará nada de esta sesión.", si: "Descartar", peligro: true }))) return;
       A.cambiar((d) => { d.actual = null; d.actualMod = Date.now(); });
       IR.descanso.parar();
     },
@@ -318,7 +455,7 @@
     const ses = {
       id: a.id, nombre: a.nombre.trim() || nombreDelDia(), inicio: a.inicio, fin: ahora, rutina: a.rutina || null, notas,
       ejercicios: a.ejercicios
-        .map((e) => ({ ej: e.ej, series: e.series.filter((s) => s.hecha).map((s) => ({ kg: s.kg || 0, reps: s.reps, tipo: s.tipo === "cal" ? "cal" : "normal" })) }))
+        .map((e) => ({ ej: e.ej, descanso: descansoEj(e), series: e.series.filter((s) => s.hecha).map((s) => ({ kg: s.kg || 0, reps: s.reps, tipo: s.tipo === "cal" ? "cal" : "normal" })) }))
         .filter((e) => e.series.length),
       creado: ahora, mod: ahora,
     };
@@ -346,5 +483,5 @@
     IR.acc._comoRutina = () => { IR.ui.cerrarHoja(); IR.rutinas.desdeSesion(ses); };
   }
 
-  IR.entrenar = { empezar, empezarRutina, repetirSesion };
+  IR.entrenar = { empezar, empezarRutina, repetirSesion, DESCANSOS, textoDescanso, descansoDe };
 })();
