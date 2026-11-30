@@ -25,7 +25,7 @@
 (function () {
   "use strict";
   const E = window.SweetEntorno, L = window.SweetLlavero, T = window.SweetTema;
-  const VERSION = "1.15.1";
+  const VERSION = "1.16.0";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
@@ -97,6 +97,7 @@
     solvento: { pendiente: (u) => "sweetsuite_solvento_sync_pendiente:" + u, token: () => "sweetsuite_solvento_gh_token:" + usuarioToken() },
     ironrack: { pendiente: (u) => "sweetsuite_ironrack_pendiente_" + u, token: (u) => "sweetsuite_ironrack_token_" + u },
     agora: { pendiente: (u) => "sweetsuite_agora_pendiente:" + u, token: () => "sweetsuite_agora_token:" + usuarioToken() },
+    odisea: { pendiente: (u) => "sweetsuite_odisea_pendiente_" + u, token: (u) => "sweetsuite_odisea_token_" + u },
   };
   function estadoDe(id) {
     if (S.estados[id]) return S.estados[id];
@@ -1360,6 +1361,7 @@
         const k = localStorage.key(i);
         if (k === claveLlavero(u) || (k.indexOf("sweetsuite_solvento_") === 0 && (k.endsWith(":" + u) || k.indexOf(":" + u + "@") > 0)) ||
             (k.indexOf("sweetsuite_ironrack_") === 0 && k.endsWith("_" + u)) ||
+            (k.indexOf("sweetsuite_odisea_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_agora_") === 0 && (k.endsWith(":" + u) || k.indexOf(":" + u + "@") > 0))) borrar.push(k);
       }
       borrar.push("sweetsuite_ironrack_descanso");
@@ -1454,6 +1456,20 @@
       const l = S.buzon[app] || [];
       delete S.buzon[app];
       return l;
+    },
+    // Una app le pide a otra lo que quiera contarle (Odisea: los entrenos de
+    // Ironrack, lo ahorrado en Solvento). Se abre por detrás si hace falta, y
+    // es la otra la que decide qué da y a quién: «contar» en su api. null si
+    // no puede o tarda demasiado.
+    async pedir(de, a) {
+      const puede = (id) => misApps().some((x) => x.id === id), cuenta = S.cuenta;
+      if (!cuenta || !puede(de) || !puede(a) || !cargarMarco(a)) return null;
+      for (let i = 0; i < 100; i++) {
+        if (S.cuenta !== cuenta) return null;
+        if (S.apis[a]) return S.apis[a].contar ? S.apis[a].contar(de) : null;
+        await new Promise((ok) => setTimeout(ok, 250));
+      }
+      return null;
     },
     // Una app acaba de guardar un token: se pregunta cuándo caduca
     tokenGuardado(app) { if (S.cuenta) preguntarCaducidad(app); },

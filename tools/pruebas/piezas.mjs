@@ -4,6 +4,7 @@
  *   · el llavero (src/js/llavero.js): contraseña, clave de recuperación,
  *     empresas con dos contraseñas, dos llaveros que se juntan…
  *   · la mezcla de Ironrack (apps/ironrack/src/js/almacen.js)
+ *   · las reglas y la mezcla de Odisea (apps/odisea/src/js/reglas.js y almacen.js)
  *   · las de Solvento (apps/solvento/tools/pruebas/humo.js), que ya existían
  *   · las de Agora (apps/agora/tests/*.test.js): socios, cuotas, tesorería,
  *     la mezcla, SEPA, rectificativas, convocatorias…
@@ -326,6 +327,85 @@ await prueba("un entreno en curso que otro dispositivo ya terminó no sigue abie
   const d1 = A.normalizar(JSON.parse(JSON.stringify(base))); d1.actual = { id: "s9", ejercicios: [] }; d1.actualMod = 400;
   const d2 = A.normalizar(JSON.parse(JSON.stringify(base))); d2.sesiones.push(ses("s9", 450));
   return A.fusionar(d1, d2).actual === null;
+});
+
+// ── Odisea ──────────────────────────────────────────────────────────────────
+console.log("\nOdisea: las reglas y la mezcla");
+const co = contexto({
+  OD: { github: {}, app: null },
+  addEventListener: nada,
+  document: { addEventListener: nada, visibilityState: "visible" },
+  navigator: { onLine: true }, Intl,
+  localStorage: { getItem: () => null, setItem: nada, removeItem: nada },
+});
+["util", "almacen", "reglas", "catalogo"].forEach((f) => vm.runInContext(leer(`apps/odisea/src/js/${f}.js`), co));
+const O = co.OD, OA = O.almacen, OU = O.u, OR = O.reglas;
+const DESDE = "2026-03-02";                                     // un lunes
+const hab = (id, area, frec, mas) => Object.assign({ id, nombre: id, area, dificultad: 2, frec: frec || { tipo: "dias", dias: [0, 1, 2, 3, 4, 5, 6] }, auto: null, desde: DESDE, creado: 1, mod: 1 }, mas);
+const hizo = (id, dia, mod) => ({ id: id + ":" + dia, habito: id, dia, mod: mod || 1 });
+const juego = (x) => OA.normalizar(Object.assign({ desde: DESDE, avatar: { complexion: "barriga", mod: 1 } }, x));
+const dias = (n, desde = DESDE) => Array.from({ length: n }, (_x, i) => OU.mas(desde, i));
+await prueba("un hábito hecho da experiencia y monedas; el mismo repaso da siempre lo mismo", () => {
+  const d = juego({ habitos: [hab("leer", "mente"), hab("agua", "cuidado")], hechos: [hizo("leer", DESDE)] });
+  const r = OR.calcular(d, DESDE), r2 = OR.calcular(JSON.parse(JSON.stringify(d)), DESDE);
+  return r.areas.mente === 18 && r.monedas === Math.round(9 * 1.1) && r.total === 1 && r.xp === r2.xp && r.monedas === r2.monedas;
+});
+await prueba("la racha sube con los días seguidos, hoy aún no la corta y fallar ayer sí", () => {
+  const d = juego({ habitos: [hab("leer", "mente")], hechos: dias(5).map((x) => hizo("leer", x)) });
+  const hoy = OU.mas(DESDE, 5), pasado = OU.mas(DESDE, 6);
+  return OR.calcular(d, hoy).rachas.leer === 5 && OR.calcular(d, pasado).rachas.leer === 0 && OR.calcular(d, pasado).mejores.leer === 5;
+});
+await prueba("fallar baja la energía, pero nunca la experiencia ni el nivel ni las monedas", () => {
+  const d = juego({ habitos: [hab("leer", "mente")], hechos: dias(10).map((x) => hizo("leer", x)) });
+  const a = OR.calcular(d, OU.mas(DESDE, 9)), b = OR.calcular(d, OU.mas(DESDE, 30));
+  return b.energia < a.energia && b.xp === a.xp && b.monedas === a.monedas && b.nivel === a.nivel;
+});
+await prueba("entrenar pone fuerte al avatar y le baja la barriga; parar mucho se la quita despacio", () => {
+  const ent = dias(60).filter((_x, i) => i % 2 === 0).map((dia, i) => ({ id: "ironrack:" + i, dia, minutos: 60, mod: 1 }));
+  const d = juego({ habitos: [hab("gym", "cuerpo", { tipo: "semana", veces: 3 }, { auto: "ironrack" })], entrenos: ent });
+  const a = OR.calcular(d, DESDE), b = OR.calcular(d, OU.mas(DESDE, 59)), c = OR.calcular(d, OU.mas(DESDE, 100));
+  return a.fuerza < 0.05 && b.fuerza > 0.35 && b.peso < a.peso - 0.2 && c.fuerza < b.fuerza && c.fuerza > 0.1 && b.veces.gym === 30;
+});
+await prueba("un entreno de Ironrack no paga dos veces aunque se marque solo el hábito", () => {
+  const d = juego({ habitos: [hab("gym", "cuerpo", null, { auto: "ironrack" })], entrenos: [{ id: "ironrack:1", dia: DESDE, minutos: 40, mod: 1 }] });
+  return OR.calcular(d, DESDE).areas.cuerpo === OR.premioEntreno({ minutos: 40 }).xp;
+});
+await prueba("el ahorro se premia al cerrar el mes, con tope, y nada si no se ahorra", () => {
+  const d = juego({ meses: [{ id: "2026-03", ingresos: 2000, ahorro: 400, mod: 1 }, { id: "2026-04", ingresos: 1000, ahorro: -50, mod: 1 }] });
+  const antes = OR.calcular(d, "2026-03-31").areas.dinero, luego = OR.calcular(d, "2026-05-02").areas.dinero;
+  return antes === 0 && luego === 120 && OR.premioMes({ ingresos: 100, ahorro: 100 }).xp === OR.premioMes({ ingresos: 100, ahorro: 40 }).xp;
+});
+await prueba("lo de antes de empezar cuenta para la forma, no para la experiencia", () => {
+  const d = juego({ entrenos: [{ id: "ironrack:0", dia: OU.mas(DESDE, -3), minutos: 60, mod: 1 }] });
+  const r = OR.calcular(d, DESDE);
+  return r.xp === 0 && r.F > 0.9 && r.entrenos === 0;
+});
+await prueba("tres misiones por semana, las mismas siempre, y solo de lo que tienes", () => {
+  const a = OR.misionesDe(DESDE, new Set(["mente"]), true), b = OR.misionesDe(DESDE, new Set(["mente"]), true);
+  return a.length === 3 && a.map((m) => m.id).join() === b.map((m) => m.id).join() && a.every((m) => m.pide !== "area" || m.area === "mente");
+});
+await prueba("un objetivo cumplido paga una vez y se queda cumplido", () => {
+  const o = { id: "o", nombre: "x", area: "mente", fuente: "manual", meta: 5, avance: 5, tamano: 1, desde: DESDE, mod: 1 };
+  const r = OR.calcular(juego({ objetivos: [o] }), DESDE), r2 = OR.calcular(juego({ objetivos: [Object.assign({}, o, { avance: 2, logrado: DESDE })] }), DESDE);
+  return r.xp === 120 && r.monedas === 80 && r2.xp === 120;
+});
+await prueba("comprar gasta las monedas, no las ganadas; la tienda no repite cosas", () => {
+  const d = juego({ habitos: [hab("leer", "mente")], hechos: dias(20).map((x) => hizo("leer", x)), compras: [{ id: "c:cam-blanca", cosa: "cam-blanca", precio: 60, mod: 1 }] });
+  const r = OR.calcular(d, OU.mas(DESDE, 19)), ids = O.catalogo.COSAS.map((x) => x.id);
+  return r.ganadas - r.monedas === 60 && new Set(ids).size === ids.length && O.catalogo.COSAS.every((x) => O.catalogo.HUECOS.some((h) => h.id === x.hueco) && x.precio >= 0 && x.nivel >= 1);
+});
+await prueba("dos dispositivos: lo hecho se suma, marcar lo mismo no lo repite y lo quitado no vuelve", () => {
+  const b0 = juego({ habitos: [hab("leer", "mente"), hab("agua", "cuidado")], hechos: [hizo("agua", DESDE, 10)] });
+  const d1 = OA.normalizar(JSON.parse(JSON.stringify(b0))), d2 = OA.normalizar(JSON.parse(JSON.stringify(b0)));
+  d1.hechos.push(hizo("leer", DESDE, 20)); d2.hechos.push(hizo("leer", DESDE, 30));
+  d2.hechos = d2.hechos.filter((x) => x.habito !== "agua"); d2.borrados["agua:" + DESDE] = 40;
+  const m = OA.fusionar(d1, d2), n = OA.fusionar(d2, d1);
+  return m.hechos.map((x) => x.id).join() === "leer:" + DESDE && n.hechos.length === 1 && OR.calcular(m, DESDE).xp === OR.calcular(n, DESDE).xp;
+});
+await prueba("el avatar es el del último cambio, y se cuenta desde quien empezó antes", () => {
+  const d1 = juego({ avatar: { pelo: "corto", mod: 5 } }), d2 = juego({ desde: "2026-03-09", avatar: { pelo: "tupe", mod: 9 } });
+  const m = OA.fusionar(d1, d2), n = OA.fusionar(d2, d1), vacio = OA.fusionar(OA.nuevo(), d2);
+  return m.avatar.pelo === "tupe" && n.avatar.pelo === "tupe" && m.desde === DESDE && n.desde === DESDE && vacio.desde === "2026-03-09" && vacio.avatar.pelo === "tupe";
 });
 
 // ── Solvento ────────────────────────────────────────────────────────────────

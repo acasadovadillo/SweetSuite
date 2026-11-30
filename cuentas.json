@@ -1,5 +1,5 @@
 {
-  "_": "Quién entra en SweetSuite y qué apps tiene cada uno. Este repositorio es público: aquí solo van nombres, nunca datos. Los datos de cada app viven cifrados en su repositorio privado (Solvento-Data, Ironrack-Data, Agora-Data). Una empresa (tipo «organizacion») lleva sus «representantes»: los usuarios que pueden entrar en ella; se dan de alta y de baja aquí. En una asociación con Agora, «cargos» dice el cargo de cada representante (Presidencia, Vicepresidencia, Secretaría, Tesorería, Vicetesorería, Vocalía o Coordinación), que decide qué edita. «accesos» dice, de una app de la empresa que solo usan algunos, quiénes (p. ej. Solvento de ABIES, solo Tesorería): los demás no la ven, y sus datos van cifrados con una llave que solo tienen ellos (TESORERIA.md, en la carpeta de apps). La cuenta «admin» (la única de tipo «admin») lo hace desde SweetSuite → Administración. De cada app, «acento», «icono» e «iconoApple» son los de su entrada cuando se abre suelta (apps/<id>/).",
+  "_": "Quién entra en SweetSuite y qué apps tiene cada uno. Este repositorio es público: aquí solo van nombres, nunca datos. Los datos de cada app viven cifrados en su repositorio privado (Solvento-Data, Ironrack-Data, Agora-Data, Odisea-Data). Una empresa (tipo «organizacion») lleva sus «representantes»: los usuarios que pueden entrar en ella; se dan de alta y de baja aquí. En una asociación con Agora, «cargos» dice el cargo de cada representante (Presidencia, Vicepresidencia, Secretaría, Tesorería, Vicetesorería, Vocalía o Coordinación), que decide qué edita. «accesos» dice, de una app de la empresa que solo usan algunos, quiénes (p. ej. Solvento de ABIES, solo Tesorería): los demás no la ven, y sus datos van cifrados con una llave que solo tienen ellos (TESORERIA.md, en la carpeta de apps). La cuenta «admin» (la única de tipo «admin») lo hace desde SweetSuite → Administración. De cada app, «acento», «icono» e «iconoApple» son los de su entrada cuando se abre suelta (apps/<id>/).",
   "apps": [
     {
       "id": "solvento",
@@ -27,10 +27,19 @@
       "acento": "#3fb0a0",
       "icono": "apps/agora/img/icono.svg",
       "iconoApple": "apps/agora/img/icono-180.png"
+    },
+    {
+      "id": "odisea",
+      "nombre": "Odisea",
+      "descripcion": "Tu vida como una aventura: hábitos, niveles y tu personaje.",
+      "ruta": "apps/odisea/",
+      "acento": "#f572b4",
+      "icono": "apps/odisea/img/icono.svg",
+      "iconoApple": "apps/odisea/img/icono-180.png"
     }
   ],
   "cuentas": [
-    { "usuario": "alberto", "nombre": "Alberto", "tipo": "persona", "apps": ["solvento", "ironrack"] },
+    { "usuario": "alberto", "nombre": "Alberto", "tipo": "persona", "apps": ["solvento", "ironrack", "odisea"] },
     { "usuario": "hafsa", "nombre": "Hafsa", "tipo": "persona", "apps": ["solvento", "ironrack"] },
     { "usuario": "abies", "nombre": "ABIES", "tipo": "organizacion", "apps": ["solvento", "agora"], "representantes": ["alberto", "nhara", "lauracoloradopedrero", "raquelgonzalezalgaba"], "cargos": {"alberto": "Tesorería", "nhara": "Vicetesorería", "lauracoloradopedrero": "Presidencia", "raquelgonzalezalgaba": "Vicepresidencia"}, "accesos": {"solvento": ["alberto", "nhara"], "agora": ["alberto", "nhara", "lauracoloradopedrero", "raquelgonzalezalgaba"]} },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },

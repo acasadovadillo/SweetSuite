@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Avatar</title>
+<!-- Para mirar el modelo al rehacerlo: se sirve la carpeta apps/odisea y se abre esta página -->
+<style>body{margin:0;background:linear-gradient(#34406a,#c9777a 55%,#e9b07c 75%,#6f5748 76%);height:100vh;display:flex}canvas{flex:1;min-width:0;height:100vh}</style>
+<script type="module">
+import { crear } from "../../src/js/avatar.js";
+const C = (n) => { const c = document.createElement("canvas"); document.body.append(c); return c; };
+const est = window.EST || [
+  { fuerza: 0, peso: 0.85, ropa: {} , pelo:"corto"},
+  { fuerza: 0.5, peso: 0.45, pelo:"corto", ropa: { piernas: { prenda: "banador", color: "#2d6f7a", dibujo: 1, color2: "#f2c14e", color3: "#e8734a" }, pies: { prenda: "calzado", color: "#c9cdd4", color2: "#ffffff", color3: "#d23c3c", dibujo: 5, rugoso: 0.7 } } },
+  { fuerza: 1, peso: 0.35, pelo:"tupe", barba:"corta", ropa: {} },
+  { fuerza: 1, peso: 0.35, pelo:"corto", barba:"corta", ropa: { torso: { prenda: "camiseta", color: "#e9e4da" }, piernas: { prenda: "pantalon", color: "#3b5578", dibujo: 3, color2: "#9fb5cf" }, pies: { prenda: "calzado", color: "#1f2126", color2: "#f2f2f2", color3: "#ffffff", dibujo: 5 } }, acces: { ojos: { tipo: "gafas" }, cuello: { tipo: "cadena" }, muneca: { tipo: "reloj" } } },
+];
+const z = new URLSearchParams(location.search);
+window.A = [];
+for (const e of est) { const a = await crear(C(), { captura: true, zoom: +(z.get("z") || 0), angulo: +(z.get("a") || 0.35) }); a.poner(e); if (z.get("p")) a.pose(z.get("p")); window.A.push(a); }
+document.title = "listo";
+</script>

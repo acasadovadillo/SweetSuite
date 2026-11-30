@@ -765,6 +765,90 @@ async function main() {
         !W.document.body.textContent.includes("no tiene Solvento");`);
   });
 
+  // ── Odisea ──
+  const Od = await dispositivo();
+  await Od.abrir(URL_SUITE);
+  await prueba("Odisea: se crea el personaje, se marca un hábito y se gana (con o sin 3D)", () => Od.js(`
+    await entrar("olmo", "olmo-12345");
+    await hasta(() => $("#b-nueva")); $("#b-nueva").click();
+    await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "olmo-12345"; c.requestSubmit();
+    await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
+    await hasta(() => location.hash === "#inicio");
+    location.hash = "#app/odisea";
+    const W = await hasta(() => { const w = marco("odisea"); return w && w.OD && w.OD.almacen && w.OD.almacen.S.doc && w; }, 30000), d = W.document;
+    await hasta(() => d.querySelector('[data-a="empezar"]')).then((b) => b.click());
+    await hasta(() => W.location.hash === "#hoy" && d.querySelector(".marcar"));
+    const antes = W.OD.app.estado().xp;
+    d.querySelector(".marcar").click();
+    await hasta(() => W.OD.app.estado().xp > antes && d.querySelector(".habito.hecho"));
+    await hasta(() => d.querySelector(".escenario.listo") || W.OD.escenario.fallo, 40000);
+    return W.OD.app.estado().monedas > 0;`));
+  await prueba("Odisea trae los entrenos de Ironrack y el ahorro de Solvento, y nada más", () => Od.js(`
+    location.hash = "#app/ironrack";
+    const I = await hasta(() => { const w = marco("ironrack"); return w && w.IR && w.IR.almacen && w.IR.almacen.S.doc && w; }, 30000);
+    I.IR.almacen.anadir("sesiones", { id: "od-1", nombre: "Pierna", inicio: Date.now() - 3600000, fin: Date.now(), notas: "privado", ejercicios: [] });
+    location.hash = "#app/solvento";
+    const F = await hasta(() => { const w = marco("solvento"); return w && w.SolventoDB && w.SolventoDB.state.doc && w.document.getElementById("boot-overlay").style.display === "none" && w; }, 40000);
+    // Sin token, Solvento aún no sabe si hay datos en GitHub: no cuenta nada
+    const sinToken = (await window.SweetSuite.pedir("odisea", "solvento")) === null;
+    F.document.getElementById("sync-token").value = "dev"; F.document.getElementById("sync-save-token").click();
+    await hasta(() => F.document.getElementById("sync-status").textContent.includes("empieza vacío"), 30000);
+    await sinDialogo();
+    await apuntarFinanzas(F, "Olmo");
+    location.hash = "#app/odisea";
+    const W = marco("odisea"), D = W.OD.almacen.S;
+    await hasta(async () => { await W.OD.app.traerApps(); return D.doc.entrenos.length === 1 && D.doc.meses.length === 1; }, 40000);
+    const m = D.doc.meses[0], txt = JSON.stringify(D.doc);
+    return sinToken && m.id === "2026-09" && m.ingresos === 1800 && m.ahorro === 1738 && D.doc.entrenos[0].minutos === 60 && W.OD.app.estado().entrenos === 1 &&
+      !txt.includes("Pierna") && !txt.includes("privado") && !txt.includes("Supermercado") && !txt.includes("Banco de prueba") &&
+      (await window.SweetSuite.pedir("solvento", "ironrack")) === null;`));
+  await prueba("Odisea: sin monedas no se compra; con ellas sí, y con el token sube cifrado a su repositorio", () => Od.js(`
+    const W = marco("odisea"), d = W.document, O = W.OD;
+    W.location.hash = "#tienda"; await hasta(() => d.querySelector('[data-id="cam-blanca"]'));
+    d.querySelector('[data-id="cam-blanca"]').click();
+    const b = await hasta(() => d.querySelector('[data-a="comprar"]'));
+    const cerrada = b.disabled; b.disabled = false; b.click();
+    const nada = O.almacen.S.doc.compras.length === 0;
+    const hoy = O.u.dia();
+    O.almacen.cambiar((x) => { x.objetivos.push({ id: "o1", nombre: "Meta", area: "mente", fuente: "manual", meta: 1, avance: 1, tamano: 1, desde: hoy, creado: 1, mod: Date.now() }); });
+    (await hasta(() => { const x = d.querySelector('[data-a="comprar"]'); return x && !x.disabled && x; })).click();
+    await hasta(() => O.almacen.S.doc.avatar.puesto.torso === "cam-blanca");
+    await O.almacen.cambiarToken("dev"); await sinDialogo();
+    await hasta(() => !O.almacen.pendiente(), 30000);
+    const leer = (r) => fetch("/__dev/api/repos/dev/odisea-data-dev/contents/" + r, { headers: { Authorization: "Bearer dev" } });
+    const r = await leer("olmo-odisea.enc"), txt = r.ok ? atob((await r.json()).content.replace(/\\s/g, "")) : "";
+    return cerrada && nada && txt.length > 500 && !txt.includes("cam-blanca") && !txt.includes("habitos") && (await leer("olmo.llavero.json")).ok;`));
+
+  await prueba("Ironrack: se prepara sin reloj; al empezar, el descanso de cada ejercicio sale arriba con lo que toca", () => Od.js(`
+    location.hash = "#app/ironrack";
+    const W = await hasta(() => { const w = marco("ironrack"); return w && w.IR && w.IR.almacen && w.IR.almacen.S.doc && w; }, 30000), d = W.document, Al = W.IR.almacen;
+    W.location.hash = "#entrenar"; await espera(300);
+    (await hasta(() => d.querySelector('[data-a="empezarVacio"]'))).click();
+    await hasta(() => d.querySelector('[data-a="comenzar"]'));
+    const sinReloj = !d.querySelector("[data-reloj]") && Al.S.doc.actual.preparando && !Al.S.doc.actual.inicio && d.querySelector('[data-a="comenzar"]').disabled;
+    d.querySelector('[data-a="anadirEj"]').click();
+    (await hasta(() => d.querySelector('.fila-ej[data-id="press-banca"]'))).click();
+    d.querySelector('.fila-ej[data-id="dominadas"]').click();
+    d.querySelector('[data-a="_anadirElegidos"]').click();
+    await hasta(() => Al.S.doc.actual.ejercicios.length === 2 && d.querySelector("#hoja").hidden);
+    d.querySelector('[data-a="seriesPrep"][data-i="0"][data-d="-1"]').click();
+    const sel = d.querySelector('[data-cambio="descansoPrep"][data-i="0"]'); sel.value = "120"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+    const r = d.querySelector('[data-on="repsPrep"][data-i="0"]'); r.value = "6"; r.dispatchEvent(new Event("input", { bubbles: true }));
+    d.querySelector('[data-a="comenzar"]').click();
+    await hasta(() => d.querySelector("[data-reloj]") && d.querySelector(".serie.toca"));
+    const a = Al.S.doc.actual, banca = a.ejercicios[0];
+    const preparado = !a.preparando && a.inicio > 0 && banca.series.length === 2 && banca.descanso === 120 && banca.series.every((x) => x.obj.reps === 6);
+    d.querySelector('.serie.toca input.kg').value = "60"; d.querySelector('.serie.toca input.kg').dispatchEvent(new Event("input", { bubbles: true }));
+    d.querySelector(".serie.toca .ok").click();
+    const bar = await hasta(() => { const x = d.querySelector("#descanso:not([hidden])"); return x && x.textContent.includes("Serie 2 de 2") && x; });
+    const t = JSON.parse(localStorage.getItem("sweetsuite_ironrack_descanso"));
+    const ok = preparado && sinReloj && Math.abs(t.total - 120000) < 10 && bar.textContent.includes("Press de banca") && bar.textContent.includes("60 kg × 6") && d.querySelector(".serie.toca") && d.querySelector(".sesion-cab #descanso");
+    // Terminar: se guarda con su descanso, que la próxima vez se propone solo
+    W.IR.descanso.parar();
+    d.querySelector('[data-a="terminar"]').click(); (await hasta(() => d.querySelector('[data-a="_guardarSesion"]'))).click();
+    await hasta(() => !Al.S.doc.actual);
+    return ok && Al.S.doc.sesiones[0].ejercicios[0].descanso === 120 && W.IR.entrenar.descansoDe("press-banca") === 120;`));
+
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();
   await G.abrir(URL_SUITE + "apps/ironrack/");
