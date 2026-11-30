@@ -50,7 +50,7 @@ TOKENS_REALES = ("github_pat_", "ghp_", "gho_", "ghs_", "ghu_", "ghr_")
 
 def crear_repositorios():
     """Una carpeta por repositorio, vacía."""
-    for repo in ("solvento-data-dev", "ironrack-data-dev", "odisea-data-dev", "solvento-dev", "sweetsuite-dev", "sweetsuite-admin-dev"):
+    for repo in ("solvento-data-dev", "ironrack-data-dev", "solvento-dev", "sweetsuite-dev", "sweetsuite-admin-dev"):
         os.makedirs(os.path.join(DATOS, repo), exist_ok=True)
 
 

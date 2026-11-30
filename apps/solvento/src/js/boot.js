@@ -160,7 +160,6 @@
     inicio: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
     ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
     agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>',
-    odisea: '<path d="M12 3 4 6.8v5.2c0 4.6 3.3 8 8 9 4.7-1 8-4.4 8-9V6.8L12 3Z"/><path d="m12 8 1.2 2.5 2.8.4-2 1.9.5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-1.9 2.8-.4L12 8Z"/>',
   };
   function pintarAppsSuite() {
     const caja = $("sn-suite");
@@ -1550,13 +1549,6 @@
       llaveroCambiado: () => { if (DB.state.token) llaveroCon(DB.state.token).catch(() => {}); },
       alVolver: () => traerYMezclar({ ya: true }),
       correo: mirarCorreo,
-      // Odisea pide lo ahorrado cada mes: lo que entra y lo que queda, nada más
-      async contar(a) {
-        if (a !== "odisea" || P().esOrganizacion()) return null;
-        for (let i = 0; i < 60 && !DB.state.doc; i++) await new Promise((ok) => setTimeout(ok, 250));
-        if (!DB.state.doc || esperandoDatos) return null;
-        return { meses: window.SolventoModel.buildGastos(DB.state.doc).meses.map((m) => ({ ym: m.ym, ingresos: m.ingresos, ahorro: m.ahorro })) };
-      },
     });
     entrarEnSuite();
   }

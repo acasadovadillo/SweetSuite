@@ -1,12 +1,12 @@
 # SweetSuite
 
-Las apps de Alberto en un solo sitio: **Solvento** (finanzas), **Ironrack** (gimnasio), **Agora** (la asociación ABIES) y **Odisea** (tu vida como una aventura), con una sola entrada, una sola contraseña y los datos de cada app guardados aparte.
+Las apps de Alberto en un solo sitio: **Solvento** (finanzas), **Ironrack** (gimnasio) y **Agora** (la asociación ABIES), con una sola entrada, una sola contraseña y los datos de cada app guardados aparte.
 
 Web: <https://acasadovadillo.github.io/SweetSuite/> (se instala en el móvil con «Añadir a pantalla de inicio»).
 
 ## Cómo funciona
 
-- **Apps sueltas.** Cada app tiene su carpeta (`apps/solvento/`, `apps/ironrack/`, `apps/agora/`, `apps/odisea/`) y se puede abrir sola: su carpeta lleva a SweetSuite con `?app=<id>`, que pone la entrada con el logo, el nombre y el color de esa app (`"acento"`, `"icono"` e `"iconoApple"` en `cuentas.json`) y, al entrar, abre solo esa app, sin el inicio ni las demás. Misma cuenta, misma contraseña y mismos datos. Cada una tiene su `manifest.json` para instalarla sola en el móvil. Quien no tiene esa app no pasa.
+- **Apps sueltas.** Cada app tiene su carpeta (`apps/solvento/`, `apps/ironrack/`, `apps/agora/`) y se puede abrir sola: su carpeta lleva a SweetSuite con `?app=<id>`, que pone la entrada con el logo, el nombre y el color de esa app (`"acento"`, `"icono"` e `"iconoApple"` en `cuentas.json`) y, al entrar, abre solo esa app, sin el inicio ni las demás. Misma cuenta, misma contraseña y mismos datos. Cada una tiene su `manifest.json` para instalarla sola en el móvil. Quien no tiene esa app no pasa.
 - **Una entrada.** Usuario y contraseña. Según la cuenta (`cuentas.json`) se ven unas apps u otras: Alberto y Hafsa, Solvento e Ironrack; ABIES, Solvento y Agora; Paula, solo Solvento (con una sola app se entra directamente en ella).
 - **Particular o Empresa.** La entrada tiene un selector. Una empresa (ABIES) entra en dos pasos: la empresa y su contraseña, y después el representante con su usuario y su contraseña personales de SweetSuite. **Hacen falta las dos** para abrir sus datos: la clave maestra de la empresa va envuelta una vez por representante, con las dos contraseñas a la vez. Quién es representante lo dice `cuentas.json` (`"representantes"`): la app no da de alta a nadie. Un representante nuevo, o uno que cambió su contraseña personal, entra la primera vez con la clave de recuperación de la empresa («¿Has olvidado una contraseña?»), que crea su entrada. Cada representante usa su propio token (p. ej. «ABIES-Alberto-Solvento») y lo que guarda queda firmado: en el commit (`… · Alberto`) y en Solvento → Ajustes → Registro de cambios.
 - **Una app de la empresa solo para algunos** (`"accesos"` en `cuentas.json`, p. ej. Solvento de ABIES solo para Tesorería). Quien no está en la lista no la ve, y tampoco puede abrir sus datos:
@@ -25,12 +25,10 @@ Web: <https://acasadovadillo.github.io/SweetSuite/> (se instala en el móvil con
   | Solvento | `Solvento-Data` | `<usuario>-solvento.enc`, `<usuario>.llavero.json` |
   | Ironrack | `Ironrack-Data` | `<usuario>-ironrack.enc`, `<usuario>.llavero.json` |
   | Agora | `Agora-Data` | `<usuario>-agora.enc`, `adjuntos/<id>.enc`, `<usuario>.llavero.json` |
-  | Odisea | `Odisea-Data` | `<usuario>-odisea.enc`, `<usuario>.llavero.json` |
 
 - **Un token por cuenta y app.** *Fine-grained*, con *Contents: Read and write* solo sobre su repositorio (el de Solvento, además, sobre `Solvento-Price-Update`, donde publica la lista de precios). Se pega en los Ajustes de cada app, nunca al entrar, y se guarda cifrado en el dispositivo. Cambiarlo no toca los datos.
 - **Guardado.** Cada cambio se guarda al momento en el dispositivo, cifrado. El **autoguardado** (encendido de serie) lo sube a GitHub; también **Guardar**, **⌘S / Ctrl+S** y **volver al inicio de SweetSuite**, que sube lo pendiente de la app de la que sales.
-- **Cambios a la vez.** Si dos dispositivos (o dos representantes de una empresa) guardan a la vez, no se pierde nada: Ironrack y Odisea mezclan elemento a elemento, y Solvento y Agora registro a registro (`apps/solvento/src/js/mezcla.js`, `apps/agora/src/js/datos/mezcla.js`). Gana el último cambio de cada registro y lo borrado no resucita.
-- **De una app a otra.** Una app puede dejarle algo a otra (`SweetSuite.enviar`) o pedirle algo (`SweetSuite.pedir`), siempre dentro de la misma cuenta y en memoria. La que da decide qué cuenta y a quién (`contar` en su api): a Odisea, Ironrack le da la fecha y la duración de los entrenos, y Solvento lo ahorrado cada mes.
+- **Cambios a la vez.** Si dos dispositivos (o dos representantes de una empresa) guardan a la vez, no se pierde nada: Ironrack mezcla elemento a elemento, y Solvento y Agora registro a registro (`apps/solvento/src/js/mezcla.js`, `apps/agora/src/js/datos/mezcla.js`). Gana el último cambio de cada registro y lo borrado no resucita.
 - **Otro dispositivo.** Se entra con «Ya uso SweetSuite en otro dispositivo». Al pegar el token de una app, SweetSuite trae el llavero de GitHub; si allí la contraseña es otra, la pide (o la clave de recuperación).
 - **Los datos de antes.** En Agora, Presidencia trae la copia `.json` de «ABIES · Gestión» desde Ajustes › Seguridad.
 
@@ -60,7 +58,6 @@ apps/<id>/              cada app en su carpeta, todas con la misma forma:
 apps/solvento/          Solvento (viene del repositorio de antes, hoy Solvento-Price-Update)
 apps/ironrack/          Ironrack (con su historial, git subtree)
 apps/agora/             Agora, antes webkit-asociaciones (con su historial, git subtree); solo ABIES
-apps/odisea/            Odisea, con su personaje en 3D
 sw.js, manifest.json    la app instalable y sin conexión
 tools/dev/servidor.py   servidor de desarrollo
 ```
