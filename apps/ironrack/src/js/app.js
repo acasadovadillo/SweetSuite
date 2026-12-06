@@ -4,7 +4,7 @@
  * La entrada es la de SweetSuite: Ironrack arranca ya con la cuenta abierta,
  * con el secreto que le da SweetSuite (suite-puente.js).
  *
- * Las vistas se eligen por el hash: #entrenar, #historial (el calendario) y #historial/<id>, #progreso/<ej>,
+ * Las vistas se eligen por el hash: #entrenar, #historial (el calendario) y #historial/<id>, #cardio/<id>, #progreso/<ej>,
  * #rutinas/<id>, #ejercicios, #ajustes/<pestaña>. Cada vista es una función que
  * devuelve HTML a partir del documento; volver a pintar es volver a llamarla.
  */
@@ -13,7 +13,7 @@
   const IR = (window.IR = window.IR || {});
   const U = IR.u, A = IR.almacen, esc = U.esc, $ = IR.ui.$;
   const S = A.S;
-  const VERSION = "2.3.0";
+  const VERSION = "2.4.0";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -31,6 +31,7 @@
     const [vista, arg] = location.hash.replace(/^#/, "").split("/");
     const v = IR.vistas[vista] ? vista : "entrenar";
     $("#vista").innerHTML = IR.vistas[v].html(arg ? decodeURIComponent(arg) : undefined);
+    if (IR.vistas[v].alPintar) IR.vistas[v].alPintar(arg ? decodeURIComponent(arg) : undefined);
     document.querySelectorAll("[data-tab]").forEach((a) => a.classList.toggle("activo", a.dataset.tab === v));
     document.body.className = document.body.className.replace(/\bvista-\S+/g, "").trim();
     document.body.classList.add("vista-" + v);
@@ -382,9 +383,11 @@
     $("#marca").insertAdjacentHTML("afterbegin", LOGO);
     $("#marca-lateral").insertAdjacentHTML("afterbegin", LOGO);
     // La barra lateral del ordenador lleva los mismos enlaces que las pestañas del móvil
-    $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].map((a) => a.outerHTML).join("");
+    // (más Ejercicios, que en el móvil se abre desde aquí o desde Progreso)
+    $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].map((a) => a.outerHTML).join("") +
+      '<a href="#ejercicios" data-tab="ejercicios"><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16V4.5Z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Ejercicios</a>';
     // El inicio de SweetSuite y las demás apps de la cuenta
-    const ICONOS = { solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
+    const ICONOS = { taberna: '<path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9L12 2.5Z"/><circle cx="9.5" cy="9.5" r="1.1"/><circle cx="14.5" cy="9.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="9.5" cy="14.5" r="1.1"/><circle cx="14.5" cy="14.5" r="1.1"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
       agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>' };
     $("#nav-suite").innerHTML = `<a href="#" data-a="volverSuite"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Inicio</a>` +
       IR.suite.apps().filter((a) => a.id !== "ironrack").map((a) =>

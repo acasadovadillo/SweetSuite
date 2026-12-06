@@ -1,6 +1,5 @@
 /*
- * Ironrack — Calendario: cada mes, día a día, la fuerza (y el cardio, cuando
- * lo haya) y el agua; al tocar un día, lo de ese día. Debajo, los entrenos del
+ * Ironrack — Calendario: cada mes, día a día, la fuerza, el cardio y el agua; al tocar un día, lo de ese día. Debajo, los entrenos del
  * mes. El detalle de cada entreno, con sus series, para repetirlo o borrarlo.
  */
 (function () {
@@ -14,6 +13,7 @@
   const DIAS = ["L", "M", "X", "J", "V", "S", "D"];
   const mesDe = (dd) => dd.slice(0, 7);
   const sesionesDe = (dd) => S.doc.sesiones.filter((s) => U.dia(s.inicio) === dd);
+  const cardioDe = (dd) => S.doc.cardio.filter((c) => U.dia(c.inicio) === dd);
 
   function tarjetaSesion(s) {
     const ejs = s.ejercicios;
@@ -35,18 +35,21 @@
     const sel = diaVisto && mesDe(diaVisto) === ym ? diaVisto : mesDe(hoy) === ym ? hoy : null;
     const meta = IR.agua.meta();
     const delMes = S.doc.sesiones.filter((s) => mesDe(U.dia(s.inicio)) === ym);
+    const cardioMes = S.doc.cardio.filter((c) => mesDe(U.dia(c.inicio)) === ym);
     const celdas = [];
     for (let i = 0; i < hueco; i++) celdas.push('<span class="cal-vacio"></span>');
     let diasAgua = 0, mlMes = 0, diasConAgua = 0;
     for (let d = 1; d <= nDias; d++) {
-      const dd = U.masDias(primero, d - 1), ses = sesionesDe(dd), ml = IR.agua.total(dd);
+      const dd = U.masDias(primero, d - 1), ses = sesionesDe(dd), car = cardioDe(dd), ml = IR.agua.total(dd);
+      const kmDia = car.reduce((t, c) => t + (c.distancia || 0), 0);
       if (ml >= meta) diasAgua++;
       if (IR.agua.hay(dd)) { mlMes += ml; diasConAgua++; }
       const futuro = dd > hoy, p = Math.min(1, ml / meta);
-      const etiqueta = U.fechaLarga(U.fechaDe(dd)) + (ses.length ? ", " + (ses.length === 1 ? "1 entreno" : ses.length + " entrenos") : "") + (ml ? ", " + U.litros(ml) + " de agua" : "");
+      const etiqueta = U.fechaLarga(U.fechaDe(dd)) + (ses.length ? ", " + (ses.length === 1 ? "1 entreno" : ses.length + " entrenos") : "") + (car.length ? ", cardio" + (kmDia ? " " + IR.cardio.km(kmDia) : "") : "") + (ml ? ", " + U.litros(ml) + " de agua" : "");
       celdas.push(`<button class="cal-dia ${dd === hoy ? "hoy" : ""} ${dd === sel ? "elegido" : ""} ${futuro ? "futuro" : ""}" data-a="verDiaCal" data-d="${dd}" aria-pressed="${dd === sel}" aria-label="${esc(etiqueta)}" ${futuro ? "disabled" : ""}>
         <b>${d}</b>
-        <span class="cal-marcas">${ses.length ? '<i class="m-fuerza"></i>' : ""}</span>
+        <span class="cal-marcas">${ses.length ? '<i class="m-fuerza"></i>' : ""}${car.length ? '<i class="m-cardio"></i>' : ""}</span>
+        ${kmDia ? `<span class="cal-km">${(kmDia / 1000).toFixed(kmDia >= 10000 ? 0 : 1).replace(".", ",")}</span>` : ""}
         ${ml ? `<span class="cal-agua" style="--p:${(p * 100).toFixed(0)}%"></span>` : ""}
       </button>`);
     }
@@ -55,10 +58,10 @@
     const diaPanel = sel ? (() => {
       const ses = sesionesDe(sel);
       return `<h2>${esc(U.fechaLarga(U.fechaDe(sel)).replace(/ de \d{4}$/, ""))}</h2>
-        ${ses.map(tarjetaSesion).join("") || `<p class="vacio">${sel === hoy ? "Hoy aún no has entrenado." : "Ese día no entrenaste."}</p>`}
+        ${ses.map(tarjetaSesion).join("") + cardioDe(sel).map(IR.cardio.tarjeta).join("") || `<p class="vacio">${sel === hoy ? "Hoy aún no has entrenado." : "Ese día no entrenaste."}</p>`}
         ${IR.agua.tarjeta(sel)}`;
     })() : "";
-    return `<section class="cabeza"><h1>Calendario</h1><p>Lo que has entrenado y el agua que has bebido, día a día.</p></section>
+    return `<section class="cabeza"><h1>Calendario</h1><p>La fuerza, el cardio y el agua, día a día.</p></section>
       <article class="tarjeta calendario">
         <div class="cal-cab">
           <button class="icono" data-a="mesCal" data-d="-1" aria-label="Mes anterior">‹</button>
@@ -69,10 +72,11 @@
           ${DIAS.map((x) => `<span class="cal-semana">${x}</span>`).join("")}
           ${celdas.join("")}
         </div>
-        <div class="cal-leyenda"><span><i class="m-fuerza"></i>Fuerza</span><span><i class="cal-agua-ley"></i>Agua (llena: meta)</span></div>
+        <div class="cal-leyenda"><span><i class="m-fuerza"></i>Fuerza</span><span><i class="m-cardio"></i>Cardio (km)</span><span><i class="cal-agua-ley"></i>Agua (llena: meta)</span></div>
       </article>
       <div class="stats">
         <div class="stat"><b>${delMes.length}</b><span>${delMes.length === 1 ? "entreno" : "entrenos"}</span></div>
+        <div class="stat"><b>${IR.cardio.km(cardioMes.reduce((t, c) => t + (c.distancia || 0), 0))}</b><span>de cardio (${cardioMes.length} ${cardioMes.length === 1 ? "salida" : "salidas"})</span></div>
         <div class="stat"><b>${diasAgua}</b><span>días con la meta de agua</span></div>
         <div class="stat"><b>${diasConAgua ? U.litros(mlMes / diasConAgua) : "–"}</b><span>de agua al día</span></div>
       </div>

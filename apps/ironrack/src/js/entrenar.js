@@ -150,7 +150,10 @@
         <div class="stat"><b>${racha}</b><span>${racha === 1 ? "semana seguida" : "semanas seguidas"}</span></div>
         <div class="stat"><b>${d.sesiones.length}</b><span>entrenos</span></div>
       </div>
-      <button class="btn primario grande ancho" data-a="empezarVacio">Nuevo entreno</button>
+      <div class="botones inicio-botones">
+        <button class="btn primario grande" data-a="empezarVacio">Nuevo entreno</button>
+        <a class="btn grande" href="#cardio">${IR.cardio.ICONO}Cardio</a>
+      </div>
       ${IR.agua.tarjeta(U.dia())}
       <h2>Tus rutinas</h2>
       ${rutinas || `<article class="tarjeta vacia"><p>Guarda tus rutinas (Push, Pull, Pierna…) para empezar con todo ya puesto.</p>

@@ -8,11 +8,12 @@ App web para apuntar los entrenos del gimnasio: ejercicios, series, repeticiones
 - **Tipos de ejercicio**: con **kilos** (kilos × repeticiones), de **peso corporal** (repeticiones, con lastre opcional o, desde el menú ⋯, asistencia con goma, que resta) e **isométricos** (segundos: el botón ▶ de la serie cuenta, pita al llegar al objetivo y al pararlo apunta los segundos). Cada tipo tiene sus récords: 1RM y volumen, repeticiones y lastre, o segundos.
 - **Calistenia**: unos 37 ejercicios más (flexiones, dominadas y sus progresiones, muscle-up, pistol, nórdico, L-sit, front lever, plancha…) y un filtro «Calistenia».
 - **Ejercicios propios**: en Ejercicios, con su grupo, su material y su tipo; salen en «Tuyos».
+- **Cardio**: correr, andar, senderismo, bici, natación, remo, elíptica y cinta, apuntado a mano o **importado de un GPX** (Strava, Garmin, el reloj). De cada salida: la ruta en el mapa de OpenStreetMap (acercar, alejar y arrastrar), la distancia, el tiempo en movimiento, el ritmo o la velocidad, el desnivel (con la altura suavizada), el pulso, la gráfica de altura y los parciales por kilómetro. Récords por actividad: mejores 1, 5, 10, 21 y 42 km, la más larga y la de más desnivel. La ruta se guarda simplificada y codificada dentro del documento cifrado (unos 2 kB por salida). El mapa pide las imágenes a OpenStreetMap, que ve la zona del mapa, no la ruta ni tus datos.
 - **Rutinas**: plantillas con series, repeticiones, kilos objetivo y descanso. Un entreno, preparado o terminado, se puede guardar como rutina.
 - **Agua**: en Entrenar, «Agua de hoy» con +250 ml, +500 ml y quitar el último vaso, y la meta que elijas (Ajustes › Entreno). Cada vaso es un apunte, así que dos dispositivos no se pisan. Si un día no apuntas nada, al día siguiente te pregunta una vez cuánta bebiste.
 - **Calendario** (antes Historial): el mes día a día, con un punto si entrenaste y el agua llenando la casilla hasta la meta; al tocar un día, sus entrenos y su agua (que se puede apuntar también ahí). Debajo, los entrenos del mes; el detalle de cada uno, con su 1RM estimado por serie, para repetirlo o borrarlo.
 - **Progreso**: entrenos por semana y, por ejercicio, récords (peso máximo, 1RM estimado, volumen, repeticiones) y gráfica. Al terminar un entreno avisa de los récords nuevos.
-- **Ejercicios**: unos 85 en el catálogo, por grupo muscular, y los tuyos propios.
+- **Ejercicios**: unos 120 en el catálogo, por grupo muscular, y los tuyos propios. En el móvil se abren desde el menú o desde Progreso (la pestaña es Cardio).
 
 Las series de calentamiento (toca el número de la serie) no cuentan para récords ni volumen.
 

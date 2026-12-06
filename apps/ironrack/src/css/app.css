@@ -700,3 +700,48 @@ a.ej-nombre:hover { color: var(--acento); }
 .cal-agua-ley { border-radius: 2px !important; background: color-mix(in srgb, #4fa7f0 28%, transparent); border-top: 2px solid #4fa7f0; }
 .cal-vacio { min-height: 56px; }
 @media (min-width: 720px) { .cal-dia, .cal-vacio { min-height: 70px; } }
+
+/* ── Cardio ── */
+.inicio-botones { margin: 0 0 12px; }
+.inicio-botones .btn { flex: 1; }
+.inicio-botones .btn svg, .botones .btn svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+.cardio-tarjeta { display: flex; gap: 14px; align-items: center; }
+.mini-ruta { flex: none; width: 64px; height: 64px; border-radius: 10px; background: var(--pozo); border: 1px solid var(--borde); }
+.mini-ruta polyline { fill: none; stroke: var(--acento); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.mini-ruta.sin { display: grid; place-items: center; color: var(--icono); }
+.mini-ruta.sin svg { width: 26px; height: 26px; }
+.cardio-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cardio-texto > b { font-size: 15px; font-weight: 600; }
+.cardio-texto > small { font-size: 12.5px; color: var(--suave); }
+.cardio-cifras { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--texto-medio); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.cardio-cifras b { color: var(--texto); font-weight: 600; }
+.records-cardio { background: none; border: 0; padding: 0; margin: 8px 0 0; }
+.records-cardio .stat { text-decoration: none; color: inherit; border-radius: 8px; }
+.records-cardio .stat:hover { background: var(--pozo); }
+.stats.rejilla3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 520px) { .stats.rejilla3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.form-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mapa-caja { height: 300px; margin: 0 0 12px; }
+@media (min-width: 1024px) { .mapa-caja { height: 420px; } }
+.mapa { position: relative; overflow: hidden; border-radius: var(--radio); border: 1px solid var(--borde); background: #dfe3e8; touch-action: none; cursor: grab; user-select: none; }
+.mapa:active { cursor: grabbing; }
+.mapa-teselas img { position: absolute; width: 256px; height: 256px; max-width: none; pointer-events: none; }
+.mapa-ruta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ruta-sombra { fill: none; stroke: #ffffff; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
+.ruta-linea { fill: none; stroke: #e2344d; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.ruta-inicio { fill: #1a9e55; stroke: #fff; stroke-width: 2.5; }
+.ruta-fin { fill: #0e1015; stroke: #fff; stroke-width: 2.5; }
+.mapa-botones { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; }
+.mapa-botones .icono { width: 36px; height: 36px; font-size: 19px; font-weight: 600; color: #16181f; background: #fff; border: 1px solid #c9ccd2; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.mapa-botones .icono:disabled { opacity: .45; }
+.mapa-credito { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 2px 6px; background: rgba(255, 255, 255, .85); color: #16181f; border-top-left-radius: 6px; }
+.parciales { padding: 8px 16px; }
+.parcial { display: grid; grid-template-columns: 52px 1fr 56px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.parcial b { text-align: right; font-weight: 600; }
+.parcial-barra { height: 8px; border-radius: 4px; background: var(--pozo); overflow: hidden; }
+.parcial-barra i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, #31b9b0 70%, var(--tarjeta)); }
+.parcial.mejor .parcial-barra i { background: #31b9b0; }
+.parcial.mejor b { color: #31b9b0; }
+:root[data-tema="claro"] .parcial.mejor b { color: #0f7d76; }
+.cal-km { position: relative; z-index: 1; font-size: 10.5px; font-weight: 600; color: #31b9b0; font-variant-numeric: tabular-nums; line-height: 1; }
+:root[data-tema="claro"] .cal-km { color: #0f7d76; }

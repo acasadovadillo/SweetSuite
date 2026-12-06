@@ -40,12 +40,12 @@
   // ── El documento ──
   // agua: un apunte por cada vaso ({ dia, ml }), que se suman; así dos
   // dispositivos que apuntan a la vez no se pisan
-  const COLECCIONES = ["ejercicios", "rutinas", "sesiones", "agua"];
+  const COLECCIONES = ["ejercicios", "rutinas", "sesiones", "agua", "cardio"];
 
   function nuevo() {
     return {
       v: 1, creado: Date.now(), mod: Date.now(),
-      ejercicios: [], rutinas: [], sesiones: [], agua: [],
+      ejercicios: [], rutinas: [], sesiones: [], agua: [], cardio: [],
       actual: null, actualMod: 0,
       ajustes: { descanso: 90, sonido: true, mod: 0 },
       borrados: {},
