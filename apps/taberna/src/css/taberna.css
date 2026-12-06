@@ -1,0 +1,139 @@
+/*
+ * Taberna — lo propio: los dados, las fichas, la tienda, el diario y el mapa.
+ * Los colores y medidas comunes están en app.css.
+ */
+.lateral-marca svg, .marca svg, .entrada-logo svg { fill-rule: evenodd; }
+body.sin-partida .tabs, body.sin-partida #nav-lateral { display: none; }
+.rotulo { display: block; font-size: 10.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 14px 0 8px; }
+.rotulo:first-child { margin-top: 0; }
+.form-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.etiqueta { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--acento-suave); color: var(--acento-tinta); border: 1px solid var(--acento-linea); }
+.partida.elegida { border-color: var(--acento-linea); }
+.fila-arch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reglas-resumen p { font-size: 13.5px; color: var(--texto-medio); }
+.reglas-resumen p:last-child { margin: 0; }
+.dos-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 900px) { .dos-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 1024px) { body:is(.vista-dados, .vista-personajes, .vista-tienda, .vista-mapa) main { max-width: 1240px; } }
+
+/* La ficha redonda de un personaje */
+.ficha { width: 34px; height: 34px; flex: none; border-radius: 50%; display: inline-grid; place-items: center; background: var(--c); color: #0e1015; font-size: 12.5px; font-weight: 700; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); }
+.ficha.peque { width: 22px; height: 22px; font-size: 9.5px; }
+.chip.con-ficha { display: inline-flex; align-items: center; gap: 6px; padding-left: 5px; }
+
+/* ── Dados ── */
+.segmentado { display: flex; width: 100%; }
+.segmentado button { flex: 1; }
+.tirador .form { margin: 0; }
+.tirador .form .rotulo { margin-top: 16px; }
+.resultado { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px; border-radius: var(--radio); background: var(--pozo); border: 1px solid var(--borde); min-height: 104px; }
+.resultado b { display: block; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.resultado small { font-size: 13px; color: var(--suave); }
+.resultado.ok { border-color: color-mix(in srgb, var(--ok) 55%, var(--borde)); background: color-mix(in srgb, var(--ok) 9%, var(--pozo)); }
+.resultado.ok b { color: var(--ok); }
+.resultado.mal { border-color: color-mix(in srgb, var(--peligro) 55%, var(--borde)); background: color-mix(in srgb, var(--peligro) 9%, var(--pozo)); }
+.resultado.mal b { color: var(--peligro); }
+.cara { width: 72px; height: 72px; flex: none; stroke: none; }
+.cara rect { fill: #f4f1e8; stroke: #0e1015; stroke-width: 3; }
+.cara circle { fill: #16181f; }
+.cara.apagada { opacity: .35; }
+.cara.girando { transform: rotate(18deg) scale(.94); transition: transform 70ms; }
+.cara.mini { width: 30px; height: 30px; }
+.registro { list-style: none; margin: 0; padding: 4px 14px; }
+.tirada { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.tirada + .tirada { border-top: 1px solid var(--separador); }
+.tirada-texto { flex: 1; min-width: 0; font-size: 13.5px; }
+.tirada-texto b { font-weight: 600; }
+.tirada-texto small { display: block; font-size: 12px; color: var(--suave); }
+.tirada-res { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tirada.ok .tirada-res { color: var(--ok); }
+.tirada.mal .tirada-res { color: var(--peligro); }
+
+/* ── Personajes ── */
+.rejilla-personajes { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 12px; }
+.rejilla-personajes .tarjeta { margin: 0; }
+.personaje-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.personaje-cab > span:not(.ficha) { flex: 1; min-width: 0; }
+.personaje-cab b { display: block; font-size: 15px; font-weight: 600; }
+.personaje-cab small { font-size: 12.5px; color: var(--suave); }
+.personaje.caido .ficha { filter: grayscale(1); opacity: .6; }
+.contador { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.contador .rotulo { margin: 0; width: 36px; }
+.contador .icono { width: 34px; height: 34px; font-size: 18px; background: var(--control); border: 1px solid var(--control-borde); flex: none; }
+.contador .btn { min-height: 34px; padding: 4px 12px; margin-left: auto; }
+.barra-vida { position: relative; flex: 1; height: 26px; border-radius: 8px; background: var(--pozo); border: 1px solid var(--borde); overflow: hidden; }
+.barra-vida i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--ok) 55%, var(--pozo)); transition: width .25s; }
+.caido .barra-vida i { background: var(--peligro); }
+.barra-vida b { position: relative; display: grid; place-items: center; height: 100%; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.oro-cifra { display: inline-flex; align-items: center; gap: 5px; min-width: 54px; justify-content: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.moneda { width: 15px; height: 15px; color: #e0a92e; }
+.objetos { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.objeto { font-size: 12.5px; padding: 4px 9px; border-radius: 8px; background: var(--pozo); border: 1px solid var(--borde); }
+.objeto .enlace { font-size: 12.5px; margin-left: 4px; }
+.notas-p { font-size: 13px; margin: 6px 0 0; }
+
+/* ── Tienda ── */
+.bolsas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.bolsa { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 14px; background: var(--tarjeta); border: 1px solid var(--borde); font-size: 13px; }
+.bolsa b { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.rejilla-tienda { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.rejilla-tienda .tarjeta { margin: 0; display: flex; flex-direction: column; }
+.articulo p { flex: 1; font-size: 13px; }
+.precio { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.articulo .botones { margin-top: 8px; }
+.articulo .icono { flex: none; width: 38px; height: 38px; background: var(--control); border: 1px solid var(--control-borde); }
+.entrada-diario p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; }
+.fila-check { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; }
+.fila-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--boton); }
+.muestras .muestra input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+
+/* ── Mapa ── */
+.herramientas { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.herramientas .zoom { display: inline-flex; gap: 6px; margin-left: auto; }
+.herramientas .zoom .herr { width: 36px; padding: 0; justify-content: center; font-size: 18px; }
+.herr:disabled { opacity: .45; cursor: default; }
+/* En el móvil, las herramientas y la paleta en una fila que se desliza */
+@media (max-width: 640px) {
+  .herramientas, .paleta { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px 2px; }
+  .herramientas::-webkit-scrollbar, .paleta::-webkit-scrollbar { display: none; }
+  .herr, .pastilla { flex: none; }
+  .mapa-marco { max-height: calc(100vh - 300px); }
+}
+.herr { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; font: 500 13px/1 var(--fuente); color: var(--texto-medio); background: var(--control); border: 1px solid var(--control-borde); border-radius: 10px; cursor: pointer; }
+.herr svg { width: 17px; height: 17px; }
+.herr.activo { color: var(--acento-tinta); background: var(--acento-suave); border-color: var(--acento-linea); }
+.paleta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.pastilla { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px 0 7px; font: 500 12.5px/1 var(--fuente); color: var(--texto); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; cursor: pointer; }
+.pastilla i { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3); }
+.pastilla.activo { border-color: var(--acento-elegido-borde); background: var(--acento-suave); }
+.pastilla:disabled { opacity: .5; cursor: default; }
+.mapa-marco { position: relative; border-radius: var(--radio); border: 1px solid var(--borde); overflow: auto; background: #0b0c10; touch-action: none; max-height: calc(100vh - 220px); }
+.mapa-svg { stroke: none; fill: none; display: block; width: calc(var(--zoom, 1) * 100%); height: auto; max-width: none; user-select: none; -webkit-user-select: none; }
+.herr-mover .mapa-svg, .en-mesa .mapa-svg { cursor: default; }
+.herr-pintar .mapa-svg, .herr-niebla .mapa-svg, .herr-fichas .mapa-svg { cursor: crosshair; }
+.ficha-mapa { cursor: grab; }
+.ficha-mapa text { font: 700 12px var(--fuente); fill: #0e1015; pointer-events: none; }
+.ficha-mapa.sel circle { stroke: #ffffff; stroke-width: 3; }
+.ficha-mapa.caida circle { filter: grayscale(1); opacity: .65; }
+/* La niebla: el máster la ve a medias; en el modo mesa tapa del todo */
+.niebla rect { fill: #0b0c10; opacity: .6; }
+.en-mesa .niebla rect { opacity: 1; }
+.ficha-panel { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.ficha-panel > span:not(.ficha):not(.ficha-acciones) { flex: 1; min-width: 140px; }
+.ficha-panel b { display: block; font-weight: 600; }
+.ficha-panel small { font-size: 12.5px; color: var(--suave); }
+.ficha-acciones { display: flex; gap: 6px; align-items: center; }
+.ficha-acciones .icono { width: 34px; height: 34px; font-size: 18px; background: var(--control); border: 1px solid var(--control-borde); }
+.ficha-acciones .btn { min-height: 34px; padding: 4px 12px; }
+/* Modo mesa: solo el mapa, a pantalla completa */
+body.modo-mesa .lateral, body.modo-mesa .barra-sup, body.modo-mesa .tabs, body.modo-mesa .solo-master, body.modo-mesa .ficha-panel { display: none !important; }
+body.modo-mesa main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+body.modo-mesa #app::before { display: none; }
+.mapa-marco.en-mesa { position: fixed; inset: 0; z-index: 30; border: 0; border-radius: 0; max-height: none; display: grid; place-items: center; }
+.mapa-marco.en-mesa .mapa-svg { width: 100%; height: 100%; max-height: 100vh; }
+.salir-mesa { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 10px; z-index: 31; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(14, 16, 21, .7); color: #fff; font-size: 17px; cursor: pointer; opacity: .55; }
+.salir-mesa:hover, .salir-mesa:focus-visible { opacity: 1; }
+:is(.herr, .pastilla, .chip):focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .cara.girando, .barra-vida i { transition: none; } }
+.tirador .segmentado button { padding: 6px 4px; white-space: nowrap; font-size: 13px; }
+@media (max-width: 640px) { .paleta.paleta { flex-wrap: nowrap; } }

@@ -27,6 +27,15 @@
       "acento": "#3fb0a0",
       "icono": "apps/agora/img/icono.svg",
       "iconoApple": "apps/agora/img/icono-180.png"
+    },
+    {
+      "id": "taberna",
+      "nombre": "Taberna",
+      "descripcion": "Partidas de rol en la mesa: dados, personajes, tienda y mapa.",
+      "ruta": "apps/taberna/",
+      "acento": "#f6b94b",
+      "icono": "apps/taberna/img/icono.svg",
+      "iconoApple": "apps/taberna/img/icono-180.png"
     }
   ],
   "cuentas": [
@@ -34,6 +43,7 @@
     { "usuario": "hafsa", "nombre": "Hafsa", "tipo": "persona", "apps": ["solvento", "ironrack"] },
     { "usuario": "abies", "nombre": "ABIES", "tipo": "organizacion", "apps": ["solvento", "agora"], "representantes": ["alberto"], "cargos": { "alberto": "Presidencia" } },
     { "usuario": "olmo", "nombre": "Olmo", "tipo": "persona", "apps": ["ironrack"] },
+    { "usuario": "nora", "nombre": "Nora", "tipo": "persona", "apps": ["taberna"] },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },
     { "usuario": "admin", "nombre": "Admin", "tipo": "admin", "apps": [] }
   ]

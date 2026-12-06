@@ -328,6 +328,61 @@ await prueba("un entreno en curso que otro dispositivo ya terminó no sigue abie
   return A.fusionar(d1, d2).actual === null;
 });
 
+// ── Ironrack: las cuentas del cardio ───────────────────────────────────────
+console.log("\nIronrack: cardio");
+const cg = contexto({ IR: {} });
+vm.runInContext(leer("apps/ironrack/src/js/geo.js"), cg);
+const G = cg.IR.geo;
+// 5 km hacia el norte en línea recta, un punto cada 10 m y cada 3 s, subiendo 50 m y bajando 30
+const ruta = Array.from({ length: 501 }, (_, i) => ({ lat: 40 + (i * 10) / 111195, lon: -3.7, ele: 600 + (i < 300 ? i / 6 : 50 - (i - 300) * 0.15), t: Date.UTC(2026, 10, 28, 9) + i * 3000, fc: 150 }));
+await prueba("una salida: distancia, tiempo, ritmo por km y desnivel con la altura suavizada", () => {
+  const r = G.resumir(ruta);
+  return Math.abs(r.distancia - 5000) < 5 && r.duracion === 1500 && r.enMovimiento === 1500 && r.parciales.length === 5 &&
+    r.parciales.every((s) => Math.abs(s - 300) <= 1) && Math.abs(r.sube - 50) <= 3 && Math.abs(r.baja - 30) <= 3 && r.fc === 150 && r.perfil.length === 120;
+});
+await prueba("la ruta se guarda simplificada y codificada, y se lee igual", () => {
+  const r = G.resumir(ruta), de = G.decodificar(r.ruta), cod = G.codificar([{ lat: 38.5, lon: -120.2 }, { lat: 40.7, lon: -120.95 }, { lat: 43.252, lon: -126.453 }]);
+  return de.length === 2 && Math.abs(de[1].lat - ruta[500].lat) < 1e-5 && cod === "_p~iF~ps|U_ulLnnqC_mqNvxq`@";
+});
+await prueba("el mejor 5 km de una salida más larga, y la duración escrita a mano", () => {
+  const m = G.mejorEn([300, 290, 310, 280, 270, 260, 320], 5), sin = G.mejorEn([300, 290], 5);
+  return m.seg === 1410 && m.desde === 1 && sin === null && G.leerDuracion("45") === 2700 && G.leerDuracion("45:30") === 2730 && G.leerDuracion("1:05:30") === 3930 && G.leerDuracion("abc") === null;
+});
+await prueba("parado no cuenta como en movimiento; sin hora no hay parciales", () => {
+  const conParada = ruta.slice(0, 101).concat(ruta.slice(100, 201).map((p) => Object.assign({}, p, { t: p.t + 600000 })));
+  conParada.splice(101, 0, Object.assign({}, ruta[100], { t: ruta[100].t + 600000 }));
+  const r = G.resumir(conParada), s = G.resumir(ruta.map((p) => Object.assign({}, p, { t: null })));
+  return r.duracion - r.enMovimiento >= 590 && s.parciales.length === 0 && s.duracion === 0 && Math.abs(s.distancia - 5000) < 5;
+});
+await prueba("el tipo de actividad de Strava o Garmin", () =>
+  G.tipoDeGpx("running") === "correr" && G.tipoDeGpx("9") === "correr" && G.tipoDeGpx("cycling") === "bici" && G.tipoDeGpx("1") === "bici" && G.tipoDeGpx("hiking") === "senderismo" && G.tipoDeGpx("yoga") === "");
+
+// ── Taberna: las reglas ─────────────────────────────────────────────────────
+console.log("\nTaberna: el dado, la vida, el oro y la tienda");
+const ct = contexto({ TB: { u: {} }, crypto: globalThis.crypto });
+vm.runInContext(leer("apps/taberna/src/js/reglas.js"), ct);
+const TR = ct.TB.reglas;
+await prueba("la dificultad: fácil 3+, medio 4+, difícil 5+; el bono de los objetos suma", () => {
+  const ok = (d, dado, b) => TR.tirar(d, b, dado).exito;
+  return ok("facil", 3) && !ok("facil", 2) && ok("medio", 4) && !ok("medio", 3) && ok("dificil", 5) && !ok("dificil", 4) && ok("dificil", 4, 1) &&
+    TR.tirar("", 0, 2).exito === null && TR.tirar("medio", 0, 6).critico && TR.tirar("medio", 0, 1).pifia;
+});
+await prueba("el dado es un d6 de verdad: del 1 al 6, y todos salen", () => {
+  const n = [0, 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < 6000; i++) n[TR.d6()]++;
+  return n[0] === 0 && n.slice(1).every((x) => x > 850 && x < 1150);
+});
+await prueba("comprar gasta oro y no deja comprar sin él; la poción cura sin pasar del máximo y se gasta", () => {
+  const doc = { objetos: [{ id: "poc", nombre: "Poción", precio: 10, efecto: "curar", valor: 2 }, { id: "esp", nombre: "Espada", precio: 15, efecto: "bono", valor: 1 }, { id: "esc", nombre: "Escudo", precio: 12, efecto: "vida", valor: 2 }] };
+  const p = { nombre: "Aria", oro: 30, vida: 3, vidaMax: 6, objetos: [] };
+  const e1 = TR.comprar(doc, p, doc.objetos[0]), e2 = TR.comprar(doc, p, doc.objetos[1]), e3 = TR.comprar(doc, p, doc.objetos[2]);
+  const bono = TR.bono(doc, p), max = TR.vidaMax(doc, p);
+  const cura = TR.usar(doc, p, "poc");
+  const q = { nombre: "Lucan", oro: 5, vida: 6, vidaMax: 6, objetos: [] };
+  return e1 === null && e2 === null && e3 !== null && e3.includes("le faltan 7") && p.oro === 5 && bono === 1 && max === 6 &&
+    cura === 2 && p.vida === 5 && !p.objetos.some((x) => x.objeto === "poc") && TR.comprar(doc, q, doc.objetos[0]).includes("le faltan 5");
+});
+
 // ── Solvento ────────────────────────────────────────────────────────────────
 console.log("\nSolvento");
 const r = spawnSync(process.execPath, ["tools/pruebas/humo.js"], { cwd: join(RAIZ, "apps/solvento"), encoding: "utf8" });

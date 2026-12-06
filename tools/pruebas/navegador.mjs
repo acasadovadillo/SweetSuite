@@ -862,6 +862,70 @@ async function main() {
     if (ayerCelda) ayerCelda.click();
     return noRepite && fuerza && agua && (!ayerCelda || (await hasta(() => d.querySelector("#vista").textContent.includes("1,5 L"))));`));
 
+  await prueba("Ironrack: el cardio se importa de un GPX con su mapa de OpenStreetMap, se apunta a mano y sale en el calendario", () => Ir.js(`
+    const W = marco("ironrack"), d = W.document, Al = W.IR.almacen;
+    // Un GPX pequeño: 2,1 km hacia el este, un punto cada 21 m y cada 6 s
+    const t0 = Date.now() - 3 * 3600e3;
+    const pts = Array.from({ length: 101 }, (_, i) => '<trkpt lat="40.4153" lon="' + (-3.6845 + i * 21 / 84750).toFixed(7) + '"><ele>' + (650 + i / 5) + '</ele><time>' + new Date(t0 + i * 6000).toISOString() + '</time></trkpt>').join("");
+    const gpx = '<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Prueba</name><type>running</type><trkseg>' + pts + '</trkseg></trk></gpx>';
+    W.location.hash = "#cardio"; await espera(300);
+    const c = await W.IR.cardio.importar(gpx);
+    const img = await hasta(() => d.querySelector(".mapa-teselas img"));
+    const bienGpx = c.tipo === "correr" && c.nombre === "Prueba" && Math.abs(c.distancia - 2100) < 40 && c.duracion === 600 && c.parciales.length === 2 && c.sube >= 15 &&
+      img.src.indexOf("https://tile.openstreetmap.org/") === 0 && img.src.endsWith(".png") && d.querySelector(".mapa-credito") && d.querySelector(".ruta-linea");
+    // Otra vez el mismo: avisa y no lo repite
+    W.IR.cardio.importar(gpx); (await hasta(() => d.querySelector('[data-a="_no"]'))).click(); await espera(300);
+    const sinRepetir = Al.S.doc.cardio.length === 1;
+    // A mano
+    W.location.hash = "#cardio"; (await hasta(() => d.querySelector('[data-a="cardioNuevo"]'))).click();
+    const f = await hasta(() => d.querySelector("#f-cardio"));
+    f.tipo.value = "bici"; f.duracion.value = "1:00:00"; f.distancia.value = "30"; f.requestSubmit();
+    await hasta(() => Al.S.doc.cardio.length === 2);
+    const bici = Al.S.doc.cardio.find((x) => x.tipo === "bici");
+    W.location.hash = "#cardio/" + bici.id; await hasta(() => d.querySelector("#vista").textContent.includes("30,0 km/h"));
+    W.location.hash = "#historial";
+    const celda = await hasta(() => d.querySelector('.cal-dia[data-d="' + W.IR.u.dia() + '"] .m-cardio'));
+    return bienGpx && sinRepetir && bici.duracion === 3600 && bici.distancia === 30000 && !!celda;`));
+
+  // ── Taberna ──
+  const Tb = await dispositivo();
+  await Tb.abrir(URL_SUITE);
+  await prueba("Taberna: se crea la partida con su tienda, se compra con oro, se tira el dado y se mueve una ficha en el mapa", () => Tb.js(`
+    await entrar("nora", "nora-12345");
+    await hasta(() => $("#b-nueva")); $("#b-nueva").click();
+    await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "nora-12345"; c.requestSubmit();
+    await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
+    const W = await hasta(() => { const w = marco("taberna"); return w && w.TB && w.TB.almacen && w.TB.almacen.S.doc && w; }, 30000), d = W.document, Al = W.TB.almacen;
+    const f = await hasta(() => d.querySelector("#f-partida-nueva")); f.nombre.value = "Prueba"; f.requestSubmit();
+    await hasta(() => W.location.hash === "#personajes");
+    const tienda = Al.S.doc.objetos.length;
+    d.querySelector('[data-a="nuevoPersonaje"]').click(); const g = await hasta(() => d.querySelector("#f-pj"));
+    g.nombre.value = "Aria"; g.vidaMax.value = "8"; g.oro.value = "20"; g.requestSubmit(); await hasta(() => Al.S.doc.personajes.length === 1);
+    W.location.hash = "#tienda";
+    const espada = Al.S.doc.objetos.find((o) => o.nombre === "Espada");
+    (await hasta(() => d.querySelector('[data-a="comprar"][data-id="' + espada.id + '"]'))).click();
+    (await hasta(() => d.querySelector('[data-a="_menu"]'))).click();
+    const aria = await hasta(() => { const p = Al.S.doc.personajes[0]; return p.oro === 5 && p; });
+    W.location.hash = "#dados";
+    (await hasta(() => d.querySelector('[data-a="quienTira"][data-id="' + aria.id + '"]'))).click();
+    (await hasta(() => d.querySelector('[data-a="difTira"][data-id="dificil"]'))).click();
+    (await hasta(() => d.querySelector('[data-a="tirar"]'))).click();
+    const t = await hasta(() => Al.S.doc.tiradas[0]);
+    const dado = t.dado >= 1 && t.dado <= 6 && t.bono === 1 && t.total === t.dado + 1 && t.umbral === 5 && t.exito === (t.total >= 5) && t.nombre === "Aria";
+    // Un mapa con Aria, y arrastrarla dos casillas
+    W.location.hash = "#mapa"; (await hasta(() => d.querySelector('[data-a="nuevoMapa"]'))).click();
+    const fm = await hasta(() => d.querySelector("#f-mapa")); fm.nombre.value = "Sala"; fm.base.value = "s"; fm.requestSubmit();
+    const m = await hasta(() => Al.S.doc.mapas[0]);
+    Al.cambiarItem("mapas", m.id, (y) => { y.fichas = [{ id: "f1", personaje: aria.id, x: 2, y: 2 }]; });
+    (await hasta(() => d.querySelector('[data-a="herramienta"][data-h="mover"]'))).click();
+    const ficha = await hasta(() => d.querySelector('[data-ficha="f1"] circle')), svg = d.querySelector(".mapa-svg"), r = svg.getBoundingClientRect(), k = r.width / (m.ancho * 32), q = ficha.getBoundingClientRect();
+    ficha.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: q.x + q.width / 2, clientY: q.y + q.height / 2, pointerId: 1 }));
+    const marco2 = d.querySelector("#mapa-marco"), px = r.x + 4.5 * 32 * k, py = r.y + 2.5 * 32 * k;
+    marco2.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: px, clientY: py, pointerId: 1 })); await espera(80);
+    marco2.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: px, clientY: py, pointerId: 1 }));
+    await hasta(() => Al.S.doc.mapas[0].fichas[0].x === 4);
+    return tienda === 7 && dado && aria.objetos.length === 1 && Al.S.doc.mapas[0].fichas[0].y === 2;`));
+
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();
   await G.abrir(URL_SUITE + "apps/ironrack/");
