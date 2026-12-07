@@ -37,12 +37,12 @@
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
 
   // ── El documento ──
-  const COLECCIONES = ["partidas", "personajes", "objetos", "mapas", "tiradas", "diario"];
+  const COLECCIONES = ["partidas", "personajes", "objetos", "mapas", "tiradas", "diario", "sesiones", "bestiario", "sucesos"];
 
   function nuevo() {
     return {
       v: 1, creado: Date.now(), mod: Date.now(),
-      partidas: [], personajes: [], objetos: [], mapas: [], tiradas: [], diario: [],
+      partidas: [], personajes: [], objetos: [], mapas: [], tiradas: [], diario: [], sesiones: [], bestiario: [], sucesos: [],
       ajustes: { partida: null, mod: 0 },
       borrados: {},
     };
@@ -53,8 +53,9 @@
     COLECCIONES.forEach((c) => { if (!Array.isArray(n[c])) n[c] = []; });
     n.ajustes = Object.assign(nuevo().ajustes, n.ajustes || {});
     n.borrados = n.borrados || {};
-    ["partidas", "personajes", "objetos", "mapas", "diario"].forEach((c) => n[c].sort((a, b) => (a.creado || 0) - (b.creado || 0)));
+    ["partidas", "personajes", "objetos", "mapas", "diario", "sesiones", "bestiario"].forEach((c) => n[c].sort((a, b) => (a.creado || 0) - (b.creado || 0)));
     n.tiradas.sort((a, b) => (a.t || 0) - (b.t || 0));
+    n.sucesos.sort((a, b) => (a.t || 0) - (b.t || 0));
     return n;
   }
 

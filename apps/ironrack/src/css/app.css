@@ -524,6 +524,9 @@ a.ej-nombre:hover { color: var(--acento); }
   transform: translateY(100%); transition: transform .22s ease-out, opacity .22s;
 }
 .hoja.abierta { transform: none; }
+/* En el ordenador es un diálogo centrado: sin esto, el «bottom: 0» de arriba
+   le gana al de la media query y la hoja se estira hasta abajo */
+@media (min-width: 1024px) { .hoja { bottom: auto; } }
 .hoja.alta { height: 88vh; display: flex; flex-direction: column; }
 .hoja.alta .lista-ej { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
 .hoja.alta .chips.desliza { flex: none; }

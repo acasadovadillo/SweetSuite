@@ -27,7 +27,7 @@
          la hamburguesa. Sus secciones se copian de las pestañas (app.js). -->
     <aside class="lateral" id="lateral" aria-label="Menú">
       <div class="lateral-cab">
-        <a href="#mapa" class="lateral-marca" id="marca-lateral"><span>Taberna</span></a>
+        <a href="#mesa" class="lateral-marca" id="marca-lateral"><span>Taberna</span></a>
         <button type="button" class="lateral-cerrar" data-a="cerrarLateral" aria-label="Cerrar el menú" title="Cerrar">
           <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
         </button>
@@ -63,7 +63,7 @@
       <button type="button" class="hamburguesa" data-a="abrirLateral" aria-label="Abrir el menú" aria-controls="lateral" aria-expanded="false">
         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
-      <a href="#mapa" class="marca" id="marca"><span id="marca-nombre">Taberna</span></a>
+      <a href="#mesa" class="marca" id="marca"><span id="marca-nombre">Taberna</span></a>
       <button type="button" class="hamburguesa" data-a="elegirApp" aria-label="Ir a otra app" title="Ir a otra app">
         <svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>
       </button>
@@ -72,7 +72,7 @@
     <main id="vista"></main>
 
     <nav class="tabs">
-      <a href="#mapa" data-tab="mapa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Mapa</a>
+      <a href="#mesa" data-tab="mesa"><svg viewBox="0 0 24 24"><path d="M3 9.5h18M5 9.5 6.5 20M19 9.5 17.5 20M8 6.5a4 4 0 0 1 8 0"/></svg>Mesa</a>
       <a href="#dados" data-tab="dados"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="12" cy="12" r="1.2"/></svg>Dados</a>
       <a href="#personajes" data-tab="personajes"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>Personajes</a>
       <a href="#tienda" data-tab="tienda"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 12.5H4L5 8Z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg>Tienda</a>
@@ -97,8 +97,11 @@
   <script src="src/js/almacen.js"></script>
   <script src="src/js/ui.js"></script>
   <script src="src/js/reglas.js"></script>
+  <script src="src/js/cronica.js"></script>
+  <script src="src/js/combate.js"></script>
   <script src="src/js/vistas.js"></script>
   <script src="src/js/mapa.js"></script>
+  <script src="src/js/mesa.js"></script>
   <script src="src/js/app.js"></script>
 </body>
 </html>

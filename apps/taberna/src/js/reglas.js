@@ -5,6 +5,9 @@
  *   supera la dificultad si llega a:  fácil 3+,  medio 4+,  difícil 5+.
  *   Un 6 del dado es un crítico y un 1, una pifia: lo pone bonito, y que
  *   signifique algo más lo decide el máster.
+ *   En combate, para golpear hay que superar la defensa del otro (fácil,
+ *   medio o difícil) y el golpe quita su daño (1, o lo que diga), uno más con
+ *   un 6. Eso va en combate.js.
  *   Los objetos se compran en la tienda con oro y pueden curar vida, dar un
  *   bono a las tiradas o subir la vida máxima.
  *
@@ -40,6 +43,29 @@
     { nombre: "Amuleto de la suerte", precio: 30, efecto: "bono", valor: 1, desc: "+1 a las tiradas." },
   ];
 
+  // Las criaturas con las que empieza el bestiario de una partida.
+  // defensa: lo que hay que sacar para golpearla; dano: lo que quita su golpe.
+  const BESTIARIO = [
+    { nombre: "Rata gigante", vidaMax: 2, defensa: "facil", dano: 1, oro: 0, color: "#8795a7" },
+    { nombre: "Goblin", vidaMax: 3, defensa: "medio", dano: 1, oro: 2, color: "#50c99c" },
+    { nombre: "Lobo", vidaMax: 3, defensa: "medio", dano: 1, oro: 0, color: "#c9853f" },
+    { nombre: "Esqueleto", vidaMax: 4, defensa: "medio", dano: 1, oro: 1, color: "#f4f1e8" },
+    { nombre: "Bandido", vidaMax: 4, defensa: "medio", dano: 1, oro: 4, color: "#a78bf7" },
+    { nombre: "Orco", vidaMax: 6, defensa: "dificil", dano: 2, oro: 5, color: "#31b9b0" },
+    { nombre: "Ogro", vidaMax: 10, defensa: "dificil", dano: 2, oro: 10, color: "#ff5c5c" },
+  ];
+
+  // Los estados: se ven en la ficha; el veneno y el aturdimiento hacen algo
+  // al empezar el turno (combate.js) y la bendición suma a las tiradas.
+  const ESTADOS = [
+    { id: "envenenado", nombre: "Envenenado", color: "#50c99c", desc: "Pierde 1 de vida al empezar su turno" },
+    { id: "aturdido", nombre: "Aturdido", color: "#f6b94b", desc: "Pierde su próximo turno" },
+    { id: "escondido", nombre: "Escondido", color: "#8795a7", desc: "No se le ve" },
+    { id: "bendecido", nombre: "Bendecido", color: "#599cf3", desc: "+1 a las tiradas" },
+  ];
+  const estado = (id) => ESTADOS.find((e) => e.id === id) || null;
+  const tiene = (p, id) => (p.estados || []).indexOf(id) >= 0;
+
   // El dado: un número de 1 a 6, de verdad aleatorio
   function d6() {
     const a = new Uint32Array(1);
@@ -57,7 +83,7 @@
   // ── Personajes ──
   const objetoDe = (doc, id) => doc.objetos.find((o) => o.id === id);
   function bono(doc, p) {
-    return (p.objetos || []).reduce((t, x) => { const o = objetoDe(doc, x.objeto); return t + (o && o.efecto === "bono" ? (o.valor || 0) * (x.cantidad || 1) : 0); }, 0);
+    return (tiene(p, "bendecido") ? 1 : 0) + (p.objetos || []).reduce((t, x) => { const o = objetoDe(doc, x.objeto); return t + (o && o.efecto === "bono" ? (o.valor || 0) * (x.cantidad || 1) : 0); }, 0);
   }
   function vidaMax(doc, p) {
     return (p.vidaMax || 0) + (p.objetos || []).reduce((t, x) => { const o = objetoDe(doc, x.objeto); return t + (o && o.efecto === "vida" ? (o.valor || 0) * (x.cantidad || 1) : 0); }, 0);
@@ -92,7 +118,7 @@
   }
   const de = (col) => { const p = actual(); return p ? doc()[col].filter((x) => x.partida === p.id) : []; };
 
-  TB.reglas = { DIFICULTADES, dificultad, EFECTOS, TIENDA, d6, tirar, bono, vidaMax, comprar, usar, lim, objetoDe };
+  TB.reglas = { DIFICULTADES, dificultad, EFECTOS, TIENDA, BESTIARIO, ESTADOS, estado, tiene, d6, tirar, bono, vidaMax, comprar, usar, lim, objetoDe };
   TB.partida = { actual, de };
   TB.u.lim = lim;
   void U;

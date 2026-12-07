@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const TB = (window.TB = window.TB || {});
-  const U = TB.u, A = TB.almacen, R = TB.reglas, P = TB.partida, esc = U.esc, $ = TB.ui.$;
+  const U = TB.u, A = TB.almacen, R = TB.reglas, P = TB.partida, C = TB.cronica, esc = U.esc, $ = TB.ui.$;
   const S = A.S;
 
   const TIPOS = [["pj", "Jugador"], ["pnj", "PNJ"], ["criatura", "Criatura"]];
@@ -28,13 +28,14 @@
           <button class="btn primario">Crear partida</button></form>
         <article class="tarjeta reglas-resumen"><h3>Las reglas, en corto</h3>
           <p>Se tira <b>un dado de seis</b>. Fácil: 3 o más. Medio: 4 o más. Difícil: 5 o más.</p>
-          <p>Cada personaje tiene <b>vida</b> y <b>oro</b>. En la tienda se compran objetos que curan, suman a las tiradas o dan más vida.</p></article>`;
+          <p>Cada personaje tiene <b>vida</b> y <b>oro</b>. En la tienda se compran objetos que curan, suman a las tiradas o dan más vida.</p>
+          <p>En combate, para golpear hay que pasar la <b>defensa</b> del otro, y el golpe quita 1 de vida (2 con un 6).</p></article>`;
       const fila = (p) => {
         const n = S.doc.personajes.filter((x) => x.partida === p.id && x.tipo === "pj").length, t = S.doc.tiradas.filter((x) => x.partida === p.id).length;
         return `<article class="tarjeta partida ${act && p.id === act.id ? "elegida" : ""}">
           <div class="tarjeta-cab"><h3>${esc(p.nombre)}</h3>${act && p.id === act.id ? '<span class="etiqueta">Jugando</span>' : ""}</div>
           <p class="suave">${n} ${n === 1 ? "jugador" : "jugadores"} · ${t} ${t === 1 ? "tirada" : "tiradas"} · desde el ${esc(U.fecha(p.creado))}</p>
-          <div class="botones">${act && p.id === act.id ? '<a class="btn primario" href="#mapa">Ir a la mesa</a>' : `<button class="btn primario" data-a="elegirPartida" data-id="${esc(p.id)}">Jugar esta</button>`}
+          <div class="botones">${act && p.id === act.id ? '<a class="btn primario" href="#mesa">Ir a la mesa</a>' : `<button class="btn primario" data-a="elegirPartida" data-id="${esc(p.id)}">Jugar esta</button>`}
             <button class="btn" data-a="editarPartida" data-id="${esc(p.id)}">Cambiar nombre</button>
             <button class="btn texto-peligro" data-a="archivarPartida" data-id="${esc(p.id)}">Archivar</button></div>
         </article>`;
@@ -56,6 +57,7 @@
     A.cambiar((d) => {
       d.partidas.push({ id, nombre, creado: t, mod: t });
       R.TIENDA.forEach((o, i) => d.objetos.push(Object.assign({ id: U.uid(), partida: id, creado: t + i, mod: t }, o)));
+      R.BESTIARIO.forEach((o, i) => d.bestiario.push(Object.assign({ id: U.uid(), partida: id, creado: t + i, mod: t }, o)));
       d.ajustes.partida = id; d.ajustes.mod = t;
     }, { render: false });
     location.hash = "#personajes";
@@ -63,7 +65,7 @@
     TB.ui.aviso("Partida creada, con su tienda. Ahora, los personajes");
   }
   Object.assign(TB.acc, {
-    elegirPartida: (el) => { A.cambiarAjustes((a) => { a.partida = el.dataset.id; }, { render: false }); location.hash = "#mapa"; TB.app.render(true); },
+    elegirPartida: (el) => { A.cambiarAjustes((a) => { a.partida = el.dataset.id; }, { render: false }); location.hash = "#mesa"; TB.app.render(true); },
     nuevaPartida() {
       TB.ui.hoja(`<h3>Nueva partida</h3><form class="form" id="f-np"><label>Nombre <input name="nombre" required maxlength="60" autocomplete="off"></label>
         <div class="botones"><button type="button" class="btn" data-a="_cerrar">Cancelar</button><button class="btn primario">Crear</button></div></form>`);
@@ -93,7 +95,34 @@
     if (t.exito == null) return t.critico ? "¡Un 6!" : t.pifia ? "Un 1…" : "";
     return (t.exito ? "Éxito" : "Fallo") + (t.critico ? " · ¡crítico!" : t.pifia ? " · pifia" : "");
   }
+  const claseResultado = (u) => { u = u === undefined ? ultima : u; return u ? (u.exito === true ? "ok" : u.exito === false ? "mal" : "") : "vacio"; };
+  function resultadoHtml(u) {
+    u = u === undefined ? ultima : u;
+    if (!u) return `${cara(6, "apagada")}<div><b>Listo</b><small>Pulsa Tirar</small></div>`;
+    const cuenta = u.bono ? `${u.dado} + ${u.bono} = ${u.total}` : `Sacó ${u.dado}`;
+    if (u.tipo === "ataque") {
+      const titulo = u.dano ? (u.critico ? "¡Crítico!" : "¡Golpe!") : u.pifia ? "Pifia" : "Falla";
+      const que = u.dano ? `${u.objetivoNombre} −${u.dano}${u.cae ? " y cae" : ""}` : `contra ${u.objetivoNombre}`;
+      return `${cara(u.dado)}<div><b>${titulo}</b><small>${esc(u.nombre)} · ${cuenta} · necesitaba ${u.umbral}<br>${esc(que)}${u.autoDano ? ` · se hace ${u.autoDano} de daño` : ""}</small></div>`;
+    }
+    return `${cara(u.dado)}<div><b>${u.exito == null ? u.total : esc(textoResultado(u))}</b><small>${esc(u.nombre || "Máster")} · ${cuenta}${u.umbral ? ` · necesitaba ${u.umbral}` : ""}</small></div>`;
+  }
+  // El baile del dado en la caja del resultado, y luego «fin»
+  function rodar(fin) {
+    const caja = $("#resultado"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!caja || quieto || !caja.offsetParent) return fin();
+    caja.classList.add("rodando");
+    let n = 0;
+    const iv = setInterval(() => {
+      const c = caja.querySelector(".cara");
+      if (c) c.outerHTML = cara(R.d6(), "girando");
+      if (++n >= 7) { clearInterval(iv); caja.classList.remove("rodando"); fin(); }
+    }, 70);
+  }
   function filaTirada(t) {
+    if (t.tipo === "ataque") return `<li class="tirada ${t.dano ? "ok" : "mal"}">${cara(t.dado, "mini")}<span class="tirada-texto"><b>${esc(t.nombre)}</b> ataca a ${esc(t.objetivoNombre)}
+        <small>${t.bono ? `${t.dado} + ${t.bono} = ${t.total}` : `Sacó ${t.dado}`} · defensa ${t.umbral}+ · ${esc(U.hora(t.t))}</small></span>
+      <span class="tirada-res">${t.dano ? (t.critico ? "¡Crítico! " : "") + "−" + t.dano : t.pifia ? "Pifia" : "Falla"}</span></li>`;
     const d = R.dificultad(t.dificultad);
     return `<li class="tirada ${t.exito === true ? "ok" : t.exito === false ? "mal" : ""}">
       ${cara(t.dado, "mini")}
@@ -117,9 +146,7 @@
             `<button class="${d.id === dif ? "activo" : ""}" data-a="difTira" data-id="${d.id}" aria-pressed="${d.id === dif}">${d.nombre}${d.umbral ? " " + d.umbral + "+" : ""}</button>`).join("")}</div>
           <label class="form"><span class="rotulo">Para qué (opcional)</span><input id="motivo" maxlength="60" placeholder="Abrir la puerta" autocomplete="off"></label>
           ${b ? `<p class="nota">${esc(p.nombre)} suma +${b} por sus objetos.</p>` : ""}
-          <div class="resultado ${ultima ? (ultima.exito === true ? "ok" : ultima.exito === false ? "mal" : "") : "vacio"}" id="resultado" aria-live="polite">
-            ${ultima ? `${cara(ultima.dado)}<div><b>${ultima.exito == null ? ultima.total : esc(textoResultado(ultima))}</b><small>${ultima.bono ? `${ultima.dado} + ${ultima.bono} = ${ultima.total}` : `Sacó ${ultima.dado}`}${ultima.umbral ? ` · necesitaba ${ultima.umbral}` : ""}</small></div>` : `${cara(6, "apagada")}<div><b>Listo</b><small>Pulsa Tirar</small></div>`}
-          </div>
+          <div class="resultado ${claseResultado()}" id="resultado" aria-live="polite">${resultadoHtml()}</div>
           <button class="btn primario grande ancho" data-a="tirar">Tirar el dado</button>
         </article>
         <div>
@@ -134,21 +161,12 @@
     const p = S.doc.personajes.find((x) => x.id === o.quien);
     const t = R.tirar(o.dif, p ? R.bono(S.doc, p) : 0);
     const ap = { id: U.uid(), partida: P.actual().id, quien: p ? p.id : null, nombre: p ? p.nombre : "Máster", motivo: o.motivo.trim(), dificultad: o.dif || null, t: Date.now(), ...t };
-    const caja = $("#resultado"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fin = () => {
+    rodar(() => {
       ultima = ap;
       A.anadir("tiradas", ap);
       if (navigator.vibrate) navigator.vibrate(ap.exito === false ? [30, 60, 30] : 25);
       if (opc && opc.aviso) TB.ui.aviso(`${ap.nombre}: ${ap.total}${ap.exito == null ? "" : " · " + textoResultado(ap)}`, ap.exito === false ? "var(--peligro)" : "var(--ok)");
-    };
-    if (!caja || quieto) return fin();
-    caja.classList.add("rodando");
-    let n = 0;
-    const iv = setInterval(() => {
-      const c = caja.querySelector(".cara");
-      if (c) c.outerHTML = cara(R.d6(), "girando");
-      if (++n >= 7) { clearInterval(iv); caja.classList.remove("rodando"); fin(); }
-    }, 70);
+    });
   }
   Object.assign(TB.acc, {
     quienTira: (el) => { quien = el.dataset.id; TB.app.render(true); },
@@ -168,7 +186,8 @@
     const max = R.vidaMax(S.doc, p), vida = p.vida || 0, b = R.bono(S.doc, p), cae = vida <= 0;
     const objs = (p.objetos || []).map((x) => ({ x, o: R.objetoDe(S.doc, x.objeto) })).filter((y) => y.o);
     return `<article class="tarjeta personaje ${cae ? "caido" : ""}" id="p-${esc(p.id)}">
-      <div class="personaje-cab">${ficha(p)}<span><b>${esc(p.nombre)}</b><small>${tipoNombre(p.tipo)}${b ? " · +" + b + " a las tiradas" : ""}${cae ? " · fuera de combate" : ""}</small></span>
+      <div class="personaje-cab">${ficha(p)}<span><b>${esc(p.nombre)}</b><small>${tipoNombre(p.tipo)} · defensa ${esc(R.dificultad(p.defensa || "medio").nombre.toLowerCase())} · daño ${p.dano || 1}${b ? " · +" + b + " a las tiradas" : ""}${cae ? " · fuera de combate" : ""}</small>
+        ${(p.estados || []).length ? `<span class="estados">${p.estados.map((id) => { const e = R.estado(id); return e ? `<span class="estado" style="--c:${e.color}">${esc(e.nombre)}</span>` : ""; }).join("")}</span>` : ""}</span>
         <button class="icono" data-a="editarPersonaje" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.nombre)}">⋯</button></div>
       <div class="contador vida"><span class="rotulo">Vida</span>
         <button class="icono" data-a="vida" data-id="${esc(p.id)}" data-d="-1" aria-label="Quitar 1 de vida a ${esc(p.nombre)}">−</button>
@@ -184,24 +203,82 @@
       <div class="botones"><button class="btn" data-a="tirarPor" data-id="${esc(p.id)}">Tirar dado</button><a class="btn" href="#tienda">Tienda</a></div>
     </article>`;
   }
+  const defTexto = (id) => { const d = R.dificultad(id || "medio"); return d.nombre.toLowerCase() + " " + d.umbral + "+"; };
+  function htmlBestiario() {
+    const xs = P.de("bestiario");
+    return `<p class="suave nota-bestiario">Las criaturas que se repiten: se sacan las que hagan falta al empezar un combate (Goblin 1, Goblin 2…).</p>
+      <div class="rejilla-tienda">${xs.map((b) => `<article class="tarjeta articulo">
+          <div class="tarjeta-cab"><h3>${ficha(b, "peque")} ${esc(b.nombre)}</h3><button class="icono" data-a="editarBestia" data-id="${esc(b.id)}" aria-label="Editar ${esc(b.nombre)}">⋯</button></div>
+          <p class="suave">${b.vidaMax} de vida · defensa ${esc(defTexto(b.defensa))} · daño ${b.dano || 1}${b.oro ? ` · lleva ${b.oro} de oro` : ""}</p>
+          <div class="botones"><button class="btn" data-a="sacarBestia" data-id="${esc(b.id)}">Sacar una</button></div></article>`).join("")}</div>
+      ${xs.length ? "" : '<button class="btn ancho" data-a="bestiarioEjemplo">Añadir las criaturas de ejemplo</button>'}
+      <button class="btn ancho" data-a="nuevaBestia">+ Nueva criatura</button>`;
+  }
+  function formBestia(b) {
+    const x = b || { nombre: "", vidaMax: 3, defensa: "medio", dano: 1, oro: 0, color: "#50c99c" };
+    TB.ui.hoja(`<h3>${b ? "Editar criatura" : "Nueva criatura"}</h3><form class="form" id="f-bestia">
+      <label>Nombre <input name="nombre" required maxlength="30" value="${esc(x.nombre)}" autocomplete="off" placeholder="Araña gigante"></label>
+      <div class="form-dos"><label>Vida <input name="vidaMax" inputmode="numeric" required value="${x.vidaMax}"></label>
+        <label>Daño al golpear <input name="dano" inputmode="numeric" value="${x.dano || 1}"></label></div>
+      <div class="form-dos"><label>Defensa <select name="defensa">${R.DIFICULTADES.map((d) => `<option value="${d.id}" ${d.id === (x.defensa || "medio") ? "selected" : ""}>${d.nombre} (${d.umbral}+)</option>`).join("")}</select></label>
+        <label>Oro que lleva <input name="oro" inputmode="numeric" value="${x.oro || 0}"></label></div>
+      <span class="rotulo">Color de su ficha</span>
+      <div class="muestras" role="radiogroup" aria-label="Color">${COLORES.concat("#f4f1e8").map((c) => `<label class="muestra ${c === x.color ? "elegida" : ""}" style="--c:${c}"><input type="radio" name="color" value="${c}" ${c === x.color ? "checked" : ""} aria-label="${c}"></label>`).join("")}</div>
+      <div class="botones">${b ? '<button type="button" class="btn peligro" data-a="_borrar">Quitar del bestiario</button>' : '<button type="button" class="btn" data-a="_cerrar">Cancelar</button>'}<button class="btn primario">Guardar</button></div></form>`);
+    TB.acc._cerrar = () => TB.ui.cerrarHoja();
+    TB.acc._borrar = () => { TB.ui.cerrarHoja(); A.borrar("bestiario", b.id); };
+    const f = $("#f-bestia");
+    f.querySelectorAll('input[name="color"]').forEach((r) => r.addEventListener("change", () => f.querySelectorAll(".muestra").forEach((m) => m.classList.toggle("elegida", m.contains(r) && r.checked))));
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const n = (v, min, def) => Math.max(min, Math.round(U.num(v) || def));
+      const datos = { nombre: f.nombre.value.trim(), vidaMax: n(f.vidaMax.value, 1, 1), dano: n(f.dano.value, 1, 1), defensa: f.defensa.value, oro: Math.max(0, Math.round(U.num(f.oro.value) || 0)),
+        color: (f.querySelector('input[name="color"]:checked') || {}).value || x.color };
+      if (!datos.nombre) return;
+      TB.ui.cerrarHoja();
+      if (b) A.cambiarItem("bestiario", b.id, (y) => Object.assign(y, datos)); else A.anadir("bestiario", Object.assign({ id: U.uid(), partida: P.actual().id }, datos));
+    });
+  }
+  Object.assign(TB.acc, {
+    nuevaBestia: () => formBestia(null),
+    editarBestia: (el) => formBestia(S.doc.bestiario.find((x) => x.id === el.dataset.id)),
+    sacarBestia(el) {
+      let p = null;
+      A.cambiar((d) => {
+        const part = d.partidas.find((x) => x.id === P.actual().id), b = d.bestiario.find((x) => x.id === el.dataset.id);
+        p = TB.combate.sacar(d, part, b, 1, Date.now())[0];
+        TB.mapa.colocar(d, [p]);
+        if (part.combate) TB.combate.unir(d, part, [p.id], Date.now());
+      });
+      TB.ui.aviso(`${p.nombre}, a la mesa${P.actual().combate ? " y al combate" : ""}`);
+    },
+    bestiarioEjemplo() {
+      const t = Date.now(), id = P.actual().id;
+      A.cambiar((d) => { R.BESTIARIO.forEach((o, i) => d.bestiario.push(Object.assign({ id: U.uid(), partida: id, creado: t + i, mod: t }, o))); });
+    },
+  });
+
   TB.vistas.personajes = {
     html() {
+      if (filtro === "bestiario") return cabeza("Personajes", "El bestiario") + chipsPersonajes() + htmlBestiario();
       const q = buscado.toLowerCase(), xs = personajes().filter((p) => (!filtro || p.tipo === filtro) && (!q || p.nombre.toLowerCase().indexOf(q) >= 0));
-      return cabeza("Personajes", "Vida, oro y objetos")
-        + `<div class="chips">${[["", "Todos"]].concat(TIPOS.map(([id, n]) => [id, n === "Jugador" ? "Jugadores" : n === "Criatura" ? "Criaturas" : "PNJ"])).map(([id, n]) =>
-          `<button class="chip ${id === filtro ? "activo" : ""}" data-a="filtroPersonajes" data-t="${id}" aria-pressed="${id === filtro}">${n}</button>`).join("")}</div>
-        <button class="btn primario ancho" data-a="nuevoPersonaje">+ Nuevo personaje</button>
+      return cabeza("Personajes", "Vida, oro y objetos") + chipsPersonajes()
+        + `<button class="btn primario ancho" data-a="nuevoPersonaje">+ Nuevo personaje</button>
         <div class="rejilla-personajes">${xs.map(tarjetaPersonaje).join("") || `<p class="vacio">${q ? "Nadie se llama así." : "Aún no hay nadie. Crea a los jugadores y, si quieres, algún PNJ o criatura."}</p>`}</div>`;
     },
   };
+  const chipsPersonajes = () => `<div class="chips">${[["", "Todos"]].concat(TIPOS.map(([id, n]) => [id, n === "Jugador" ? "Jugadores" : n === "Criatura" ? "Criaturas" : "PNJ"]), [["bestiario", "Bestiario"]]).map(([id, n]) =>
+    `<button class="chip ${id === filtro ? "activo" : ""}" data-a="filtroPersonajes" data-t="${id}" aria-pressed="${id === filtro}">${n}</button>`).join("")}</div>`;
   const MONEDA = '<svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/></svg>';
   function formPersonaje(p) {
-    const x = p || { nombre: "", tipo: "pj", vidaMax: 6, oro: 10, color: COLORES[S.doc.personajes.length % COLORES.length], notas: "" };
+    const x = p || { nombre: "", tipo: "pj", vidaMax: 6, oro: 10, defensa: "medio", dano: 1, color: COLORES[S.doc.personajes.length % COLORES.length], notas: "" };
     TB.ui.hoja(`<h3>${p ? "Editar personaje" : "Nuevo personaje"}</h3><form class="form" id="f-pj">
       <label>Nombre <input name="nombre" required maxlength="40" value="${esc(x.nombre)}" autocomplete="off" placeholder="Aria"></label>
       <label>Es <select name="tipo">${TIPOS.map(([id, n]) => `<option value="${id}" ${id === x.tipo ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <div class="form-dos"><label>Vida máxima <input name="vidaMax" inputmode="numeric" required value="${x.vidaMax}"></label>
         <label>Oro <input name="oro" inputmode="numeric" value="${x.oro || 0}"></label></div>
+      <div class="form-dos"><label>Defensa <select name="defensa">${R.DIFICULTADES.map((d) => `<option value="${d.id}" ${d.id === (x.defensa || "medio") ? "selected" : ""}>${d.nombre} (${d.umbral}+)</option>`).join("")}</select></label>
+        <label>Daño al golpear <input name="dano" inputmode="numeric" value="${x.dano || 1}"></label></div>
       <span class="rotulo">Color de su ficha</span>
       <div class="muestras" role="radiogroup" aria-label="Color">${COLORES.map((c) => `<label class="muestra ${c === x.color ? "elegida" : ""}" style="--c:${c}"><input type="radio" name="color" value="${c}" ${c === x.color ? "checked" : ""} aria-label="${c}"></label>`).join("")}</div>
       <label>Notas <textarea name="notas" rows="2" placeholder="Clase, pasado, lo que quieras">${esc(x.notas || "")}</textarea></label>
@@ -212,37 +289,46 @@
     TB.acc._borrar = async () => {
       if (!(await TB.ui.confirmar("¿Borrar a " + p.nombre + "?", { detalle: "Se quita también del mapa.", si: "Borrar", peligro: true }))) return;
       const t = Date.now();
-      A.cambiar((d) => { d.personajes = d.personajes.filter((y) => y.id !== p.id); d.borrados[p.id] = t; d.mapas.forEach((m) => { if ((m.fichas || []).some((k) => k.personaje === p.id)) { m.fichas = m.fichas.filter((k) => k.personaje !== p.id); m.mod = t; } }); });
+      A.cambiar((d) => { d.personajes = d.personajes.filter((y) => y.id !== p.id); d.borrados[p.id] = t;
+        d.partidas.forEach((x) => { const c = x.combate; if (c && c.orden.some((o) => o.id === p.id)) { const ahora = c.orden[c.turno]; c.orden = c.orden.filter((o) => o.id !== p.id); c.turno = Math.max(0, c.orden.indexOf(ahora)); if (!c.orden.length) x.combate = null; x.mod = t; } }); d.mapas.forEach((m) => { if ((m.fichas || []).some((k) => k.personaje === p.id)) { m.fichas = m.fichas.filter((k) => k.personaje !== p.id); m.mod = t; } }); });
     };
     f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const vmax = Math.max(1, Math.round(U.num(f.vidaMax.value) || 1)), oro = Math.max(0, Math.round(U.num(f.oro.value) || 0));
-      const datos = { nombre: f.nombre.value.trim(), tipo: f.tipo.value, vidaMax: vmax, oro, color: (f.querySelector('input[name="color"]:checked') || {}).value || x.color, notas: f.notas.value.trim() };
+      const datos = { nombre: f.nombre.value.trim(), tipo: f.tipo.value, vidaMax: vmax, oro, color: (f.querySelector('input[name="color"]:checked') || {}).value || x.color, notas: f.notas.value.trim(),
+        defensa: f.defensa.value, dano: Math.max(1, Math.round(U.num(f.dano.value) || 1)) };
       if (!datos.nombre) return;
       TB.ui.cerrarHoja();
       if (p) A.cambiarItem("personajes", p.id, (y) => { const sube = vmax - y.vidaMax; Object.assign(y, datos); y.vida = R.lim((y.vida || 0) + Math.max(0, sube), 0, R.vidaMax(S.doc, y)); });
-      else A.anadir("personajes", Object.assign({ id: U.uid(), partida: P.actual().id, vida: vmax, objetos: [] }, datos));
+      else A.anadir("personajes", Object.assign({ id: U.uid(), partida: P.actual().id, vida: vmax, objetos: [], estados: [] }, datos));
     });
   }
-  const conPersonaje = (el, fn) => A.cambiarItem("personajes", el.dataset.id, fn);
+  // Todo cambio de vida u oro pasa por la crónica (cronica.js), que lo apunta
+  const conPersonaje = (el, fn) => A.cambiar((d) => { const p = d.personajes.find((x) => x.id === el.dataset.id); if (p) fn(d, p, Date.now()); });
   Object.assign(TB.acc, {
     filtroPersonajes: (el) => { filtro = el.dataset.t; TB.app.render(true); },
     nuevoPersonaje: () => formPersonaje(null),
     editarPersonaje: (el) => formPersonaje(S.doc.personajes.find((x) => x.id === el.dataset.id)),
-    vida: (el) => conPersonaje(el, (p) => { p.vida = R.lim((p.vida || 0) + +el.dataset.d, 0, R.vidaMax(S.doc, p)); }),
-    oro: (el) => conPersonaje(el, (p) => { p.oro = Math.max(0, (p.oro || 0) + +el.dataset.d); }),
+    vida: (el) => conPersonaje(el, (d, p, t) => C.vida(d, p, +el.dataset.d, t)),
+    oro: (el) => conPersonaje(el, (d, p, t) => C.oro(d, p, +el.dataset.d, t)),
     oroCantidad(el) {
       const p = S.doc.personajes.find((x) => x.id === el.dataset.id);
       TB.ui.hoja(`<h3>Oro de ${esc(p.nombre)}</h3><p class="suave">Tiene ${p.oro || 0}.</p><form class="form" id="f-oro">
         <label>Cantidad <input name="n" inputmode="numeric" required value="10" autocomplete="off"></label>
         <div class="botones"><button type="button" class="btn" data-a="_quitarOro">Quitar</button><button class="btn primario">Dar</button></div></form>`);
       const f = $("#f-oro"), n = () => Math.max(0, Math.round(U.num(f.n.value) || 0));
-      TB.acc._quitarOro = () => { TB.ui.cerrarHoja(); A.cambiarItem("personajes", p.id, (y) => { y.oro = Math.max(0, (y.oro || 0) - n()); }); };
-      f.addEventListener("submit", (ev) => { ev.preventDefault(); TB.ui.cerrarHoja(); A.cambiarItem("personajes", p.id, (y) => { y.oro = (y.oro || 0) + n(); }); });
+      TB.acc._quitarOro = () => { const k = n(); TB.ui.cerrarHoja(); conPersonaje(el, (d, y, t) => C.oro(d, y, -k, t)); };
+      f.addEventListener("submit", (ev) => { ev.preventDefault(); const k = n(); TB.ui.cerrarHoja(); conPersonaje(el, (d, y, t) => C.oro(d, y, k, t)); });
     },
     usarObjeto(el) {
       let cura = 0;
-      A.cambiarItem("personajes", el.dataset.id, (p) => { cura = R.usar(S.doc, p, el.dataset.o) || 0; });
+      conPersonaje(el, (d, p, t) => {
+        const antes = p.vida || 0, o = R.objetoDe(d, el.dataset.o);
+        cura = R.usar(d, p, el.dataset.o) || 0;
+        p.mod = t;
+        if (o) C.apuntar(d, { partida: p.partida, tipo: "usa", quien: p.id, nombre: p.nombre, objeto: o.nombre, n: cura }, t);
+        if (antes === 0 && p.vida > 0) C.apuntar(d, { partida: p.partida, tipo: "levanta", quien: p.id, nombre: p.nombre }, t);
+      });
       TB.ui.aviso(cura ? "+" + cura + " de vida" : "Ya tenía la vida al máximo", "var(--ok)");
     },
     tirarPor: (el) => { quien = el.dataset.id; location.hash = "#dados"; },
@@ -292,7 +378,11 @@
         texto: `${p.nombre} (tiene ${p.oro || 0})`,
         fn: () => {
           let error = null;
-          A.cambiarItem("personajes", p.id, (y) => { error = R.comprar(S.doc, y, o); });
+          A.cambiar((d) => {
+            const y = d.personajes.find((x) => x.id === p.id), t = Date.now();
+            error = R.comprar(d, y, o);
+            if (!error) { y.mod = t; C.apuntar(d, { partida: y.partida, tipo: "compra", quien: y.id, nombre: y.nombre, objeto: o.nombre, precio: o.precio }, t); }
+          });
           TB.ui.aviso(error || `${p.nombre} compra ${o.nombre}`, error ? "var(--peligro)" : "var(--ok)");
         },
       })));
@@ -300,22 +390,43 @@
   });
 
   // ── Diario ──
+  // Por sesiones, de la última a la primera: cada una con su resumen, lo que
+  // escribió el máster y la crónica que se apuntó sola. Lo escrito fuera de
+  // una sesión va al final.
+  const entradaHtml = (x) => `<div class="entrada-diario"><p>${esc(x.texto).replace(/\n/g, "<br>")}</p>
+    <button class="icono" data-a="menuDiario" data-id="${esc(x.id)}" aria-label="Opciones de la entrada">⋯</button></div>`;
+  function bloqueSesion(s, entradas) {
+    const part = P.actual().id, crono = C.cronica(S.doc, part, s.inicio, s.fin || null), lineas = C.resumenTexto(C.resumen(S.doc, part, s.inicio, s.fin || null));
+    return `<article class="tarjeta sesion-diario" id="s-${esc(s.id)}">
+      <div class="tarjeta-cab"><h3>Sesión ${s.numero}</h3><span class="etiqueta">${s.fin ? esc(U.duracion(s.fin - s.inicio)) : "En marcha"}</span></div>
+      <p class="suave fecha-sesion">${esc(U.fechaLarga(s.inicio))} · ${s.fin ? `de ${esc(U.hora(s.inicio))} a ${esc(U.hora(s.fin))}` : "desde las " + esc(U.hora(s.inicio))}</p>
+      ${lineas.length ? `<ul class="resumen-sesion">${lineas.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+      ${entradas.map(entradaHtml).join("")}
+      ${crono.length ? `<details class="cronica"><summary>Crónica · ${crono.length} ${crono.length === 1 ? "cosa" : "cosas"}</summary>
+        <ol>${crono.map((x) => `<li><time>${esc(U.hora(x.t))}</time>${esc(C.linea(x))}</li>`).join("")}</ol></details>` : ""}
+    </article>`;
+  }
   TB.vistas.diario = {
     html() {
-      const xs = P.de("diario").slice().reverse();
+      const part = P.actual().id, abierta = C.abierta(S.doc, part), ses = C.sesiones(S.doc, part).slice().reverse();
+      const entradas = P.de("diario"), usadas = new Set();
+      const deSesion = (s) => entradas.filter((x) => (x.sesion ? x.sesion === s.id : x.creado >= s.inicio && (!s.fin || x.creado <= s.fin)) && !usadas.has(x.id));
+      const bloques = ses.map((s) => { const xs = deSesion(s); xs.forEach((x) => usadas.add(x.id)); return bloqueSesion(s, xs); });
+      const sueltas = entradas.filter((x) => !usadas.has(x.id)).reverse();
       return cabeza("Diario", "Lo que va pasando")
-        + `<form class="tarjeta form" id="f-diario"><label><span class="rotulo">Nueva entrada · ${esc(U.fechaLarga(Date.now()))}</span>
+        + `<form class="tarjeta form" id="f-diario"><label><span class="rotulo">Nueva entrada · ${abierta ? "sesión " + abierta.numero : esc(U.fechaLarga(Date.now()))}</span>
             <textarea name="texto" rows="3" required placeholder="Los aventureros llegan a la cripta. Aria encuentra una llave…"></textarea></label>
             <button class="btn primario">Apuntar</button></form>
-          ${xs.map((x) => `<article class="tarjeta entrada-diario"><div class="tarjeta-cab"><small class="suave">${esc(U.fechaLarga(x.creado))} · ${esc(U.hora(x.creado))}</small>
-            <button class="icono" data-a="menuDiario" data-id="${esc(x.id)}" aria-label="Opciones">⋯</button></div><p>${esc(x.texto).replace(/\n/g, "<br>")}</p></article>`).join("")}`;
+          ${ses.length ? "" : '<p class="nota">Empieza una sesión en la <a class="enlace" href="#mesa">Mesa</a> y aquí saldrá su crónica, apuntada sola: tiradas, golpes, caídas, compras y oro.</p>'}
+          ${bloques.join("")}
+          ${sueltas.length ? `${ses.length ? "<h2>Otras notas</h2>" : ""}${sueltas.map((x) => `<article class="tarjeta"><small class="suave">${esc(U.fechaLarga(x.creado))} · ${esc(U.hora(x.creado))}</small>${entradaHtml(x)}</article>`).join("")}` : ""}`;
     },
     alPintar() {
       const f = $("#f-diario");
       if (f) f.addEventListener("submit", (ev) => {
         ev.preventDefault();
-        const texto = f.texto.value.trim();
-        if (texto) A.anadir("diario", { id: U.uid(), partida: P.actual().id, texto });
+        const texto = f.texto.value.trim(), ab = C.abierta(S.doc, P.actual().id);
+        if (texto) A.anadir("diario", Object.assign({ id: U.uid(), partida: P.actual().id, texto }, ab ? { sesion: ab.id } : {}));
       });
     },
   };
@@ -332,5 +443,6 @@
     ]);
   };
 
-  TB.personajes = { ficha, iniciales, tirar, buscar(t) { buscado = t; filtro = ""; if (location.hash !== "#personajes") location.hash = "#personajes"; else TB.app.render(true); } };
+  const ponerUltima = (t) => { ultima = t; };
+  TB.personajes = { ficha, iniciales, tirar, rodar, resultadoHtml, claseResultado, ponerUltima, tipoNombre, lista: personajes, MONEDA, buscar(t) { buscado = t; filtro = ""; if (location.hash !== "#personajes") location.hash = "#personajes"; else TB.app.render(true); } };
 })();

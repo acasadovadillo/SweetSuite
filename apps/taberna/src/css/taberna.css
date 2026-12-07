@@ -137,3 +137,113 @@ body.modo-mesa #app::before { display: none; }
 @media (prefers-reduced-motion: reduce) { .cara.girando, .barra-vida i { transition: none; } }
 .tirador .segmentado button { padding: 6px 4px; white-space: nowrap; font-size: 13px; }
 @media (max-width: 640px) { .paleta.paleta { flex-wrap: nowrap; } }
+
+/* ── La mesa: mapa, grupo o combate, y dados ── */
+@media (min-width: 1024px) { body.vista-mesa main { max-width: 1440px; } }
+.barra-sesion { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--radio); background: var(--tarjeta); border: 1px solid var(--borde); margin-bottom: 14px; font-size: 13.5px; color: var(--texto-medio); }
+.barra-sesion > span:not(.punto-vivo) { flex: 1; min-width: 180px; }
+.barra-sesion b { color: var(--texto); font-weight: 600; }
+.barra-sesion .btn { min-height: 34px; padding: 4px 14px; }
+.barra-sesion.viva { border-color: color-mix(in srgb, var(--ok) 35%, var(--borde)); }
+.punto-vivo { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); flex: none; }
+/* En el ordenador, el mapa a la izquierda y, a la derecha, el grupo (o el
+   combate) y los dados. En el móvil, uno debajo de otro; en combate, el turno
+   va primero, para no tener que bajar a buscarlo. */
+.mesa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+.mesa .tarjeta { margin: 0; }
+@media (max-width: 1023px) { .mesa.en-combate .mesa-principal { order: -1; } }
+@media (min-width: 1024px) {
+  .mesa { grid-template-columns: minmax(0, 1fr) 372px; grid-template-rows: auto 1fr; }
+  .mesa-mapa { grid-column: 1; grid-row: 1 / span 2; }
+  .mesa-principal { grid-column: 2; grid-row: 1; }
+  .mesa-dados { grid-column: 2; grid-row: 2; }
+}
+.mapa-barra { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mapa-barra .chips { margin: 0; flex: 1; min-width: 0; }
+.mapa-nombre { flex: 1; min-width: 0; font-weight: 600; font-size: 13.5px; color: var(--texto-medio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mapa-botones { display: inline-flex; gap: 6px; flex: none; }
+.mapa-botones .herr { width: 36px; padding: 0; justify-content: center; font-size: 18px; text-decoration: none; }
+.vista-mesa .mapa-marco:not(.en-mesa) { max-height: calc(100vh - 250px); }
+@media (max-width: 1023px) { .vista-mesa .mapa-marco:not(.en-mesa) { max-height: 46vh; } }
+.panel-mesa .tarjeta-cab h3 { display: inline-flex; align-items: center; gap: 8px; }
+.panel-mesa .tarjeta-cab svg, .panel-mesa .btn svg { width: 17px; height: 17px; }
+.panel-mesa .tarjeta-cab .btn { min-height: 34px; padding: 4px 12px; gap: 6px; }
+.lista-mesa { list-style: none; margin: 8px 0 0; padding: 0; }
+.fila-mesa { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.fila-mesa + .fila-mesa { border-top: 1px solid var(--separador); }
+.fila-mesa.activo { background: var(--acento-suave); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--acento-linea); padding: 8px; margin: 0 -8px; }
+.fila-mesa.activo + .fila-mesa { border-top-color: transparent; }
+.fila-mesa-quien { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.fila-mesa-quien:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.fila-mesa-quien > span:not(.ficha) { min-width: 0; }
+.fila-mesa-quien b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila-mesa-quien small { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ficha.media { width: 30px; height: 30px; font-size: 11px; }
+.fila-mesa.caido .ficha { filter: grayscale(1); opacity: .55; }
+.fila-mesa.caido b { color: var(--suave); text-decoration: line-through; }
+.su-turno { font-style: normal; color: var(--acento-tinta); font-weight: 700; margin-right: 5px; }
+.ini { width: 18px; flex: none; text-align: center; font-size: 12px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; }
+.vida-mesa { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.vida-mesa .icono, .dado-fila { width: 30px; height: 30px; font-size: 16px; background: var(--control); border: 1px solid var(--control-borde); flex: none; }
+.dado-fila svg { width: 17px; height: 17px; }
+.dado-fila:disabled { opacity: .4; cursor: default; }
+.barra-vida.peque { width: 54px; flex: none; height: 24px; }
+.barra-vida.peque b { font-size: 12px; }
+.caido .barra-vida.peque i, .fila-mesa.caido .barra-vida i { background: var(--peligro); }
+.estados { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.estado { font-size: 10.5px; font-weight: 600; line-height: 1.4; padding: 1px 6px; border-radius: 5px; color: var(--texto); background: color-mix(in srgb, var(--c) 22%, transparent); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
+.estado-chip { display: inline-flex; align-items: center; gap: 6px; }
+.estado-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.turno { display: flex; flex-direction: column; gap: 10px; padding: 12px; margin: 12px 0 4px; border-radius: 10px; background: var(--pozo); border: 1px solid var(--acento-linea); }
+.turno-quien { display: flex; align-items: center; gap: 10px; }
+.turno-quien small { display: block; font-size: 11.5px; color: var(--suave); }
+.turno-quien b { display: block; font-size: 16px; font-weight: 700; }
+.turno-botones { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; gap: 8px; }
+.turno-botones .btn { padding: 4px 8px; justify-content: center; }
+.fin-combate { display: flex; flex-direction: column; gap: 4px; padding: 12px; margin: 12px 0 4px; border-radius: 10px; }
+.fin-combate.victoria { background: color-mix(in srgb, var(--ok) 10%, var(--pozo)); border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--borde)); }
+.fin-combate.derrota { background: color-mix(in srgb, var(--peligro) 10%, var(--pozo)); border: 1px solid color-mix(in srgb, var(--peligro) 45%, var(--borde)); }
+.fin-combate b { font-size: 17px; }
+.fin-combate span { font-size: 13px; color: var(--texto-medio); }
+.fin-combate .btn { margin-top: 8px; }
+.unir { margin-top: 10px; font-size: 13px; }
+.resultado.compacto { min-height: 0; padding: 10px 12px; margin: 12px 0 0; gap: 12px; }
+.resultado.compacto .cara { width: 52px; height: 52px; }
+.resultado.compacto b { font-size: 21px; }
+.resultado.compacto small { font-size: 12.5px; }
+.dados-mesa .segmentado button { padding: 6px 4px; font-size: 12.5px; white-space: nowrap; }
+.dados-mesa .btn svg { width: 17px; height: 17px; margin-right: 6px; }
+.lo-ultimo, .cronica ol { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--texto-medio); }
+.lo-ultimo li, .cronica li { display: flex; gap: 10px; padding: 4px 0; }
+.lo-ultimo time, .cronica time { flex: none; width: 40px; color: var(--suave); font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 1px; }
+.dados-mesa > .enlace { display: inline-block; margin-top: 6px; font-size: 13px; }
+/* En el mapa: el anillo de a quién le toca */
+.anillo-turno { fill: none; stroke: var(--acento); stroke-width: 3; stroke-dasharray: 5 4; }
+@media (prefers-reduced-motion: no-preference) { .anillo-turno { animation: anillo 6s linear infinite; transform-box: fill-box; transform-origin: center; } }
+@keyframes anillo { to { transform: rotate(360deg); } }
+
+/* Las hojas de la mesa */
+.hoja-pj-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.hoja-pj-cab h3 { margin: 0; }
+.hoja-pj-cab small { display: block; font-size: 12.5px; }
+.lista-check, .lista-bestiario { display: flex; flex-direction: column; }
+.lista-check .fila-check { padding: 6px 0; }
+.lista-check .fila-check small, .fila-num small { display: block; font-size: 12px; }
+.fila-num { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; padding: 4px 0; }
+.fila-num > span { flex: 1; }
+.fila-num select { width: 72px; flex: none; }
+.botin { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--pozo); border: 1px solid var(--borde); margin-bottom: 10px; }
+.botin small { color: var(--suave); font-size: 12.5px; }
+.resumen-sesion { margin: 8px 0; padding-left: 18px; font-size: 13.5px; color: var(--texto-medio); }
+.resumen-sesion li { margin: 2px 0; }
+
+/* ── El diario, por sesiones ── */
+.sesion-diario .fecha-sesion { font-size: 13px; margin: 2px 0 0; }
+.entrada-diario { display: flex; gap: 8px; align-items: flex-start; padding-top: 10px; }
+.entrada-diario p { flex: 1; margin: 0 !important; }
+.entrada-diario .icono { flex: none; width: 30px; height: 30px; }
+.cronica { margin-top: 12px; border-top: 1px solid var(--separador); padding-top: 10px; }
+.cronica summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--acento-tinta); }
+.cronica ol { margin-top: 8px; }
+.nota-bestiario { font-size: 13px; margin: 0 0 12px; }
+.articulo h3 { display: inline-flex; align-items: center; gap: 8px; }

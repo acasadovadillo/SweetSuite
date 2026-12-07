@@ -49,14 +49,18 @@
     }
     const tapada = [];
     for (let i = 0; i < w * h; i++) if (niebla[i] === "1") tapada.push(`<rect x="${(i % w) * C}" y="${Math.floor(i / w) * C}" width="${C + 0.5}" height="${C + 0.5}"/>`);
+    const part = P.actual(), turno = part && part.combate && !TB.combate.situacion(S.doc, part) ? TB.combate.activo(S.doc, part) : null;
     const fichasSvg = fichas.map((f) => {
       const p = f.personaje && S.doc.personajes.find((y) => y.id === f.personaje);
       const nombre = p ? p.nombre : f.nombre, color = p ? p.color : f.color, cae = p && (p.vida || 0) <= 0;
       const cx = f.x * C + C / 2, cy = f.y * C + C / 2, max = p ? R.vidaMax(S.doc, p) : 0;
-      return `<g class="ficha-mapa ${fichaSel === f.id ? "sel" : ""} ${cae ? "caida" : ""}" data-ficha="${esc(f.id)}">
+      const es = p ? (p.estados || []).map((id) => R.estado(id)).filter(Boolean) : [];
+      return `<g class="ficha-mapa ${fichaSel === f.id ? "sel" : ""} ${cae ? "caida" : ""} ${turno && p && turno.id === p.id ? "turno" : ""}" data-ficha="${esc(f.id)}">
+        ${turno && p && turno.id === p.id ? `<circle class="anillo-turno" cx="${cx}" cy="${cy}" r="${C * 0.5}"/>` : ""}
         <circle cx="${cx}" cy="${cy}" r="${C * 0.42}" fill="${esc(color || "#8795a7")}" stroke="#0e1015" stroke-width="2"/>
         <text x="${cx}" y="${cy + 4.5}" text-anchor="middle">${esc(TB.personajes.iniciales(nombre))}</text>
         ${p && max ? `<rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="24" height="4" rx="2" fill="#0e1015"/><rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="${24 * Math.max(0, Math.min(1, (p.vida || 0) / max))}" height="4" rx="2" fill="${(p.vida || 0) / max > 0.34 ? "#1bc565" : "#ff5c5c"}"/>` : ""}
+        ${es.map((e, i) => `<circle cx="${cx + C * 0.36 - i * 7}" cy="${cy - C * 0.36}" r="3.6" fill="${e.color}" stroke="#0e1015" stroke-width="1.4"/>`).join("")}
         ${cae ? `<path d="M${cx - 8} ${cy - 8}l16 16M${cx + 8} ${cy - 8}l-16 16" stroke="#0e1015" stroke-width="3"/>` : ""}
         <title>${esc(nombre)}</title></g>`;
     }).join("");
@@ -89,16 +93,20 @@
         ${herramienta === "fichas" ? `<div class="paleta solo-master">${ps.map((p) => { const ya = fs.some((f) => f.personaje === p.id); return `<button class="pastilla ${aColocar === p.id ? "activo" : ""}" data-a="aColocar" data-id="${esc(p.id)}" ${ya ? "disabled" : ""}>${TB.personajes.ficha(p, "peque")}${esc(p.nombre)}${ya ? " (ya está)" : ""}</button>`; }).join("")}
           <button class="pastilla ${aColocar === "suelta" ? "activo" : ""}" data-a="aColocar" data-id="suelta">+ Ficha suelta</button></div>
           <p class="nota solo-master">${aColocar ? "Toca una casilla para ponerla." : "Elige quién y toca una casilla."}</p>` : ""}
-        <div class="mapa-marco ${mesa ? "en-mesa" : ""} herr-${herramienta}" id="mapa-marco" style="--zoom:${mesa ? 1 : zoom}">${svgMapa(m)}
-          ${mesa ? `<button class="salir-mesa" data-a="modoMesa" aria-label="Salir del modo mesa">✕</button>` : ""}</div>
+        ${marco(m, "editar")}
         ${sel ? `<article class="tarjeta ficha-panel">${TB.personajes.ficha(selP || sel)}<span><b>${esc(selP ? selP.nombre : sel.nombre)}</b>
             ${selP ? `<small>Vida ${selP.vida || 0} / ${R.vidaMax(S.doc, selP)} · oro ${selP.oro || 0}</small>` : "<small>Ficha suelta</small>"}</span>
           <span class="ficha-acciones">${selP ? `<button class="icono" data-a="vida" data-id="${esc(selP.id)}" data-d="-1" aria-label="Quitar 1 de vida">−</button><button class="icono" data-a="vida" data-id="${esc(selP.id)}" data-d="1" aria-label="Dar 1 de vida">+</button>
             <button class="btn" data-a="tirarFicha" data-id="${esc(selP.id)}">Tirar</button>` : ""}<button class="btn texto-peligro" data-a="quitarFicha">Quitar</button></span></article>` : ""}`
         : `<div class="tarjeta vacia"><h3>Aún no hay mapas</h3><p class="suave">Crea uno y píntalo casilla a casilla: suelo, muros, puertas, agua…</p><button class="btn primario" data-a="nuevoMapa">Nuevo mapa</button></div>`}`;
     },
-    alPintar() { conectar(); },
+    alPintar() { conectar("editar"); },
   };
+  // El mapa con su marco: «editar» con las herramientas; «jugar» (la Mesa), solo mover fichas
+  function marco(m, modo) {
+    return `<div class="mapa-marco ${mesa ? "en-mesa" : ""} herr-${modo === "jugar" ? "mover" : herramienta}" id="mapa-marco" style="--zoom:${mesa ? 1 : zoom}">${svgMapa(m)}
+      ${mesa ? `<button class="salir-mesa" data-a="modoMesa" aria-label="Salir de la pantalla completa">✕</button>` : ""}</div>`;
+  }
   const ICONOS = {
     mover: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
     pintar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4 0 6-2 6-5l9-9a2.1 2.1 0 0 0-3-3l-9 9c-3 0-5 2-5 5"/></svg>',
@@ -108,8 +116,9 @@
   };
 
   // ── Tocar y arrastrar sobre el mapa ──
-  function conectar() {
+  function conectar(modo) {
     const marco = $("#mapa-marco"), svg = marco && marco.querySelector("svg"), m = mapaActual();
+    const herramienta = modo === "jugar" ? "mover" : herramientaElegida();
     document.body.classList.toggle("modo-mesa", !!(mesa && m));
     if (!svg || !m) return;
     const borrador = { celdas: m.celdas, niebla: m.niebla, fichas: JSON.parse(JSON.stringify(m.fichas || [])) };
@@ -143,7 +152,7 @@
         fichaSel = g.dataset.ficha;
       } else if ((herramienta === "pintar" || herramienta === "niebla") && !mesa) {
         accion = { tipo: "pintar" }; aplicar(c); repintarSvg();
-      } else if (fichaSel && herramienta === "mover") { fichaSel = null; TB.app.render(true); return; }
+      } else if (fichaSel && herramienta === "mover" && modo !== "jugar") { fichaSel = null; TB.app.render(true); return; }
       if (accion) { try { marco.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ } ev.preventDefault(); }
     };
     let pendiente = false;
@@ -167,10 +176,32 @@
       if (cambio) {
         cambio = false;
         A.cambiarItem("mapas", m.id, (y) => { y.celdas = borrador.celdas; y.niebla = borrador.niebla; y.fichas = borrador.fichas; });
+      } else if (a.tipo === "ficha" && modo === "jugar") {
+        // En la mesa, tocar una ficha (sin moverla) abre lo suyo
+        const f = (m.fichas || []).find((y) => y.id === a.id), p = f && f.personaje;
+        fichaSel = null;
+        if (p && TB.mesa) TB.mesa.hojaPersonaje(p);
+        else if (f) TB.ui.menu(f.nombre || "Ficha", [{ texto: "Quitar del mapa", peligro: true, fn: () => A.cambiarItem("mapas", m.id, (y) => { y.fichas = (y.fichas || []).filter((k) => k.id !== f.id); }) }]);
       } else if (a.tipo === "ficha") TB.app.render(true);
     };
     marco.onpointerup = soltar; marco.onpointercancel = soltar;
     void repintar;
+  }
+
+  // Pone en el mapa de la mesa las fichas de personajes nuevos (las criaturas
+  // que salen del bestiario), en las casillas libres más cerca del centro.
+  // Se llama dentro de un A.cambiar, con su documento.
+  function colocar(d, ps) {
+    const m = mapaActual();
+    if (!m || !ps.length) return;
+    const y = d.mapas.find((x) => x.id === m.id);
+    const ocupadas = new Set((y.fichas || []).map((f) => f.x + "," + f.y));
+    const pisable = (t) => !/[.mal]/.test(t) || y.celdas.replace(/\./g, "") === "";
+    const cx = (y.ancho - 1) / 2, cy = (y.alto - 1) / 2, huecos = [];
+    for (let j = 0; j < y.alto; j++) for (let i = 0; i < y.ancho; i++) if (pisable(y.celdas[j * y.ancho + i] || ".") && !ocupadas.has(i + "," + j)) huecos.push({ x: i, y: j, d: (i - cx) ** 2 + (j - cy) ** 2 });
+    huecos.sort((a, b) => a.d - b.d);
+    y.fichas = (y.fichas || []).concat(ps.slice(0, huecos.length).map((p, k) => ({ id: U.uid(), personaje: p.id, x: huecos[k].x, y: huecos[k].y })));
+    y.mod = Date.now();
   }
 
   function nuevoMapa() {
@@ -219,5 +250,6 @@
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && mesa) { mesa = false; TB.app.render(true); } });
   window.addEventListener("hashchange", () => { if (mesa && location.hash !== "#mapa") { mesa = false; document.body.classList.remove("modo-mesa"); } });
 
-  TB.mapa = { TERRENOS, svgMapa };
+  function herramientaElegida() { return herramienta; }
+  TB.mapa = { TERRENOS, svgMapa, marco, conectar, colocar, ICONOS, actual: () => mapaActual(), zoom: () => zoom };
 })();

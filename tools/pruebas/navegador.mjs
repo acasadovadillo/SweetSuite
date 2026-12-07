@@ -926,6 +926,35 @@ async function main() {
     await hasta(() => Al.S.doc.mapas[0].fichas[0].x === 4);
     return tienda === 7 && dado && aria.objetos.length === 1 && Al.S.doc.mapas[0].fichas[0].y === 2;`));
 
+  await prueba("Taberna: en la mesa se juega una sesión con un combate (iniciativa, ataque, botín) y queda en el diario", () => Tb.js(`
+    const W = marco("taberna"), d = W.document, Al = W.TB.almacen, K = W.TB.combate;
+    W.location.hash = "#mesa"; (await hasta(() => d.querySelector('[data-a="empezarSesion"]'))).click();
+    await hasta(() => W.TB.cronica.abierta(Al.S.doc, W.TB.partida.actual().id));
+    // Un combate contra un goblin del bestiario
+    (await hasta(() => d.querySelector('[data-a="empezarCombate"]'))).click();
+    const f = await hasta(() => d.querySelector("#f-combate")), gob = Al.S.doc.bestiario.find((b) => b.nombre === "Goblin");
+    f["b-" + gob.id].value = "1"; f.requestSubmit();
+    const p = await hasta(() => W.TB.partida.actual().combate && W.TB.partida.actual());
+    const goblin = Al.S.doc.personajes.find((x) => x.nombre === "Goblin 1");
+    const enMapa = Al.S.doc.mapas[0].fichas.some((x) => x.personaje === goblin.id);
+    // Ataca quien tenga el turno
+    (await hasta(() => d.querySelector('[data-a="atacar"]'))).click(); (await hasta(() => d.querySelector('[data-a="_menu"]'))).click();
+    const ataque = await hasta(() => Al.S.doc.tiradas.find((t) => t.tipo === "ataque"));
+    // El goblin cae a golpe de «−»: victoria, y su oro va a Aria
+    const oroAntes = Al.S.doc.personajes.find((x) => x.nombre === "Aria").oro;
+    for (let i = 0; i < 4; i++) { const b = d.querySelector('[data-a="vida"][data-id="' + goblin.id + '"][data-d="-1"]'); if (b) b.click(); await espera(60); }
+    await hasta(() => K.situacion(Al.S.doc, W.TB.partida.actual()) === "victoria");
+    d.querySelector('[data-a="terminarCombate"]').click(); const ff = await hasta(() => d.querySelector("#f-fin")); ff.requestSubmit();
+    await hasta(() => !W.TB.partida.actual().combate);
+    const aria = Al.S.doc.personajes.find((x) => x.nombre === "Aria"), sinGoblin = !Al.S.doc.personajes.some((x) => x.id === goblin.id);
+    // Se termina la sesión con una nota: el diario la enseña con su resumen
+    d.querySelector('[data-a="terminarSesion"]').click(); const fs = await hasta(() => d.querySelector("#f-ses"));
+    fs.texto.value = "Aria limpia la sala"; fs.requestSubmit();
+    W.location.hash = "#diario"; const ses = await hasta(() => d.querySelector(".sesion-diario"));
+    const txt = ses.textContent;
+    return enMapa && ataque.objetivo && (ataque.quien === goblin.id || ataque.objetivo === goblin.id) && aria.oro === oroAntes + 2 && sinGoblin &&
+      txt.includes("Sesión 1") && txt.includes("Aria limpia la sala") && txt.includes("Derrotados: Goblin 1") && txt.includes("Empieza el combate");`));
+
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();
   await G.abrir(URL_SUITE + "apps/ironrack/");

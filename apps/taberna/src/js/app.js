@@ -4,7 +4,7 @@
  * La entrada es la de SweetSuite: Taberna arranca ya con la cuenta abierta,
  * con el secreto que le da SweetSuite (suite-puente.js).
  *
- * Las vistas se eligen por el hash: #mapa, #dados, #personajes, #tienda,
+ * Las vistas se eligen por el hash: #mesa (para jugar), #mapa, #dados, #personajes, #tienda,
  * #diario, #partidas y #ajustes/<pestaña>. Todo es de la partida elegida
  * (ajustes.partida); sin ninguna, se pide crear la primera.
  */
@@ -13,7 +13,7 @@
   const TB = (window.TB = window.TB || {});
   const U = TB.u, A = TB.almacen, esc = U.esc, $ = TB.ui.$;
   const S = A.S;
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -30,7 +30,7 @@
     TB.tema.aplicar(TB.tema.actual());
     const [vista, arg] = location.hash.replace(/^#/, "").split("/");
     const sinPartida = !TB.partida.actual() && vista !== "ajustes";
-    const v = sinPartida ? "partidas" : TB.vistas[vista] ? vista : "mapa";
+    const v = sinPartida ? "partidas" : TB.vistas[vista] ? vista : "mesa";
     $("#vista").innerHTML = TB.vistas[v].html(arg ? decodeURIComponent(arg) : undefined);
     if (TB.vistas[v].alPintar) TB.vistas[v].alPintar(arg ? decodeURIComponent(arg) : undefined);
     document.querySelectorAll("[data-tab]").forEach((a) => a.classList.toggle("activo", a.dataset.tab === v));
@@ -49,7 +49,7 @@
     if (!TB.suite || !TB.suite.resumen || !S.doc) return;
     const p = TB.partida.actual();
     TB.suite.resumen("taberna", { lineas: p
-      ? [p.nombre, TB.partida.de("personajes").filter((x) => x.tipo === "pj").length + " personajes"]
+      ? [p.nombre, TB.cronica.abierta(S.doc, p.id) ? "Sesión " + TB.cronica.abierta(S.doc, p.id).numero + " en marcha" : TB.partida.de("personajes").filter((x) => x.tipo === "pj").length + " personajes"]
       : ["Aún sin partidas"] });
   }
   document.addEventListener("focusout", () => {
@@ -333,7 +333,7 @@
     $("#nombre-usuario").textContent = nombre;
     $("#marca-nombre").textContent = nombre;          // arriba en el móvil, como Solvento
     $("#buscar-lateral").value = "";
-    if (!location.hash) history.replaceState(null, "", "#mapa");
+    if (!location.hash) history.replaceState(null, "", "#mesa");
     render(true);
     pintarEstado();
   }
@@ -345,8 +345,10 @@
     $("#marca").insertAdjacentHTML("afterbegin", LOGO);
     $("#marca-lateral").insertAdjacentHTML("afterbegin", LOGO);
     // La barra lateral del ordenador lleva los mismos enlaces que las pestañas del móvil
-    // (más Partidas, que en el móvil va en el menú)
-    $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].map((a) => a.outerHTML).join("") +
+    // (más el Mapa, que en el móvil se abre desde la Mesa, y Partidas)
+    const tabs = [...document.querySelectorAll(".tabs a")].map((a) => a.outerHTML);
+    tabs.splice(1, 0, '<a href="#mapa" data-tab="mapa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Mapa</a>');
+    $("#nav-lateral").innerHTML = tabs.join("") +
       '<a href="#partidas" data-tab="partidas"><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16V4.5Z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Partidas</a>';
     // El inicio de SweetSuite y las demás apps de la cuenta
     const ICONOS = { ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',

@@ -383,6 +383,87 @@ await prueba("comprar gasta oro y no deja comprar sin él; la poción cura sin p
     cura === 2 && p.vida === 5 && !p.objetos.some((x) => x.objeto === "poc") && TR.comprar(doc, q, doc.objetos[0]).includes("le faltan 5");
 });
 
+
+console.log("\nTaberna: el combate, la crónica y las sesiones");
+vm.runInContext(leer("apps/taberna/src/js/cronica.js"), ct);
+vm.runInContext(leer("apps/taberna/src/js/combate.js"), ct);
+const TC = ct.TB.combate, TK = ct.TB.cronica;
+const mesa = () => {
+  const d = { personajes: [], objetos: [], mapas: [], tiradas: [], sucesos: [], sesiones: [], borrados: {} };
+  const pj = (id, nombre, tipo, vida, extra) => { const p = Object.assign({ id, partida: "P", nombre, tipo, vidaMax: vida, vida, oro: 0, objetos: [], estados: [] }, extra || {}); d.personajes.push(p); return p; };
+  const part = { id: "P", nombre: "Prueba" };
+  return { d, pj, part };
+};
+await prueba("la iniciativa ordena de mayor a menor; con empate, antes los jugadores; los turnos saltan a los caídos y cuentan rondas", () => {
+  const { d, pj, part } = mesa();
+  pj("a", "Aria", "pj", 6); pj("g", "Goblin 1", "criatura", 3, { de: "b1", oro: 2 }); pj("l", "Lucan", "pj", 6);
+  const tiradas = { a: 3, g: 5, l: 5 };
+  let i = 0; const orden = ["a", "g", "l"];
+  TC.empezar(d, part, orden, 1000, () => tiradas[orden[i++]]);
+  const ord = part.combate.orden.map((o) => o.id).join();
+  const primero = TC.activo(d, part).id;
+  d.personajes[0].vida = 0;   // Aria cae: tras Goblin va Lucan, luego vuelve a Lucan (ronda 2) saltando a Aria
+  TC.siguiente(d, part, 2000); const segundo = TC.activo(d, part).id;
+  const ev = TC.siguiente(d, part, 3000);
+  return ord === "l,g,a" && primero === "l" && segundo === "g" && TC.activo(d, part).id === "l" && part.combate.ronda === 2 && ev.some((e) => e.tipo === "ronda" && e.n === 2);
+});
+await prueba("el envenenado pierde 1 al empezar su turno; el aturdido pierde el turno y se le pasa", () => {
+  const { d, pj, part } = mesa();
+  const a = pj("a", "Aria", "pj", 6, { estados: ["envenenado"] }), g = pj("g", "Goblin 1", "criatura", 3, { estados: ["aturdido"] });
+  let k = 0; TC.empezar(d, part, ["a", "g"], 1000, () => [6, 2][k++]);
+  const vidaA = a.vida;
+  const ev = TC.siguiente(d, part, 2000);   // le toca al goblin, aturdido: vuelve Aria (ronda 2) y pierde otro
+  return vidaA === 5 && ev.some((e) => e.tipo === "aturdido") && TC.activo(d, part).id === "a" && a.vida === 4 && !g.estados.length &&
+    d.sucesos.some((s) => TK.texto(s) === "Goblin 1 está aturdido y pierde el turno") && d.sucesos.some((s) => TK.texto(s) === "Aria pierde 1 de vida por el veneno");
+});
+await prueba("atacar: hay que pasar la defensa del otro; el golpe quita su daño y uno más con un 6; la pifia, según las reglas", () => {
+  const { d, pj, part } = mesa();
+  const a = pj("a", "Aria", "pj", 6), g = pj("g", "Orco 1", "criatura", 6, { defensa: "dificil", dano: 2 });
+  const falla = TC.atacar(d, part, "a", "g", 1000, 4), golpe = TC.atacar(d, part, "a", "g", 1100, 5), crit = TC.atacar(d, part, "a", "g", 1200, 6);
+  const orco = TC.atacar(d, part, "g", "a", 1300, 4);   // Aria: defensa medio, el orco quita 2
+  const pifiaSin = TC.atacar(d, part, "a", "g", 1400, 1);
+  part.reglas = { pifia: "dano" }; const pifiaCon = TC.atacar(d, part, "a", "g", 1500, 1);
+  return !falla.exito && falla.dano === 0 && golpe.dano === 1 && crit.dano === 2 && g.vida === 3 && orco.dano === 2 && a.vida === 3 &&
+    pifiaSin.autoDano === 0 && pifiaCon.autoDano === 1 && TK.textoTirada(crit) === "Aria ataca a Orco 1: ¡crítico!, −2" && d.tiradas.length === 6;
+});
+await prueba("al caer la última criatura es victoria; el botín se reparte entre los que siguen en pie y se quitan las caídas del bestiario", () => {
+  const { d, pj, part } = mesa();
+  pj("a", "Aria", "pj", 6); pj("l", "Lucan", "pj", 6); pj("m", "Mira", "pj", 6, { vida: 0 });
+  pj("g1", "Goblin 1", "criatura", 1, { de: "b", oro: 2 }); pj("g2", "Goblin 2", "criatura", 1, { de: "b", oro: 3 }); pj("j", "Jefe", "criatura", 1, { oro: 0 });
+  d.mapas.push({ id: "m1", partida: "P", fichas: [{ id: "f1", personaje: "g1", x: 1, y: 1 }, { id: "f2", personaje: "a", x: 2, y: 2 }] });
+  TC.empezar(d, part, ["a", "l", "m", "g1", "g2", "j"], 1000, () => 3);
+  const antes = TC.situacion(d, part);
+  ["g1", "g2", "j"].forEach((id, i) => TC.atacar(d, part, "a", id, 2000 + i, 6));
+  const b = TC.botin(d, part), sit = TC.situacion(d, part);
+  const fin = TC.terminar(d, part, { repartir: true, quitarCaidas: true }, 3000);
+  const aria = d.personajes.find((p) => p.id === "a"), lucan = d.personajes.find((p) => p.id === "l");
+  return antes === null && sit === "victoria" && b.total === 5 && aria.oro + lucan.oro === 5 && Math.abs(aria.oro - lucan.oro) === 1 && fin.quitadas.slice().sort().join() === "g1,g2" &&
+    !d.personajes.some((p) => p.id === "g1") && d.personajes.some((p) => p.id === "j") && d.mapas[0].fichas.length === 1 && d.borrados.g1 === 3000 && part.combate === null;
+});
+await prueba("del bestiario salen criaturas numeradas que siguen la cuenta", () => {
+  const { d, part } = mesa();
+  const pl = { id: "b", nombre: "Goblin", vidaMax: 3, defensa: "medio", dano: 1, oro: 2 };
+  TC.sacar(d, part, pl, 2, 1000); const mas = TC.sacar(d, part, pl, 1, 2000);
+  return d.personajes.map((p) => p.nombre).join() === "Goblin 1,Goblin 2,Goblin 3" && mas[0].vida === 3 && mas[0].tipo === "criatura" && mas[0].de === "b";
+});
+await prueba("la crónica junta los toques seguidos; la sesión numera y resume tiradas, caídas y oro", () => {
+  const { d, pj, part } = mesa();
+  const a = pj("a", "Aria", "pj", 6, { oro: 10 }), g = pj("g", "Goblin 1", "criatura", 2);
+  const s1 = TK.empezarSesion(d, "P", 1000); TK.terminarSesion(d, s1, 1500);
+  const s2 = TK.empezarSesion(d, "P", 2000);
+  TK.vida(d, a, -1, 2100); TK.vida(d, a, -1, 2200); TK.vida(d, a, -1, 2300);
+  TK.oro(d, a, 7, 2400);
+  TC.atacar(d, part, "a", "g", 2500, 6);
+  TK.vida(d, a, -1, 2600);   // tras una tirada ya no se junta
+  TK.vida(d, a, -9, 2700);
+  TK.apuntar(d, { partida: "P", tipo: "compra", quien: "a", nombre: "Aria", objeto: "Espada", precio: 5 }, 2800);
+  const lineas = TK.cronica(d, "P", s2.inicio, null).map(TK.linea);
+  const r = TK.resumenTexto(TK.resumen(d, "P", s2.inicio, null));
+  return s2.numero === 2 && TK.abierta(d, "P") === s2 && lineas[0] === "Aria pierde 3 de vida" && lineas[1] === "Aria gana 7 de oro" && lineas[2] === "Aria ataca a Goblin 1: ¡crítico!, −2" &&
+    lineas[3] === "Goblin 1 cae derrotado" && lineas[4] === "Aria pierde 3 de vida" && lineas[5] === "Aria cae fuera de combate" && lineas[6] === "Aria compra Espada por 5 de oro" &&
+    r[0] === "1 tirada · 1 crítico" && r.includes("Derrotados: Goblin 1") && r.includes("Aria cayó") && r.includes("Oro: Aria +2");
+});
+
 // ── Solvento ────────────────────────────────────────────────────────────────
 console.log("\nSolvento");
 const r = spawnSync(process.execPath, ["tools/pruebas/humo.js"], { cwd: join(RAIZ, "apps/solvento"), encoding: "utf8" });
