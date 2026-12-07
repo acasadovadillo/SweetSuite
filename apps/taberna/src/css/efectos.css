@@ -27,3 +27,14 @@
 @keyframes efecto-brillo { from { filter: drop-shadow(0 0 0 rgba(246, 185, 75, 0)); } to { filter: drop-shadow(0 0 34px rgba(246, 185, 75, .85)); } }
 @keyframes efecto-temblor { 0%, 100% { transform: none; } 20% { transform: translateX(-14px) rotate(-2deg); } 40% { transform: translateX(12px) rotate(2deg); } 60% { transform: translateX(-8px); } 80% { transform: translateX(5px); } }
 @keyframes efecto-gira { from { transform: rotate(0deg) scale(.92); } to { transform: rotate(90deg) scale(.92); } }
+
+/* En el mapa (la app y la tele): señalar una casilla, la regla y el área */
+.senal circle { fill: none; stroke: var(--acento, #f6b94b); stroke-width: 4; opacity: 0; transform-box: fill-box; transform-origin: center; animation: senal 1.3s ease-out; }
+@keyframes senal { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .senal circle { animation: senal-quieta 2s; } @keyframes senal-quieta { 0%, 80% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; } } }
+.capa-regla line { stroke: var(--acento, #f6b94b); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 7; }
+.capa-regla circle { fill: var(--acento, #f6b94b); stroke: #0e1015; stroke-width: 2; }
+.capa-regla .etiqueta rect { fill: #0e1015; stroke: var(--acento, #f6b94b); stroke-width: 1.5; }
+.capa-regla .etiqueta text { font: 700 13px "Albert Sans", system-ui, sans-serif; fill: #f4f4f5; }
+.capa-area rect { fill: var(--acento, #f6b94b); fill-opacity: .3; stroke: var(--acento, #f6b94b); stroke-opacity: .7; stroke-width: 1.5; }
+.capa-area circle { fill: var(--acento, #f6b94b); stroke: #0e1015; stroke-width: 2; }

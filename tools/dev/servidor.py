@@ -10,6 +10,8 @@ de este ordenador (adaptado del de Solvento):
   /__dev/raw/<owner>/<repo>/<rama>/<ruta>           como raw.githubusercontent
   /__dev/publico/solvento/<archivo>                 prices.json y tickers.json de
                                                     ../solvento, solo para leer
+  /peerjs                                           un WebSocket que imita la señalización
+                                                    de PeerJS (0.peerjs.com) para Taberna
 
 Los repositorios son carpetas de dev-data/ (que git ignora), todos privados:
   solvento-data-dev, ironrack-data-dev,
@@ -30,10 +32,13 @@ import json
 import os
 import posixpath
 import shutil
+import socket
+import struct
 import sys
+import threading
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATOS = os.path.join(RAIZ, "dev-data")
@@ -74,6 +79,84 @@ def sha_git(datos):
 def apuntar(repo, ruta, mensaje, n):
     with open(os.path.join(DATOS, ".historial.log"), "a", encoding="utf-8") as f:
         f.write(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')}  {repo}/{ruta}  {n} bytes  {mensaje}\n")
+
+
+# ── La señalización de PeerJS, de mentira (para las invitaciones de Taberna) ──
+# Como 0.peerjs.com: cada uno se apunta con su nombre, recibe OPEN y lo que le
+# manden los demás (con «src»); si el destino no está, al rato EXPIRE. Cierra
+# a quien mande una oferta sin SDP (el de verdad también lo hace).
+GUID_WS = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+PARES = {}               # nombre -> (token, enviar)
+PARES_CERROJO = threading.Lock()
+
+
+def ws_marco(texto, codigo=1):
+    datos = texto.encode("utf-8") if isinstance(texto, str) else texto
+    n = len(datos)
+    cab = bytes([0x80 | codigo])
+    if n < 126:
+        cab += bytes([n])
+    elif n < 65536:
+        cab += bytes([126]) + struct.pack(">H", n)
+    else:
+        cab += bytes([127]) + struct.pack(">Q", n)
+    return cab + datos
+
+
+def ws_leer(r):
+    """Un mensaje entero (junta los fragmentos): (código, datos) o None si se corta."""
+    trozos, codigo = [], None
+    while True:
+        cab = r.read(2)
+        if len(cab) < 2:
+            return None
+        fin, op, enmasc, n = cab[0] & 0x80, cab[0] & 0x0F, cab[1] & 0x80, cab[1] & 0x7F
+        if n == 126:
+            n = struct.unpack(">H", r.read(2))[0]
+        elif n == 127:
+            n = struct.unpack(">Q", r.read(8))[0]
+        if n > 8 * 1024 * 1024:
+            return None
+        mascara = r.read(4) if enmasc else b""
+        datos = bytearray(r.read(n))
+        if enmasc:
+            for i in range(len(datos)):
+                datos[i] ^= mascara[i % 4]
+        if op >= 8:                       # control: close, ping, pong
+            return op, bytes(datos)
+        if op:
+            codigo = op
+        trozos.append(bytes(datos))
+        if fin:
+            return codigo, b"".join(trozos)
+
+
+def senal_valida(m):
+    p = m.get("payload") or {}
+    if m.get("type") in ("OFFER", "ANSWER"):
+        sdp = p.get("sdp") if isinstance(p, dict) else None
+        return isinstance(sdp, dict) and str(sdp.get("sdp", "")).startswith("v=0") and bool(p.get("connectionId"))
+    if m.get("type") == "CANDIDATE":
+        c = p.get("candidate") if isinstance(p, dict) else None
+        return isinstance(c, dict) and isinstance(c.get("candidate"), str)
+    return m.get("type") in ("LEAVE", "HEARTBEAT")
+
+
+def senal_mandar(m, origen, enviar_origen, intento=0):
+    with PARES_CERROJO:
+        destino = PARES.get(m.get("dst"))
+    if destino:
+        try:
+            destino[1](json.dumps(m))
+        except OSError:
+            pass
+    elif intento == 0:
+        threading.Timer(2.5, senal_mandar, (m, origen, enviar_origen, 1)).start()
+    else:
+        try:
+            enviar_origen(json.dumps({"type": "EXPIRE", "src": m.get("dst"), "dst": origen}))
+        except OSError:
+            pass
 
 
 class Manejador(SimpleHTTPRequestHandler):
@@ -118,8 +201,68 @@ class Manejador(SimpleHTTPRequestHandler):
             return None
         return partes[5], "/".join(partes[7:])
 
+    def _senal(self):
+        q = parse_qs(urlparse(self.path).query)
+        nombre, token = (q.get("id") or [""])[0], (q.get("token") or [""])[0]
+        clave = self.headers.get("Sec-WebSocket-Key", "")
+        if (q.get("key") or [""])[0] != "peerjs" or not nombre or not clave or len(nombre) > 64:
+            return self._bytes(400, b"400")
+        acepta = base64.b64encode(hashlib.sha1((clave + GUID_WS).encode()).digest()).decode()
+        self.send_response(101)
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", acepta)
+        super().end_headers()
+        self.close_connection = True
+        cerrojo = threading.Lock()
+
+        def enviar(texto, codigo=1):
+            with cerrojo:
+                self.wfile.write(ws_marco(texto, codigo))
+                self.wfile.flush()
+
+        with PARES_CERROJO:
+            ya = PARES.get(nombre)
+            libre = not ya or ya[0] == token
+            if libre:
+                PARES[nombre] = (token, enviar)
+        if not libre:
+            enviar(json.dumps({"type": "ID-TAKEN", "payload": {"msg": "ID is taken"}}))
+            enviar(struct.pack(">H", 1000), 8)
+            return
+        try:
+            enviar(json.dumps({"type": "OPEN"}))
+            while True:
+                r = ws_leer(self.rfile)
+                if not r or r[0] == 8:
+                    break
+                if r[0] == 9:
+                    enviar(r[1], 10)
+                    continue
+                if r[0] != 1:
+                    continue
+                try:
+                    m = json.loads(r[1])
+                except ValueError:
+                    break
+                if not isinstance(m, dict) or not senal_valida(m):
+                    enviar(struct.pack(">H", 1000), 8)
+                    break
+                if m["type"] == "HEARTBEAT":
+                    continue
+                m["src"] = nombre
+                senal_mandar(m, nombre, enviar)
+        except (OSError, ValueError):
+            pass
+        finally:
+            with PARES_CERROJO:
+                if PARES.get(nombre, (None, None))[1] is enviar:
+                    del PARES[nombre]
+
     def do_GET(self):
         p = unquote(urlparse(self.path).path)
+        if p == "/peerjs" and (self.headers.get("Upgrade") or "").lower() == "websocket":
+            return self._senal()
         if p.startswith("/__dev/publico/solvento/"):
             nombre = p.rsplit("/", 1)[-1]
             f = os.path.join(SOLVENTO, nombre)

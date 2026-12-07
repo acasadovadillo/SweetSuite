@@ -36,6 +36,31 @@ dispositivo (y, si quiere, el mapa en la tele con el «modo mesa»).
   niebla. No abre los datos ni sabe la contraseña: solo escucha a la Mesa
   (un `BroadcastChannel`, que no sale del navegador), y al bloquear o cerrar
   Taberna se queda en espera. No sirve para otro aparato (una tablet aparte).
+- **Jugadores invitados (en su móvil):** en Partidas o en la Mesa,
+  **Invitar** crea un enlace para pasarlo por el grupo de WhatsApp. Quien lo
+  abre pone su nombre de verdad, se hace un personaje (nombre, color y quién
+  es) y pide entrar; el máster lo **acepta** o lo **rechaza** arriba en
+  Personajes. Ya dentro ve solo esa partida: su ficha (vida, oro, objetos,
+  estados), el mapa y la lista como en la tele, «¡Te toca!» en su turno, las
+  tiradas, y puede **tirar su dado** (la tirada la hace la Taberna del
+  máster y sale en el registro con su nombre). Al volver con el mismo enlace
+  se le reconoce sin preguntar.
+  - **Sin servidor propio:** cada móvil habla **directamente** con la
+    Taberna del máster (WebRTC), así que solo se puede entrar mientras el
+    máster la tenga abierta; al bloquear o cerrar, se quedan esperando y
+    vuelven solos. Para encontrarse usan el servicio público y gratuito de
+    PeerJS (`0.peerjs.com`), que solo pasa unas notas **cifradas con la clave
+    del enlace** (lo de tras la `#`, que no llega a ningún servidor): no puede
+    leerlas ni hacerse pasar por el máster. El resto va cifrado de punta a
+    punta por el propio WebRTC.
+  - Quien tenga el enlace puede pedir entrar, pero solo entra si se le acepta;
+    **Cambiar el enlace** deja sin valor el de antes y **Dejar de invitar** lo
+    apaga. Cada jugador guarda en su navegador un id y un secreto; aquí solo
+    queda su huella, así que nadie puede entrar haciéndose pasar por otro. Si
+    alguien cambia de móvil, al aceptarlo se le puede pasar su personaje.
+  - En una red muy cerrada (algunas de empresa o de datos móviles) la
+    conexión directa puede no salir: hace falta un servidor de reenvío (TURN),
+    que no tenemos.
 - **Sonido:** el dado rodando, un acorde con el crítico y un tono que se hunde
   con la pifia, generados en el navegador (sin archivos). Se quita con el
   altavoz de los dados; si la tele tiene el sonido puesto, suena allí. El
@@ -49,10 +74,32 @@ dispositivo (y, si quiere, el mapa en la tele con el «modo mesa»).
   bandido, orco, ogro… y las tuyas). Al empezar un combate se sacan las que
   hagan falta, numeradas (Goblin 1, Goblin 2…), y se ponen solas en el mapa.
 - **Tienda:** comprar para un personaje (avisa si no le llega el oro) y editar los objetos.
-- **Mapa:** una cuadrícula que se pinta casilla a casilla (suelo, muro, camino,
-  hierba, bosque, agua, puerta, lava), fichas que se arrastran, niebla que se
-  tapa y destapa, y el **modo mesa**: solo el mapa, a pantalla completa, con la
-  niebla opaca.
+- **Mapa:** se pinta casilla a casilla (suelo, muro, camino, hierba, bosque,
+  agua, puerta, puerta abierta, lava), pero se ve como un mapa de rol pintado
+  a mano: cada terreno es una mancha de bordes curvos e irregulares con su
+  textura (losas, hierba, tierra, agua con su orilla, lava), los árboles con
+  su sombra, los muros con contorno y sombra, y las puertas giradas según el
+  muro. La cuadrícula es tenue y se puede quitar. Fichas que se arrastran,
+  niebla de bordes difuminados que se tapa y destapa, y el **modo mesa**: solo
+  el mapa, a pantalla completa, con la niebla opaca.
+  - **Caminos y ríos a mano alzada:** se dibujan con el dedo o el ratón (fino,
+    normal o ancho) y se suavizan solos. Son de adorno: no tapan la vista ni
+    cortan el paso. Se borran tocándolos.
+  - **Visión:** si el mapa la usa, las fichas de los jugadores quitan solas
+    la niebla de lo que ven; los muros y las puertas cerradas tapan la vista.
+    Lo ya visto que ahora no se ve queda en penumbra, y en la pantalla de los
+    jugadores no salen las criaturas que quedan fuera de su vista.
+  - **Luz:** un mapa **a oscuras** solo deja ver lo de al lado y lo
+    alumbrado: las **luces** del mapa (antorchas en la pared, hogueras) y lo
+    que lleve cada uno (la Antorcha de la tienda alumbra 4 casillas; un
+    objeto nuevo puede «dar luz»).
+  - **Puertas:** en la Mesa, una puerta se abre o se cierra al tocarla.
+  - **Notas:** lo que hay en una casilla (una trampa, un cofre, un secreto),
+    solo para el máster.
+  - **En la Mesa:** además de mover, **medir** (arrastrando; una diagonal es
+    una casilla), un **área** (círculo o cono) que dice a quién pilla y le
+    quita vida a todos de una vez, y **señalar** una casilla, que parpadea
+    también en la tele. La regla y el área se ven en la tele.
 - **Diario:** por sesiones, cada una con su resumen (tiradas, críticos,
   derrotados, quién cayó, el oro de cada uno), lo que escribió el máster y la
   **crónica**, que se apunta sola: tiradas, golpes, vida, oro, compras, estados.
@@ -70,9 +117,17 @@ src/js/mesa.js     la Mesa: mapa, grupo o combate, dados y sesiones
 src/js/pantalla.js la pantalla de los jugadores, desde la Mesa: qué se le manda y el sonido de las tiradas
 src/js/efectos.js  el sonido de los dados (Web Audio) y el dado en grande
 jugadores.html     la pantalla de los jugadores (con src/js/jugadores.js y src/css/jugadores.css)
+src/js/red.js      la conexión directa máster ↔ jugadores: la señalización cifrada y los mensajes (sin pantalla)
+src/js/invitar.js  invitar desde el máster: el enlace, las peticiones, aceptar y lo que se le manda a cada jugador
+unirse.html        la página del jugador invitado (con src/js/unirse.js y src/css/unirse.css)
 src/js/vistas.js   partidas, dados, personajes, bestiario, tienda y diario
-src/js/mapa.js     el mapa de casillas, las fichas, la niebla y el modo mesa
+src/js/mapa.js     el mapa de casillas, las fichas, la niebla, las luces, las notas, el modo mesa y las herramientas de la Mesa
+src/js/vision.js   lo que ven los personajes, la luz, la regla y las áreas (sin pantalla, con pruebas)
+src/js/dibujo.js   cómo se pinta el mapa: manchas, texturas, árboles, muros, puertas y trazos (con pruebas)
 src/js/almacen.js  el documento, su mezcla y la sincronización (como Ironrack)
 ```
 
-Las pruebas, en `tools/pruebas/piezas.mjs` (las reglas) y `navegador.mjs` (el uso real), las de SweetSuite.
+Las pruebas, en `tools/pruebas/piezas.mjs` (las reglas) y `navegador.mjs` (el uso real), las de SweetSuite. En
+desarrollo, `tools/dev/servidor.py` imita también el servicio de PeerJS (en
+`/peerjs`), así que las invitaciones se prueban sin internet; para usar el de
+verdad desde `localhost`, pon `localStorage.taberna_senal = "nube"`.

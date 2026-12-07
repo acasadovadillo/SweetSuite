@@ -63,6 +63,12 @@ const perfil = mkdtempSync(join(tmpdir(), "sweetsuite-navegador-"));
 const navegador = spawn(NAV, [
   "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${perfil}`, "--no-first-run",
   "--no-default-browser-check", "--disable-extensions", "--disable-background-timer-throttling",
+  // Las invitaciones de Taberna (WebRTC entre dos perfiles de este mismo
+  // navegador): por la propia máquina, que un cortafuegos que bloquee lo que
+  // entra por la red local no tumbe la prueba. Chrome solo usa esa vía si la
+  // página tiene permiso de cámara y micrófono: se le da uno de mentira.
+  "--allow-loopback-in-peer-connection", "--force-webrtc-ip-handling-policy=default", "--disable-features=WebRtcHideLocalIpsWithMdns",
+  "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
   ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank",
 ], { stdio: "ignore" });
 
@@ -993,6 +999,79 @@ async function main() {
     const espera2 = await Tb.js(`marco("taberna").TB.pantallaAdios(); return 1;`).then(() => tv(`return !!(await hasta(() => !$("#espera").hidden, 5000));`));
     await cdp("Target.closeTarget", { targetId });
     if (!(conectada && oculta && vista && espera2)) throw new Error("conectada " + conectada + ", oculta " + oculta + ", vista " + vista + ", espera " + espera2);
+    return true;
+  });
+
+  await prueba("Taberna: en la Mesa, la puerta se abre al tocarla y se descubre la otra sala; el área dice a quién pilla", () => Tb.js(`
+    const W = marco("taberna"), d = W.document, Al = W.TB.almacen;
+    W.location.hash = "#mapa"; (await hasta(() => d.querySelector('[data-a="nuevoMapa"]'))).click();
+    const fm = await hasta(() => d.querySelector("#f-mapa")); fm.nombre.value = "Dos salas"; fm.ancho.value = "12"; fm.alto.value = "7"; fm.base.value = "s"; fm.requestSubmit();
+    const m = await hasta(() => Al.S.doc.mapas.find((x) => x.nombre === "Dos salas"));
+    const aria = Al.S.doc.personajes.find((x) => x.nombre === "Aria");
+    const celdas = ["mmmmmmmmmmmm", "mssssmsssssm", "mssssmsssssm", "msssspsssssm", "mssssmsssssm", "mssssmsssssm", "mmmmmmmmmmmm"].join("");
+    Al.cambiarItem("mapas", m.id, (y) => { y.celdas = celdas; y.niebla = "1".repeat(84); y.fichas = [{ id: "fa", personaje: aria.id, x: 2, y: 3 }]; });
+    W.location.hash = "#mesa";
+    const explorada = (x, y) => Al.S.doc.mapas.find((k) => k.id === m.id).niebla[y * 12 + x] === "0";
+    await hasta(() => d.querySelector("#mapa-marco .mapa-svg") && explorada(3, 3));
+    const antes = !explorada(8, 3);
+    const toca = (x, y, tipo) => { const svg = d.querySelector("#mapa-marco .mapa-svg"), r = svg.getBoundingClientRect(), k = r.width / (12 * 32);
+      const px = r.x + (x + 0.5) * 32 * k, py = r.y + (y + 0.5) * 32 * k;
+      (tipo === "pointerdown" ? svg : d.querySelector("#mapa-marco")).dispatchEvent(new PointerEvent(tipo, { bubbles: true, clientX: px, clientY: py, pointerId: 1 })); };
+    toca(5, 3, "pointerdown"); toca(5, 3, "pointerup");
+    await hasta(() => explorada(8, 3) && Al.S.doc.mapas.find((k) => k.id === m.id).celdas[3 * 12 + 5] === "o");
+    const tapada = !explorada(7, 1);
+    // Un círculo alrededor de Aria
+    d.querySelector('[data-a="herrMesa"][data-h="area"]').click();
+    await hasta(() => d.querySelector('[data-a="formaArea"]'));
+    toca(2, 3, "pointerdown"); toca(3, 3, "pointermove"); await espera(100); toca(3, 3, "pointerup");
+    const panel = await hasta(() => d.querySelector(".panel-area"));
+    const texto = panel.textContent;
+    d.querySelector('[data-a="quitarArea"]').click(); d.querySelector('[data-a="herrMesa"][data-h="mover"]').click();
+    return antes && tapada && texto.includes("Círculo de radio 1") && texto.includes("Pilla a Aria");`));
+
+  await prueba("Taberna: el máster invita con un enlace; el jugador pone su nombre, se hace un personaje, lo aceptan, ve su ficha y la mesa y tira su dado", async () => {
+    const enlace = await Tb.js(`
+      const W = marco("taberna"), d = W.document, Al = W.TB.almacen;
+      W.location.hash = "#mesa";
+      (await hasta(() => d.querySelector('.barra-sesion [data-a="invitar"]'))).click();
+      (await hasta(() => d.querySelector('[data-a="crearInvitacion"]'))).click();
+      await hasta(() => d.querySelector(".estado-invitacion.ok"), 20000);
+      return d.querySelector("#enlace-invitacion").value;`);
+    if (!/\/apps\/taberna\/unirse\.html#s=[0-9a-f]{16}&k=[\w-]{22}$/.test(enlace)) throw new Error("enlace " + enlace);
+    const J = await dispositivo({ movil: true });
+    await cdp("Page.navigate", { url: enlace }, J.sesion);
+    const pedido = await J.js(`
+      const f = await hasta(() => $("#f-nombre"), 30000); f.nombre.value = "Lucía"; f.requestSubmit();
+      const g = await hasta(() => $("#f-pj")); g.nombre.value = "Brisa"; g.notas.value = "Ladrona"; g.requestSubmit();
+      await hasta(() => /Esperando a que el máster/.test($("#pantalla").textContent), 15000); return true;`);
+    const aceptado = await Tb.js(`
+      const W = marco("taberna"), d = W.document, Al = W.TB.almacen;
+      W.TB.ui.cerrarHoja();
+      const part = await hasta(() => Al.S.doc.partidas.find((p) => (p.solicitudes || []).length), 15000);
+      const s = part.solicitudes[0];
+      W.location.hash = "#personajes";
+      (await hasta(() => d.querySelector('[data-a="aceptarJugador"]'))).click();
+      const p = await hasta(() => Al.S.doc.personajes.find((x) => x.nombre === "Brisa"));
+      return s.nombreReal === "Lucía" && !("secreto" in s) && p.jugador.nombre === "Lucía" && p.tipo === "pj" && !(Al.S.doc.partidas.find((x) => x.id === part.id).solicitudes || []).length;`);
+    const dentro = await J.js(`
+      await hasta(() => !$("#app").hidden && $("#mi-ficha b"), 15000);
+      await hasta(() => $("#mesa-lista li") && $("#mapa-jugador svg"), 15000);
+      const ficha = $("#mi-ficha b").textContent === "Brisa" && $("#mi-ficha .barra-vida b").textContent === "6 / 6";
+      $('[data-a="dif"][data-id="facil"]').click(); $("#motivo").value = "Trepar"; $("#b-tirar").click();
+      await hasta(() => /Brisa · Trepar/.test($("#ultima").textContent), 10000);
+      return ficha;`);
+    const tirada = await Tb.js(`const Al = marco("taberna").TB.almacen, t = Al.S.doc.tiradas[Al.S.doc.tiradas.length - 1];
+      const bri = Al.S.doc.personajes.find((x) => x.nombre === "Brisa"); Al.cambiarItem("personajes", bri.id, (y) => { y.vida = 3; });
+      return t.nombre === "Brisa" && t.motivo === "Trepar" && t.dificultad === "facil";`);
+    const alDia = await J.js(`return !!(await hasta(() => $("#mi-ficha .barra-vida b").textContent === "3 / 6", 10000));`);
+    // Al volver (otra vez el enlace), se le reconoce sin preguntar nada
+    await cdp("Page.reload", {}, J.sesion);
+    const vuelve = await J.js(`await hasta(() => !$("#app").hidden && $("#mi-ficha b"), 30000); return !$("#f-nombre") && !$("#f-pj");`);
+    // Bloquear: el jugador se queda esperando
+    const fuera = await Tb.js(`marco("taberna").TB.invitar.cerrar(); return 1;`).then(() => J.js(`return !!(await hasta(() => /cerrado|no está|Reconectando/.test($("#estado-conexion").textContent), 10000));`));
+    // Y la invitación se apaga
+    await Tb.js(`const W = marco("taberna"), Al = W.TB.almacen; Al.cambiarItem("partidas", W.TB.partida.actual().id, (p) => { p.invitacion = null; }); return 1;`);
+    if (!(pedido && aceptado && dentro && tirada && alDia && vuelve && fuera)) throw new Error(JSON.stringify({ pedido, aceptado, dentro, tirada, alDia, vuelve, fuera }));
     return true;
   });
 

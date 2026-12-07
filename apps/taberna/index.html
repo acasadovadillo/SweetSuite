@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- Solo se habla con este sitio y con GitHub: si algún día se colara un
-       script ajeno, no podría mandar tus datos a ningún otro sitio. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; frame-src 'none'">
+  <!-- Solo se habla con este sitio, con GitHub y con el servicio que presenta
+       a los jugadores invitados (0.peerjs.com, ver red.js): si algún día se
+       colara un script ajeno, no podría mandar tus datos a ningún otro sitio. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com wss://0.peerjs.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; frame-src 'none'">
   <title>Taberna</title>
   <meta name="description" content="Partidas de rol en la mesa: dados, personajes, tienda y mapa.">
   <meta name="theme-color" content="#0e1015">
@@ -101,10 +102,14 @@
   <script src="src/js/cronica.js"></script>
   <script src="src/js/combate.js"></script>
   <script src="src/js/vistas.js"></script>
+  <script src="src/js/vision.js"></script>
+  <script src="src/js/dibujo.js"></script>
   <script src="src/js/mapa.js"></script>
   <script src="src/js/mesa.js"></script>
   <script src="src/js/efectos.js"></script>
   <script src="src/js/pantalla.js"></script>
+  <script src="src/js/red.js"></script>
+  <script src="src/js/invitar.js"></script>
   <script src="src/js/app.js"></script>
 </body>
 </html>

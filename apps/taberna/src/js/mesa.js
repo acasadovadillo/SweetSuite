@@ -84,13 +84,21 @@
     </section>`;
   }
 
+  // Invitar a los jugadores (invitar.js): cuántos hay conectados, y si alguien pide entrar
+  function botonInvitar(part) {
+    if (!TB.invitar) return "";
+    const n = part.invitacion && part.invitacion.activa ? TB.invitar.conectados(part.id).length : 0, pend = (part.solicitudes || []).length;
+    return `<button class="btn btn-invitar ${n ? "conectada" : ""}" data-a="invitar" data-id="${esc(part.id)}" title="Un enlace para el grupo de WhatsApp: cada jugador ve su ficha y la mesa en su móvil">${INVITAR}${n ? `${n} ${n === 1 ? "jugador" : "jugadores"}` : "Invitar"}${pend ? `<span class="globo" aria-label="${pend} piden entrar">${pend}</span>` : ""}</button>`;
+  }
+  const INVITAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>';
+
   TB.vistas.mesa = {
     html() {
       const part = P.actual(), ses = C.abierta(S.doc, part.id), m = TB.mapa.actual();
       const mapas = P.de("mapas");
       return `<section class="cabeza solo-master"><h1>Mesa</h1><p><a class="enlace" href="#partidas">${esc(part.nombre)} ›</a></p></section>
         <div class="barra-sesion solo-master ${ses ? "viva" : ""}">
-          <button class="btn btn-pantalla ${TB.pantalla.conectada() ? "conectada" : ""}" data-a="abrirPantalla" title="Una ventana para la tele o el segundo monitor: el mapa con la niebla, a quién le toca y las tiradas en grande">${TELE}${TB.pantalla.conectada() ? "Pantalla conectada" : "Pantalla de los jugadores"}</button>${ses
+          <button class="btn btn-pantalla ${TB.pantalla.conectada() ? "conectada" : ""}" data-a="abrirPantalla" title="Una ventana para la tele o el segundo monitor: el mapa con la niebla, a quién le toca y las tiradas en grande">${TELE}${TB.pantalla.conectada() ? "Pantalla conectada" : "Pantalla de los jugadores"}</button>${botonInvitar(part)}${ses
           ? `<span class="punto-vivo" aria-hidden="true"></span><span><b>Sesión ${ses.numero}</b> · desde las ${esc(U.hora(ses.inicio))} · ${esc(U.duracion(Date.now() - ses.inicio))}</span><button class="btn" data-a="terminarSesion">Terminar sesión</button>`
           : `<span>Empieza la sesión y lo que pase se apuntará solo en el diario.</span><button class="btn primario" data-a="empezarSesion">Empezar sesión</button>`}</div>
         <div class="mesa ${part.combate ? "en-combate" : ""}">
@@ -99,7 +107,7 @@
               ${mapas.length > 1 ? `<div class="chips desliza">${mapas.map((x) => `<button class="chip ${x.id === m.id ? "activo" : ""}" data-a="elegirMapa" data-id="${esc(x.id)}" aria-pressed="${x.id === m.id}">${esc(x.nombre)}</button>`).join("")}</div>` : `<span class="mapa-nombre">${esc(m.nombre)}</span>`}
               <span class="mapa-botones"><button class="herr" data-a="zoomMapa" data-d="-1" aria-label="Alejar" ${TB.mapa.zoom() <= 1 ? "disabled" : ""}>−</button><button class="herr" data-a="zoomMapa" data-d="1" aria-label="Acercar" ${TB.mapa.zoom() >= 3 ? "disabled" : ""}>+</button>
                 <button class="herr" data-a="modoMesa" aria-label="Pantalla completa">${TB.mapa.ICONOS.mesa}</button><a class="herr" href="#mapa" aria-label="Editar el mapa">${TB.mapa.ICONOS.pintar}</a></span>
-            </div>${TB.mapa.marco(m, "jugar")}`
+            </div>${TB.mapa.barraMesa()}${TB.mapa.marco(m, "jugar")}${TB.mapa.panelMesa(m)}`
             : `<div class="tarjeta vacia"><h3>Sin mapa</h3><p class="suave">Se puede jugar sin él. Si quieres uno, píntalo casilla a casilla.</p><a class="btn" href="#mapa">Crear un mapa</a></div>`}
           </div>
           <div class="mesa-principal solo-master">${part.combate ? panelCombate(part) : panelGrupo()}</div>

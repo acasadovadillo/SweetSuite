@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- La página del jugador invitado. No abre los datos de nadie ni habla con
+       GitHub: solo con el servicio que la presenta al máster (0.peerjs.com,
+       ver red.js) y, desde ahí, directamente con la Taberna del máster. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' wss://0.peerjs.com; object-src 'none'; base-uri 'self'; form-action 'none'; script-src 'self'; frame-src 'none'">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Taberna · Únete a la partida</title>
+  <!-- Lo que enseña WhatsApp al pegar el enlace -->
+  <meta name="description" content="Te han invitado a una partida de rol. Pon tu nombre, hazte un personaje y juega desde el móvil.">
+  <meta property="og:title" content="Únete a la partida en Taberna">
+  <meta property="og:description" content="Te han invitado a una partida de rol. Pon tu nombre, hazte un personaje y juega desde el móvil.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://acasadovadillo.github.io/SweetSuite/apps/taberna/img/icono-512.png">
+  <meta property="og:site_name" content="Taberna">
+  <meta name="theme-color" content="#0e1015">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="src/css/app.css">
+  <link rel="stylesheet" href="src/css/taberna.css">
+  <link rel="stylesheet" href="src/css/efectos.css">
+  <link rel="stylesheet" href="src/css/unirse.css">
+</head>
+<body class="pagina-jugador">
+  <!-- Antes de entrar: conectando, tu nombre, tu personaje, en espera… -->
+  <div id="login"><div class="entrada" id="pantalla" aria-live="polite"></div></div>
+
+  <!-- Ya dentro: tu ficha, tu dado y la mesa -->
+  <div id="app" hidden>
+    <header class="barra-jugador">
+      <span class="marca-jugador" id="marca"></span>
+      <span class="barra-titulo"><b id="titulo-partida"></b><small id="estado-conexion" class="estado-conexion"></small></span>
+      <button type="button" class="icono boton-sonido" id="b-sonido" aria-pressed="false" aria-label="Sonido de los dados" title="Sonido de los dados"></button>
+    </header>
+    <main id="juego"></main>
+  </div>
+
+  <div id="aviso" class="aviso" role="status" hidden></div>
+  <div class="banner-jugador" id="banner" role="status" aria-live="assertive" hidden></div>
+
+  <script src="src/js/util.js"></script>
+  <script src="src/js/tema.js"></script>
+  <script src="src/js/efectos.js"></script>
+  <script src="src/js/red.js"></script>
+  <script src="src/js/unirse.js"></script>
+</body>
+</html>

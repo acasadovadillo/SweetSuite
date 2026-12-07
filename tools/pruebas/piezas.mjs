@@ -500,6 +500,75 @@ await prueba("la tele no ve a los escondidos, ni la vida de las criaturas, y el 
     e.combate.ronda === 1 && e.combate.activo && !JSON.stringify(e).includes("escondido") && vacio.vacio === true;
 });
 
+console.log("\nTaberna: la visión, la luz, la regla y las áreas");
+vm.runInContext(leer("apps/taberna/src/js/vision.js"), ct);
+const TV = ct.TB.vision;
+// Dos salas (x 1–4 y x 6–10) con un muro en x = 5 y una puerta en (5, 3)
+const salas = (puerta) => ({ ancho: 12, alto: 7, celdas: ["mmmmmmmmmmmm", "mssssmsssssm", "mssssmsssssm", "mssss" + puerta + "sssssm", "mssssmsssssm", "mssssmsssssm", "mmmmmmmmmmmm"].join("") });
+const ve = (v, x, y) => !!v[y * 12 + x];
+await prueba("los muros y la puerta cerrada tapan la vista; abierta, se ve la otra sala; la sala se ve entera, esquinas incluidas", () => {
+  const cerrada = TV.visibles(salas("p"), [{ x: 2, y: 3 }], [], false), abierta = TV.visibles(salas("o"), [{ x: 2, y: 3 }], [], false);
+  const sala = [1, 2, 3, 4].every((x) => [1, 2, 3, 4, 5].every((y) => ve(cerrada, x, y)));
+  return sala && ve(cerrada, 0, 0) && ve(cerrada, 5, 6) && ve(cerrada, 5, 3) && !ve(cerrada, 7, 3) && !ve(cerrada, 10, 1) &&
+    ve(abierta, 7, 3) && ve(abierta, 10, 3) && !ve(abierta, 7, 1) && TV.linea(salas("p"), 2, 3, 4, 3) && !TV.linea(salas("p"), 2, 3, 7, 3);
+});
+await prueba("a oscuras: lo de al lado y lo alumbrado; lo visto queda explorado (la niebla se quita y no vuelve)", () => {
+  const m = salas("o"), sin = TV.visibles(m, [{ x: 2, y: 3 }], [], true), con = TV.visibles(m, [{ x: 2, y: 3 }], [{ x: 2, y: 3, radio: 2 }], true);
+  const lejos = TV.visibles(m, [{ x: 2, y: 3 }], [{ x: 9, y: 3, radio: 1 }], true);   // una luz en la otra sala, vista por la puerta
+  const n0 = "1".repeat(84), n1 = TV.explorar(n0, sin), n2 = TV.explorar(n1, TV.visibles(m, [{ x: 9, y: 3 }], [], true));
+  const cuenta = (v) => v.reduce((t, x) => t + x, 0);
+  return cuenta(sin) === 9 && ve(sin, 3, 4) && !ve(sin, 4, 3) && ve(con, 4, 3) && ve(con, 1, 1) && !ve(con, 2, 0) &&
+    ve(lejos, 9, 3) && ve(lejos, 8, 3) && !ve(lejos, 7, 1) && n1.split("").filter((x) => x === "0").length === 9 && n2[3 * 12 + 2] === "0" && n2[3 * 12 + 9] === "0";
+});
+await prueba("la regla cuenta casillas (una diagonal es 1); el círculo y el cono de 90° pillan lo suyo", () => {
+  const circulo = TV.area("circulo", { x: 5, y: 5 }, { x: 6, y: 5 }, 12, 12), cono = TV.area("cono", { x: 2, y: 3 }, { x: 5, y: 3 }, 12, 7);
+  const en = (xs, x, y, w) => xs.indexOf(y * w + x) >= 0;
+  return TV.medir({ x: 1, y: 1 }, { x: 4, y: 3 }) === 3 && TV.medir({ x: 2, y: 2 }, { x: 2, y: 2 }) === 0 && circulo.length === 9 &&
+    en(cono, 5, 3, 12) && en(cono, 4, 1, 12) && !en(cono, 2, 3, 12) && !en(cono, 1, 3, 12) && !en(cono, 3, 1, 12) && TV.area("cono", { x: 1, y: 1 }, { x: 1, y: 1 }, 5, 5).length === 0;
+});
+await prueba("la antorcha da luz a 4 casillas; con dos cosas que alumbran vale la mejor, no se suman", () => {
+  const doc = { objetos: [{ id: "an", efecto: "luz", valor: 4 }, { id: "fa", efecto: "luz", valor: 6 }, { id: "es", efecto: "bono", valor: 1 }] };
+  const antorcha = TR.TIENDA.find((o) => o.nombre === "Antorcha");
+  return TR.luz(doc, { objetos: [{ objeto: "an", cantidad: 3 }] }) === 4 && TR.luz(doc, { objetos: [{ objeto: "an" }, { objeto: "fa" }] }) === 6 &&
+    TR.luz(doc, { objetos: [{ objeto: "es" }] }) === 0 && antorcha.efecto === "luz" && antorcha.valor === 4;
+});
+
+console.log("\nTaberna: el dibujo del mapa");
+vm.runInContext(leer("apps/taberna/src/js/dibujo.js"), ct);
+const TD = ct.TB.dibujo;
+await prueba("un trazo a mano se simplifica y se dibuja como una curva suave que pasa por sus puntos", () => {
+  const recta = Array.from({ length: 30 }, (_, i) => [i / 10, 2]), curva = Array.from({ length: 40 }, (_, i) => [i / 4, 3 + Math.sin(i / 6) * 2]);
+  const s1 = TD.simplificar(recta, 0.12), s2 = TD.simplificar(curva, 0.12), d = TD.trazo([[0, 0], [1, 1], [2, 0]]);
+  return s1.length === 2 && s2.length > 4 && s2.length < 20 && s2[0] === curva[0] && s2[s2.length - 1] === curva[39] &&
+    d.startsWith("M0 0C") && d.includes(" 32 32C") && d.endsWith(" 64 0") && TD.trazo([[1, 1]]) === "";
+});
+await prueba("el terreno sale en manchas por capas (solo las que hay), con árboles, puertas giradas según el muro y los trazos", () => {
+  const m = { ancho: 6, alto: 4, celdas: "mmpmmm" + "hhcbbh" + "aahhhh" + "mpmhhh" };
+  const t = TD.terreno(m, { celdas: m.celdas, trazos: [{ tipo: "rio", ancho: 1, puntos: [[0, 0], [3, 2]] }] }, { rapido: true });
+  const v = TD.terreno({ ancho: 3, alto: 3, celdas: "sms" + "pss" + "msm" }, null, {});   // puerta con muro debajo: va de arriba abajo
+  const giros = (x) => (x.capas.match(/rotate\((\d+)/g) || []).map((r) => r.slice(7));
+  return t.defs.includes('id="k-h"') && t.defs.includes('id="k-a"') && t.defs.includes('id="k-m"') && !t.defs.includes('id="k-l"') && t.defs.includes('id="k-s"') &&
+    (t.capas.match(/url\(#g-copa\)/g) || []).length === 1 && t.capas.includes("stroke=\"url(#tx-a)\"") && !t.capas.includes("f-grano") && v.capas.includes("f-grano") &&
+    giros(t).join() === "0,0" && giros(v).join() === "90" && TD.azar(3, 4, 1) === TD.azar(3, 4, 1) && TD.azar(3, 4, 1) !== TD.azar(4, 3, 1);
+});
+
+console.log("\nTaberna: las invitaciones (la parte sin WebRTC)");
+const cr = contexto({ location: { hostname: "localhost", host: "localhost:4500", protocol: "http:" }, localStorage: { getItem: () => null } });
+vm.runInContext(leer("apps/taberna/src/js/red.js"), cr);
+const TRed = cr.TB.red;
+await prueba("el enlace lleva una sala y una clave al azar, con la forma que se espera", () => {
+  const salas = new Set(Array.from({ length: 50 }, () => TRed.nuevaSala())), claves = new Set(Array.from({ length: 50 }, () => TRed.nuevaClave()));
+  return salas.size === 50 && claves.size === 50 && [...salas].every(TRed.salaValida) && [...claves].every(TRed.claveValida) &&
+    !TRed.salaValida("ABC") && !TRed.salaValida("0123456789abcdeg") && !TRed.claveValida("corta") && !TRed.claveValida("a".repeat(21) + "=") &&
+    TRed.idMaster("0123456789abcdef") === "taberna-0123456789abcdef";
+});
+await prueba("del secreto del jugador solo se guarda su huella: siempre la misma, distinta para cada secreto", async () => {
+  const a = await TRed.huella("secreto-de-lucia-1234"), b = await TRed.huella("secreto-de-lucia-1234"), c = await TRed.huella("secreto-de-otro-9999");
+  return a === b && a !== c && a.length === 43 && !a.includes("lucia");
+});
+await prueba("la nota de relleno para el servicio es un SDP sin nada de verdad (sin IP ni huella reales)", () =>
+  TRed.FIJO.startsWith("v=0\r\n") && TRed.FIJO.includes("webrtc-datachannel") && /fingerprint:sha-256 (AB:){31}AB/.test(TRed.FIJO) && !/a=candidate/.test(TRed.FIJO));
+
 // ── Solvento ────────────────────────────────────────────────────────────────
 console.log("\nSolvento");
 const r = spawnSync(process.execPath, ["tools/pruebas/humo.js"], { cwd: join(RAIZ, "apps/solvento"), encoding: "utf8" });

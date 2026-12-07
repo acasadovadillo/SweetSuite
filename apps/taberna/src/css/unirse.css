@@ -1,0 +1,134 @@
+/*
+ * Taberna — La página del jugador invitado (unirse.html). Sobre app.css y
+ * taberna.css: la entrada es la de siempre y, dentro, una sola columna en el
+ * móvil (tu ficha, tu dado y la mesa) y dos en el ordenador.
+ */
+
+/* ── Antes de entrar ── */
+.entrada-form { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.entrada textarea {
+  width: 100%; font: inherit; font-size: 15px; padding: 9px 12px; border-radius: 8px; resize: vertical; min-height: 74px;
+  background: var(--campo); color: var(--texto); border: 1px solid var(--control-borde); outline: none;
+}
+.entrada textarea::placeholder { color: var(--suave); }
+.entrada textarea:focus { border-color: var(--enfoque); }
+@media (pointer: coarse) { .entrada textarea { font-size: 16px; } }
+.entrada .rotulo { margin: 4px 0 -4px; align-self: flex-start; }
+.entrada .muestras { padding: 4px 2px; gap: 10px; justify-content: flex-start; }
+.entrada .muestra { width: 34px; height: 34px; }
+.entrada-texto { font-size: 13px; color: var(--suave); text-align: center; margin: 0; }
+.entrada-form .entrada-texto { text-align: left; margin-top: -4px; }
+.entrada-boton.secundario { margin-top: 18px; background: var(--control); color: var(--texto); border: 1px solid var(--control-borde); }
+.entrada-volver { align-self: center; margin-top: 4px; font-size: 13px; }
+.tarjeta-espera { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.tarjeta-espera b { display: block; font-size: 15px; font-weight: 600; }
+.tarjeta-espera small { font-size: 12.5px; color: var(--suave); }
+.girando { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--control-borde); border-top-color: var(--acento); margin-top: 4px; }
+@media (prefers-reduced-motion: no-preference) { .girando { animation: girar .9s linear infinite; } }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ── La barra de arriba ── */
+.barra-jugador {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px;
+  min-height: 64px; padding: env(safe-area-inset-top) 16px 0; box-sizing: border-box;
+  height: calc(64px + env(safe-area-inset-top));
+  background: color-mix(in srgb, var(--fondo) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--borde-lateral);
+}
+.marca-jugador svg { display: block; width: 28px; height: 28px; fill: var(--acento); stroke: none; fill-rule: evenodd; }
+.barra-titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.barra-titulo b { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estado-conexion { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--suave); }
+.estado-conexion::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--suave); }
+.estado-conexion.ok::before { background: var(--ok); }
+.estado-conexion.aviso::before { background: var(--aviso); }
+.estado-conexion.mal::before { background: var(--peligro); }
+.pagina-jugador .boton-sonido svg { width: 20px; height: 20px; }
+
+/* ── Dentro ── */
+.pagina-jugador main { max-width: 1180px; }
+.juego { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.juego-lado { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.juego-mesa { min-width: 0; }
+.juego-mesa .seccion-cab { margin: 4px 0 10px; }
+@media (min-width: 1024px) {
+  /* Sin barra lateral: una sola columna con la barra de arriba */
+  .pagina-jugador #app { display: block; }
+  .pagina-jugador #app::before { left: 0; }
+  .pagina-jugador main { padding: 32px 48px 48px; max-width: 1180px; grid-column: auto; }
+  .pagina-jugador .aviso { left: 50%; }
+  .barra-jugador { padding-left: max(24px, calc((100vw - 1180px) / 2 + 48px)); padding-right: max(24px, calc((100vw - 1180px) / 2 + 48px)); }
+  .juego { grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .juego-lado { position: sticky; top: 88px; }
+}
+.ficha.grande { width: 46px; height: 46px; font-size: 16px; }
+.mi-ficha .personaje-cab b { font-size: 18px; }
+.mi-ficha.caido .ficha { filter: grayscale(1); opacity: .55; }
+.mi-ficha .nada { font-size: 13px; margin: 4px 0 0; }
+.tirar-jugador { display: flex; flex-direction: column; gap: 10px; }
+.tirar-jugador .rotulo { margin: 0; }
+.tirar-jugador input {
+  width: 100%; height: 38px; font: inherit; font-size: 14px; padding: 0 12px; border-radius: 8px; box-sizing: border-box;
+  background: var(--campo); color: var(--texto); border: 1px solid var(--control-borde); outline: none;
+}
+.tirar-jugador input:focus { border-color: var(--enfoque); }
+@media (pointer: coarse) { .tirar-jugador input { font-size: 16px; } }
+.tirar-jugador .segmentado button { padding: 6px 4px; font-size: 13px; }
+
+/* ¡Te toca! */
+.banner-turno {
+  margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; text-align: center; font-size: 18px; font-weight: 800;
+  background: var(--acento-suave); border: 1px solid var(--acento-linea); color: var(--acento-tinta);
+}
+.banner-jugador {
+  position: fixed; top: calc(74px + env(safe-area-inset-top)); left: 50%; z-index: 60; transform: translate(-50%, -16px); opacity: 0;
+  padding: 12px 24px; border-radius: 14px; background: var(--tarjeta); border: 1px solid var(--acento-linea);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-size: 20px; font-weight: 800; white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
+  transition: opacity .25s, transform .25s;
+}
+.banner-jugador.visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* El mapa, como en la tele: la niebla tapa del todo */
+.mapa-jugador { overflow: auto; border-radius: 12px; background: #0b0c10; border: 1px solid var(--borde); max-height: 70vh; -webkit-overflow-scrolling: touch; }
+.mapa-jugador .mapa-svg { width: calc(var(--zoom, 1) * 100%); cursor: default; }
+.mapa-jugador .niebla rect { fill: #0b0c10; stroke: #0b0c10; stroke-width: 1.5; opacity: 1; }
+.mapa-jugador .penumbra rect { opacity: .62; }
+.mapa-jugador .ficha-mapa { cursor: default; }
+.zoom-jugador { display: inline-flex; gap: 6px; }
+.zoom-jugador .herr { width: 30px; height: 30px; }
+
+/* A quién le toca y el grupo (como la tele, a tamaño de móvil) */
+.juego-mesa .tv-cab { margin: 14px 0 8px; }
+.tv-cab small { display: block; font-size: 12.5px; color: var(--suave); }
+.tv-cab .ronda { display: block; font-size: 10.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.tv-cab h2 { margin: 2px 0 0; font-size: 21px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: var(--texto); }
+.tv-cab h2 em { font-style: normal; color: var(--acento-tinta); }
+.tv-cab h2.victoria { color: var(--ok); }
+.tv-cab h2.derrota { color: var(--peligro); }
+.tv-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tv-lista li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; }
+.tv-lista li.activo { background: var(--acento-suave); border-color: var(--acento-linea); }
+.tv-lista li.mio:not(.activo) { background: var(--tarjeta); border-color: var(--borde); }
+.tv-lista .ini { width: 18px; text-align: center; font-size: 13px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; }
+.tv-lista .quien { flex: 1; min-width: 0; }
+.tv-lista .quien b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-lista .quien small { display: block; font-size: 12.5px; color: var(--suave); }
+.tv-lista .quien small.tu { display: inline; font-weight: 500; }
+.tv-lista .quien small.le-toca { color: var(--acento-tinta); font-weight: 700; }
+.tv-lista li.caido .ficha { filter: grayscale(1); opacity: .5; }
+.tv-lista li.caido b { color: var(--suave); text-decoration: line-through; }
+.vida-lista { position: relative; width: 76px; height: 26px; flex: none; border-radius: 8px; background: var(--pozo); border: 1px solid var(--borde); overflow: hidden; }
+.vida-lista i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--ok) 55%, var(--pozo)); transition: width .3s; }
+.caido .vida-lista i { background: var(--peligro); }
+.vida-lista b { position: relative; display: grid; place-items: center; height: 100%; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* La última tirada */
+.tv-ultima:empty { display: none; }
+.tv-ultima .rotulo { margin: 4px 0 8px; }
+.ultima { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--pozo); border: 1px solid var(--borde); }
+.ultima b { display: block; font-size: 17px; font-weight: 800; }
+.ultima small { display: block; font-size: 12.5px; color: var(--texto-medio); }
+.ultima.ok b { color: var(--ok); }
+.ultima.mal b, .ultima.pifia b { color: var(--peligro); }
+.ultima.critico b { color: var(--aviso); }
+.dado-peque { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #f4f1e8; color: #16181f; font-size: 22px; font-weight: 800; }

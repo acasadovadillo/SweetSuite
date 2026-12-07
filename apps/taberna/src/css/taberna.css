@@ -118,6 +118,15 @@ body.sin-partida .tabs, body.sin-partida #nav-lateral { display: none; }
 /* La niebla: el máster la ve a medias; en el modo mesa tapa del todo */
 .niebla rect { fill: #0b0c10; opacity: .6; }
 .en-mesa .niebla rect { opacity: 1; }
+/* La penumbra: lo ya explorado que los jugadores ahora no ven */
+.penumbra rect { fill: #0b0c10; opacity: .32; }
+.en-mesa .penumbra rect { opacity: .62; }
+/* Lo del máster: las luces y las notas */
+.luz-mapa .llama { fill: #ffcf6e; stroke: #0e1015; stroke-width: 1.5; }
+.luz-mapa .radio-luz { fill: rgba(246, 185, 75, .08); stroke: #f6b94b; stroke-width: 1.5; stroke-dasharray: 5 5; }
+.nota-mapa rect { fill: #f6b94b; stroke: #0e1015; stroke-width: 1.2; }
+.nota-mapa path { stroke: #0e1015; stroke-width: 1.6; stroke-linecap: round; }
+.herr-trazar .mapa-svg, .herr-medir .mapa-svg, .herr-area .mapa-svg, .herr-senal .mapa-svg, .herr-luces .mapa-svg, .herr-notas .mapa-svg { cursor: crosshair; }
 .ficha-panel { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
 .ficha-panel > span:not(.ficha):not(.ficha-acciones) { flex: 1; min-width: 140px; }
 .ficha-panel b { display: block; font-weight: 600; }
@@ -159,6 +168,21 @@ body.modo-mesa #app::before { display: none; }
   .mesa-dados { grid-column: 2; grid-row: 2; }
 }
 .mapa-barra { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+/* Las herramientas de la Mesa: mover, medir, área, señalar */
+.herr-mesa { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.herr-mesa .formas { display: inline-flex; gap: 6px; margin-left: 4px; }
+.ayuda-mesa { margin: -2px 0 8px; }
+.panel-area { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; }
+.panel-area > span:first-child { flex: 1; min-width: 0; }
+.panel-area b { display: block; font-size: 14px; font-weight: 600; }
+.panel-area small { display: block; font-size: 12.5px; color: var(--suave); }
+.pastilla.interruptor { padding-left: 11px; }
+.pastilla.interruptor[aria-pressed="true"] { border-color: var(--acento-elegido-borde); background: var(--acento-suave); }
+@media (max-width: 640px) {
+  .herr-mesa .herr span { display: none; }
+  .herr-mesa .herr { width: 40px; padding: 0; justify-content: center; }
+  .panel-area { flex-direction: column; align-items: stretch; }
+}
 .mapa-barra .chips { margin: 0; flex: 1; min-width: 0; }
 .mapa-nombre { flex: 1; min-width: 0; font-weight: 600; font-size: 13.5px; color: var(--texto-medio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mapa-botones { display: inline-flex; gap: 6px; flex: none; }
@@ -255,6 +279,29 @@ body.modo-mesa #app::before { display: none; }
 .btn-pantalla.conectada::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-left: 2px; }
 /* En el teléfono no: la pantalla de los jugadores es para la tele o un monitor */
 @media (max-width: 640px) { .btn-pantalla { display: none; } }
+
+/* ── Invitar a los jugadores (invitar.js) ── */
+.btn-invitar { min-height: 34px; padding: 4px 12px; gap: 7px; position: relative; }
+.btn-invitar svg { width: 18px; height: 18px; }
+.btn-invitar.conectada { border-color: color-mix(in srgb, var(--ok) 50%, var(--control-borde)); color: var(--texto); }
+.btn-invitar .globo { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--boton); color: var(--boton-texto); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.estado-invitacion { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto-medio); margin: 0 0 12px; }
+.estado-invitacion .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--suave); flex: none; }
+.estado-invitacion.ok .punto { background: var(--ok); }
+.estado-invitacion.aviso .punto { background: var(--aviso); }
+.estado-invitacion.mal .punto { background: var(--peligro); }
+#enlace-invitacion { font-family: ui-monospace, "SF Mono", monospace; font-size: 12.5px; }
+.lista-jugadores { list-style: none; padding: 0; margin: 6px 0 10px; }
+.lista-jugadores li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--separador); font-size: 13.5px; }
+.lista-jugadores li:last-child { border-bottom: 0; }
+.lista-jugadores li > span:not(.en-linea):not(.suave) { flex: 1; display: flex; flex-direction: column; }
+.lista-jugadores small { color: var(--suave); font-size: 12px; }
+.en-linea { color: var(--ok); font-weight: 600; font-size: 12.5px; }
+.en-linea::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
+small.lo-lleva { display: block; }
+.solicitudes { margin: 0 0 16px; }
+.solicitud { border-color: var(--acento-linea); margin-bottom: 10px; }
+.solicitud .botones { justify-content: flex-end; }
 .dados-cab { display: flex; gap: 8px; align-items: center; }
 .dados-cab .segmentado { flex: 1; min-width: 0; }
 .boton-sonido { width: 34px; height: 34px; flex: none; background: var(--control); border: 1px solid var(--control-borde); }

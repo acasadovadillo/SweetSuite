@@ -9,11 +9,13 @@
  *   La pantalla saluda («hola») y late cada 2 s; a cada latido se le manda
  *   cómo está la mesa: el mapa (con la niebla opaca y sin los escondidos),
  *   el orden de turnos o el grupo, y la última tirada.
- *   Cada tirada se le manda aparte, para que la enseñe en grande.
+ *   Cada tirada se le manda aparte, para que la enseñe en grande, y lo mismo
+ *   al señalar una casilla.
  *   Al cerrar Taberna o bloquear, se le dice «adiós» y se queda en espera.
  *
  * Lo que los jugadores no ven: la vida de las criaturas (solo si caen), los
- * personajes escondidos y lo que tapa la niebla.
+ * personajes escondidos, lo que tapa la niebla, las criaturas que quedan
+ * fuera de su vista (si el mapa la usa) y las notas y luces del máster.
  *
  * Aquí también va el sonido de la app y el dado en grande de los críticos.
  */
@@ -39,7 +41,7 @@
       detalle: `${t.nombre || "Máster"}${t.motivo ? " · " + t.motivo : ""}${t.bono ? ` · ${t.dado} + ${t.bono} = ${t.total}` : ""}${d ? ` · ${d.nombre.toLowerCase()} ${d.umbral}+` : ""}` };
   }
 
-  // ── Lo que ve la tele ──
+  // ── Lo que ve la tele (y los jugadores invitados, invitar.js) ──
   function estado() {
     const part = S.doc && P.actual();
     if (!part) return { vacio: true };
@@ -99,6 +101,13 @@
     if (sonidoActivo() && !(conectada() && sonidoFuera)) TB.efectos.sonar(desc, true);
     if ((desc.critico || desc.pifia) && t.tipo !== "iniciativa") TB.efectos.mostrar(desc, { dura: 1800 });
     if (canal && conectada() && !cerrada) { canal.postMessage({ tipo: "tirada", desc }); enviar(); }
+    if (TB.invitar) TB.invitar.alTirar(desc);
+  }
+
+  // Señalar una casilla (en unidades del dibujo del mapa)
+  function senal(cx, cy) {
+    if (canal && conectada() && !cerrada) canal.postMessage({ tipo: "senal", cx, cy });
+    if (TB.invitar) TB.invitar.senal(cx, cy);
   }
 
   function abrir() {
@@ -108,7 +117,7 @@
     TB.ui.aviso("Llévala a la tele o al otro monitor y ponla a pantalla completa");
   }
 
-  TB.pantalla = { conectada, enviar, alPintar, rodando, alTirar, describir, abrir, estado, sonidoActivo };
+  TB.pantalla = { conectada, enviar, alPintar, rodando, alTirar, describir, abrir, estado, sonidoActivo, senal };
   Object.assign(TB.acc, {
     abrirPantalla: () => abrir(),
     sonidoMesa: () => A.cambiarAjustes((a) => { a.sonido = !sonidoActivo(); }),

@@ -36,6 +36,7 @@
           <div class="tarjeta-cab"><h3>${esc(p.nombre)}</h3>${act && p.id === act.id ? '<span class="etiqueta">Jugando</span>' : ""}</div>
           <p class="suave">${n} ${n === 1 ? "jugador" : "jugadores"} · ${t} ${t === 1 ? "tirada" : "tiradas"} · desde el ${esc(U.fecha(p.creado))}</p>
           <div class="botones">${act && p.id === act.id ? '<a class="btn primario" href="#mesa">Ir a la mesa</a>' : `<button class="btn primario" data-a="elegirPartida" data-id="${esc(p.id)}">Jugar esta</button>`}
+            ${TB.invitar ? `<button class="btn" data-a="invitar" data-id="${esc(p.id)}">${p.invitacion && p.invitacion.activa ? "Invitación" : "Invitar"}${(p.solicitudes || []).length ? ` · ${(p.solicitudes || []).length} piden entrar` : ""}</button>` : ""}
             <button class="btn" data-a="editarPartida" data-id="${esc(p.id)}">Cambiar nombre</button>
             <button class="btn texto-peligro" data-a="archivarPartida" data-id="${esc(p.id)}">Archivar</button></div>
         </article>`;
@@ -189,6 +190,7 @@
     const objs = (p.objetos || []).map((x) => ({ x, o: R.objetoDe(S.doc, x.objeto) })).filter((y) => y.o);
     return `<article class="tarjeta personaje ${cae ? "caido" : ""}" id="p-${esc(p.id)}">
       <div class="personaje-cab">${ficha(p)}<span><b>${esc(p.nombre)}</b><small>${tipoNombre(p.tipo)} · defensa ${esc(R.dificultad(p.defensa || "medio").nombre.toLowerCase())} · daño ${p.dano || 1}${b ? " · +" + b + " a las tiradas" : ""}${cae ? " · fuera de combate" : ""}</small>
+        ${p.jugador ? `<small class="lo-lleva">Lo lleva ${esc(p.jugador.nombre)}${TB.invitar && TB.invitar.conectado(p) ? ' · <span class="en-linea">conectado</span>' : ""}</small>` : ""}
         ${(p.estados || []).length ? `<span class="estados">${p.estados.map((id) => { const e = R.estado(id); return e ? `<span class="estado" style="--c:${e.color}">${esc(e.nombre)}</span>` : ""; }).join("")}</span>` : ""}</span>
         <button class="icono" data-a="editarPersonaje" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.nombre)}">⋯</button></div>
       <div class="contador vida"><span class="rotulo">Vida</span>
@@ -264,7 +266,7 @@
     html() {
       if (filtro === "bestiario") return cabeza("Personajes", "El bestiario") + chipsPersonajes() + htmlBestiario();
       const q = buscado.toLowerCase(), xs = personajes().filter((p) => (!filtro || p.tipo === filtro) && (!q || p.nombre.toLowerCase().indexOf(q) >= 0));
-      return cabeza("Personajes", "Vida, oro y objetos") + chipsPersonajes()
+      return cabeza("Personajes", "Vida, oro y objetos") + (TB.invitar ? TB.invitar.htmlSolicitudes() : "") + chipsPersonajes()
         + `<button class="btn primario ancho" data-a="nuevoPersonaje">+ Nuevo personaje</button>
         <div class="rejilla-personajes">${xs.map(tarjetaPersonaje).join("") || `<p class="vacio">${q ? "Nadie se llama así." : "Aún no hay nadie. Crea a los jugadores y, si quieres, algún PNJ o criatura."}</p>`}</div>`;
     },
@@ -337,7 +339,7 @@
   });
 
   // ── Tienda ──
-  const efectoTexto = (o) => (o.efecto === "curar" ? `Cura ${o.valor}` : o.efecto === "bono" ? `+${o.valor} a las tiradas` : o.efecto === "vida" ? `+${o.valor} de vida máxima` : "");
+  const efectoTexto = (o) => (o.efecto === "curar" ? `Cura ${o.valor}` : o.efecto === "bono" ? `+${o.valor} a las tiradas` : o.efecto === "vida" ? `+${o.valor} de vida máxima` : o.efecto === "luz" ? `Luz a ${o.valor} casillas` : "");
   TB.vistas.tienda = {
     html() {
       const xs = P.de("objetos"), pjs = personajes().filter((p) => p.tipo === "pj");

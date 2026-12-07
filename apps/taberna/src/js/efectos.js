@@ -9,6 +9,7 @@
  *   TB.efectos.sonar(desc)          el dado y, si toca, el crítico o la pifia
  *   TB.efectos.rodar()              solo el dado rodando
  *   TB.efectos.mostrar(desc, opc)   el dado en grande, a pantalla completa
+ *   TB.efectos.senal(svg, cx, cy)   señalar una casilla del mapa
  *
  * «desc» es una tirada ya contada: { dado, titulo, detalle, clase, critico, pifia }.
  */
@@ -114,5 +115,20 @@
     } else final();
   }
 
-  TB.efectos = { audio, rodar, sonar, mostrar, ocultar };
+  // Señalar una casilla: unos anillos que se abren en el mapa (svg), en (cx, cy)
+  function senal(svg, cx, cy) {
+    if (!svg) return;
+    const ns = "http://www.w3.org/2000/svg", g = document.createElementNS(ns, "g");
+    g.setAttribute("class", "senal");
+    for (let i = 0; i < 3; i++) {
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", 16);
+      c.style.animationDelay = i * 0.35 + "s";
+      g.appendChild(c);
+    }
+    svg.appendChild(g);
+    setTimeout(() => g.remove(), 2400);
+  }
+
+  TB.efectos = { audio, rodar, sonar, mostrar, ocultar, senal };
 })();

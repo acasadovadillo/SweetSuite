@@ -13,7 +13,7 @@
   const TB = (window.TB = window.TB || {});
   const U = TB.u, A = TB.almacen, esc = U.esc, $ = TB.ui.$;
   const S = A.S;
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -43,6 +43,7 @@
     if (tab && !escritorio()) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
     resumenParaSuite();
     if (TB.pantalla) TB.pantalla.alPintar();     // la tele, al día
+    if (TB.invitar) TB.invitar.alPintar();       // y los jugadores invitados
   }
 
   // El resumen de la tarjeta de Taberna en el inicio de SweetSuite
@@ -268,6 +269,7 @@
   function bloquear() {
     cerrarLateral();
     if (TB.pantallaAdios) TB.pantallaAdios();    // la tele se queda en espera
+    if (TB.invitar) TB.invitar.cerrar();         // y los jugadores, fuera
     TB.suite.bloquear();
   }
 

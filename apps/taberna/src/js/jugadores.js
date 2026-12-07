@@ -31,6 +31,7 @@
     if (m.tipo === "estado") { ultimoVisto = Date.now(); if (m.vacio) esperar(); else pintar(m); }
     else if (m.tipo === "vivo") { if (!enEspera) ultimoVisto = Date.now(); }
     else if (m.tipo === "tirada" && m.desc) { ultimoVisto = Date.now(); tirada(m.desc); }
+    else if (m.tipo === "senal" && !enEspera) TB.efectos.senal($("#tv-mapa svg"), +m.cx, +m.cy);
     else if (m.tipo === "adios") { ultimoVisto = 0; esperar(); }
   };
 

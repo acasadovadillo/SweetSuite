@@ -30,13 +30,14 @@
     { id: "curar", nombre: "Cura vida al usarlo (se gasta)" },
     { id: "bono", nombre: "Suma a las tiradas mientras se lleva" },
     { id: "vida", nombre: "Sube la vida máxima mientras se lleva" },
+    { id: "luz", nombre: "Da luz en el mapa (casillas a la redonda)" },
   ];
 
   // La tienda con la que empieza una partida (se cambia a mano)
   const TIENDA = [
     { nombre: "Poción de vida", precio: 10, efecto: "curar", valor: 2, desc: "Cura 2 de vida." },
     { nombre: "Pan y queso", precio: 2, efecto: "curar", valor: 1, desc: "Cura 1 de vida." },
-    { nombre: "Antorcha", precio: 1, efecto: "", valor: 0, desc: "Para ver en la oscuridad." },
+    { nombre: "Antorcha", precio: 1, efecto: "luz", valor: 4, desc: "Ilumina 4 casillas a la redonda." },
     { nombre: "Cuerda", precio: 3, efecto: "", valor: 0, desc: "Diez metros de cuerda." },
     { nombre: "Espada", precio: 15, efecto: "bono", valor: 1, desc: "+1 a las tiradas." },
     { nombre: "Escudo", precio: 12, efecto: "vida", valor: 2, desc: "+2 de vida máxima." },
@@ -88,6 +89,10 @@
   function vidaMax(doc, p) {
     return (p.vidaMax || 0) + (p.objetos || []).reduce((t, x) => { const o = objetoDe(doc, x.objeto); return t + (o && o.efecto === "vida" ? (o.valor || 0) * (x.cantidad || 1) : 0); }, 0);
   }
+  // La luz que da lo que lleva (la mejor, no se suman): 0 si nada
+  function luz(doc, p) {
+    return (p.objetos || []).reduce((t, x) => { const o = objetoDe(doc, x.objeto); return Math.max(t, o && o.efecto === "luz" ? o.valor || 0 : 0); }, 0);
+  }
   const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // Comprar: devuelve el error, o null y hace el cambio en «p»
@@ -118,7 +123,7 @@
   }
   const de = (col) => { const p = actual(); return p ? doc()[col].filter((x) => x.partida === p.id) : []; };
 
-  TB.reglas = { DIFICULTADES, dificultad, EFECTOS, TIENDA, BESTIARIO, ESTADOS, estado, tiene, d6, tirar, bono, vidaMax, comprar, usar, lim, objetoDe };
+  TB.reglas = { DIFICULTADES, dificultad, EFECTOS, TIENDA, BESTIARIO, ESTADOS, estado, tiene, d6, tirar, bono, vidaMax, luz, comprar, usar, lim, objetoDe };
   TB.partida = { actual, de };
   TB.u.lim = lim;
   void U;
