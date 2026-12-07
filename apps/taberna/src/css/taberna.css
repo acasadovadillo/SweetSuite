@@ -247,3 +247,16 @@ body.modo-mesa #app::before { display: none; }
 .cronica ol { margin-top: 8px; }
 .nota-bestiario { font-size: 13px; margin: 0 0 12px; }
 .articulo h3 { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ── La pantalla de los jugadores y el sonido ── */
+.btn-pantalla { min-height: 34px; padding: 4px 12px; gap: 7px; }
+.btn-pantalla svg { width: 18px; height: 18px; }
+.btn-pantalla.conectada { border-color: color-mix(in srgb, var(--ok) 50%, var(--control-borde)); color: var(--texto); }
+.btn-pantalla.conectada::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-left: 2px; }
+/* En el teléfono no: la pantalla de los jugadores es para la tele o un monitor */
+@media (max-width: 640px) { .btn-pantalla { display: none; } }
+.dados-cab { display: flex; gap: 8px; align-items: center; }
+.dados-cab .segmentado { flex: 1; min-width: 0; }
+.boton-sonido { width: 34px; height: 34px; flex: none; background: var(--control); border: 1px solid var(--control-borde); }
+.boton-sonido svg { width: 18px; height: 18px; }
+.boton-sonido[aria-pressed="false"] { color: var(--suave); }

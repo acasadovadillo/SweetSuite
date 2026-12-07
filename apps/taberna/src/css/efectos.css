@@ -1,0 +1,29 @@
+/*
+ * Taberna — El dado en grande (efectos.js): en la app, con un crítico o una
+ * pifia; en la pantalla de los jugadores, con cada tirada. Se cierra solo o
+ * al tocarlo.
+ */
+.efecto { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(8, 9, 12, .74); opacity: 0; visibility: hidden; transition: opacity .18s, visibility 0s .18s; cursor: pointer; }
+.efecto.visible { opacity: 1; visibility: visible; transition: opacity .18s; }
+.efecto-caja { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; max-width: 900px; }
+.cara-grande { width: min(36vmin, 230px); height: min(36vmin, 230px); stroke: none; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .55)); }
+.cara-grande rect { fill: #f4f1e8; stroke: #0e1015; stroke-width: 3; }
+.cara-grande circle { fill: #16181f; }
+.efecto b { font: 800 clamp(40px, 10vmin, 112px)/1.05 "Albert Sans", system-ui, sans-serif; letter-spacing: -.02em; color: #f4f4f5; margin-top: 8px; }
+.efecto span { font: 500 clamp(16px, 3.2vmin, 30px)/1.3 "Albert Sans", system-ui, sans-serif; color: #b4b4bc; }
+.efecto.ok b { color: #1bc565; }
+.efecto.mal b { color: #ff5c5c; }
+.efecto.critico { background: radial-gradient(circle at 50% 45%, rgba(246, 185, 75, .34), rgba(8, 9, 12, .84) 62%); }
+.efecto.critico b { color: #f6b94b; text-shadow: 0 0 34px rgba(246, 185, 75, .55); }
+.efecto.pifia { background: radial-gradient(circle at 50% 45%, rgba(255, 92, 92, .3), rgba(8, 9, 12, .86) 62%); }
+.efecto.pifia b { color: #ff5c5c; }
+@media (prefers-reduced-motion: no-preference) {
+  .efecto.revelado .efecto-caja { animation: efecto-aparece .38s cubic-bezier(.2, 1.5, .4, 1); }
+  .efecto.critico.revelado .cara-grande { animation: efecto-brillo 1.1s ease-in-out infinite alternate; }
+  .efecto.pifia.revelado .efecto-caja { animation: efecto-aparece .3s ease-out, efecto-temblor .5s .3s; }
+  .cara-grande.girando { transform: rotate(var(--giro, 14deg)) scale(.92); animation: efecto-gira .16s linear infinite; }
+}
+@keyframes efecto-aparece { from { transform: scale(.55); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes efecto-brillo { from { filter: drop-shadow(0 0 0 rgba(246, 185, 75, 0)); } to { filter: drop-shadow(0 0 34px rgba(246, 185, 75, .85)); } }
+@keyframes efecto-temblor { 0%, 100% { transform: none; } 20% { transform: translateX(-14px) rotate(-2deg); } 40% { transform: translateX(12px) rotate(2deg); } 60% { transform: translateX(-8px); } 80% { transform: translateX(5px); } }
+@keyframes efecto-gira { from { transform: rotate(0deg) scale(.92); } to { transform: rotate(90deg) scale(.92); } }

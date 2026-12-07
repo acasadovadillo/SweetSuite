@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- La pantalla de los jugadores no abre datos ni habla con GitHub: solo
+       escucha a la Mesa de Taberna en este mismo navegador. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; script-src 'self'; frame-src 'none'">
+  <meta name="robots" content="noindex">
+  <title>Taberna · Pantalla de los jugadores</title>
+  <meta name="theme-color" content="#0e1015">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="src/css/efectos.css">
+  <link rel="stylesheet" href="src/css/jugadores.css">
+</head>
+<body>
+  <div class="espera" id="espera">
+    <svg class="espera-logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 54 19v26L32 58 10 45V19L32 6Zm0 7.5L16.5 22.5v19L32 50.5l15.5-9v-19L32 13.5Z"/><circle cx="25" cy="25" r="3.6"/><circle cx="39" cy="25" r="3.6"/><circle cx="32" cy="32" r="3.6"/><circle cx="25" cy="39" r="3.6"/><circle cx="39" cy="39" r="3.6"/></svg>
+    <h1>Taberna</h1>
+    <p id="espera-texto">Esperando a la mesa…</p>
+    <small>Abre la Mesa de Taberna en este mismo navegador.</small>
+  </div>
+
+  <main class="tv" id="tv" hidden>
+    <section class="tv-mapa" id="tv-mapa" aria-label="Mapa"></section>
+    <aside class="tv-lado">
+      <header class="tv-cab" id="tv-cab"></header>
+      <ol class="tv-lista" id="tv-lista"></ol>
+      <div class="tv-ultima" id="tv-ultima" aria-live="polite"></div>
+    </aside>
+  </main>
+
+  <div class="banner" id="banner" role="status" aria-live="polite" hidden></div>
+
+  <div class="tv-botones" id="tv-botones">
+    <button type="button" id="b-sonido" aria-pressed="false">Activar sonido</button>
+    <button type="button" id="b-completa">Pantalla completa</button>
+  </div>
+
+  <script src="src/js/efectos.js"></script>
+  <script src="src/js/jugadores.js"></script>
+</body>
+</html>

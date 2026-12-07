@@ -34,7 +34,10 @@
   const mapaActual = () => { const xs = mapas(); return xs.find((m) => m.id === mapaId) || xs[xs.length - 1] || null; };
 
   // ── Dibujo ──
-  function svgMapa(m, borrador) {
+  // opc.publico: para la pantalla de los jugadores (niebla opaca, sin los
+  // escondidos ni la vida de las criaturas)
+  function svgMapa(m, borrador, opc) {
+    const publico = !!(opc && opc.publico);
     const w = m.ancho, h = m.alto, celdas = (borrador || m).celdas, niebla = (borrador || m).niebla, fichas = (borrador || m).fichas || [];
     const out = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -52,14 +55,16 @@
     const part = P.actual(), turno = part && part.combate && !TB.combate.situacion(S.doc, part) ? TB.combate.activo(S.doc, part) : null;
     const fichasSvg = fichas.map((f) => {
       const p = f.personaje && S.doc.personajes.find((y) => y.id === f.personaje);
+      if (publico && p && R.tiene(p, "escondido")) return "";
       const nombre = p ? p.nombre : f.nombre, color = p ? p.color : f.color, cae = p && (p.vida || 0) <= 0;
       const cx = f.x * C + C / 2, cy = f.y * C + C / 2, max = p ? R.vidaMax(S.doc, p) : 0;
       const es = p ? (p.estados || []).map((id) => R.estado(id)).filter(Boolean) : [];
-      return `<g class="ficha-mapa ${fichaSel === f.id ? "sel" : ""} ${cae ? "caida" : ""} ${turno && p && turno.id === p.id ? "turno" : ""}" data-ficha="${esc(f.id)}">
+      const barra = p && max && !(publico && p.tipo === "criatura");
+      return `<g class="ficha-mapa ${fichaSel === f.id && !publico ? "sel" : ""} ${cae ? "caida" : ""} ${turno && p && turno.id === p.id ? "turno" : ""}" data-ficha="${esc(f.id)}">
         ${turno && p && turno.id === p.id ? `<circle class="anillo-turno" cx="${cx}" cy="${cy}" r="${C * 0.5}"/>` : ""}
         <circle cx="${cx}" cy="${cy}" r="${C * 0.42}" fill="${esc(color || "#8795a7")}" stroke="#0e1015" stroke-width="2"/>
         <text x="${cx}" y="${cy + 4.5}" text-anchor="middle">${esc(TB.personajes.iniciales(nombre))}</text>
-        ${p && max ? `<rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="24" height="4" rx="2" fill="#0e1015"/><rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="${24 * Math.max(0, Math.min(1, (p.vida || 0) / max))}" height="4" rx="2" fill="${(p.vida || 0) / max > 0.34 ? "#1bc565" : "#ff5c5c"}"/>` : ""}
+        ${barra ? `<rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="24" height="4" rx="2" fill="#0e1015"/><rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="${24 * Math.max(0, Math.min(1, (p.vida || 0) / max))}" height="4" rx="2" fill="${(p.vida || 0) / max > 0.34 ? "#1bc565" : "#ff5c5c"}"/>` : ""}
         ${es.map((e, i) => `<circle cx="${cx + C * 0.36 - i * 7}" cy="${cy - C * 0.36}" r="3.6" fill="${e.color}" stroke="#0e1015" stroke-width="1.4"/>`).join("")}
         ${cae ? `<path d="M${cx - 8} ${cy - 8}l16 16M${cx + 8} ${cy - 8}l-16 16" stroke="#0e1015" stroke-width="3"/>` : ""}
         <title>${esc(nombre)}</title></g>`;
@@ -67,7 +72,7 @@
     return `<svg class="mapa-svg" viewBox="0 0 ${w * C} ${h * C}" role="img" aria-label="Mapa de ${w} por ${h} casillas">
       <defs><pattern id="rejilla" width="${C}" height="${C}" patternUnits="userSpaceOnUse"><path d="M${C} 0H0V${C}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/></pattern></defs>
       <rect width="${w * C}" height="${h * C}" fill="#14161b"/>${out.join("")}<rect width="${w * C}" height="${h * C}" fill="url(#rejilla)"/>
-      ${fichasSvg}<g class="niebla">${tapada.join("")}</g></svg>`;
+      ${fichasSvg}<g class="niebla"${publico ? ' fill="#0b0c10"' : ""}>${tapada.join("")}</g></svg>`;
   }
 
   // ── La vista ──

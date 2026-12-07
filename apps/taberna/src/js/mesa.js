@@ -18,6 +18,9 @@
   const fichaDe = (p, cl) => TB.personajes.ficha(p, cl);
   const enPie = K.enPie;
   const DADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="12" cy="12" r="1.2"/></svg>';
+  const TELE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 10.5c1.5-2 3.5-2 5 0s3.5 2 5 0"/></svg>';
+  const SONIDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
+  const SIN_SONIDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>';
   const ESPADAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>';
   const defensaTexto = (p) => { const d = R.dificultad(p.defensa || "medio"); return d.nombre.toLowerCase() + " " + d.umbral + "+"; };
   const estadosHtml = (p) => (p.estados || []).map((id) => { const e = R.estado(id); return e ? `<span class="estado" style="--c:${e.color}" title="${esc(e.desc)}">${esc(e.nombre)}</span>` : ""; }).join("");
@@ -69,9 +72,11 @@
   // ── Los dados y lo último ──
   function panelDados(part) {
     const ult = C.cronica(S.doc, part.id, 0, null).slice(-6).reverse();
+    const suena = TB.pantalla.sonidoActivo();
     return `<section class="tarjeta panel-mesa dados-mesa">
-      <div class="segmentado" role="group" aria-label="Dificultad de las tiradas">${[{ id: "", nombre: "Sin" }].concat(R.DIFICULTADES).map((d) =>
+      <div class="dados-cab"><div class="segmentado" role="group" aria-label="Dificultad de las tiradas">${[{ id: "", nombre: "Sin" }].concat(R.DIFICULTADES).map((d) =>
         `<button class="${d.id === dif ? "activo" : ""}" data-a="difMesa" data-id="${d.id}" aria-pressed="${d.id === dif}">${d.nombre}${d.umbral ? " " + d.umbral + "+" : ""}</button>`).join("")}</div>
+        <button class="icono boton-sonido" data-a="sonidoMesa" aria-pressed="${suena}" aria-label="${suena ? "Quitar el sonido de los dados" : "Poner el sonido de los dados"}" title="${suena ? "Sonido de los dados: sí" : "Sonido de los dados: no"}">${suena ? SONIDO : SIN_SONIDO}</button></div>
       <div class="resultado compacto ${TB.personajes.claseResultado()}" id="resultado" aria-live="polite">${TB.personajes.resultadoHtml()}</div>
       <button class="btn ancho" data-a="tirarMesa" data-id="">${DADO}Tira el máster</button>
       ${ult.length ? `<span class="rotulo">Lo último</span><ol class="lo-ultimo">${ult.map((x) => `<li><time>${esc(U.hora(x.t))}</time>${esc(C.linea(x))}</li>`).join("")}</ol>
@@ -84,7 +89,8 @@
       const part = P.actual(), ses = C.abierta(S.doc, part.id), m = TB.mapa.actual();
       const mapas = P.de("mapas");
       return `<section class="cabeza solo-master"><h1>Mesa</h1><p><a class="enlace" href="#partidas">${esc(part.nombre)} ›</a></p></section>
-        <div class="barra-sesion solo-master ${ses ? "viva" : ""}">${ses
+        <div class="barra-sesion solo-master ${ses ? "viva" : ""}">
+          <button class="btn btn-pantalla ${TB.pantalla.conectada() ? "conectada" : ""}" data-a="abrirPantalla" title="Una ventana para la tele o el segundo monitor: el mapa con la niebla, a quién le toca y las tiradas en grande">${TELE}${TB.pantalla.conectada() ? "Pantalla conectada" : "Pantalla de los jugadores"}</button>${ses
           ? `<span class="punto-vivo" aria-hidden="true"></span><span><b>Sesión ${ses.numero}</b> · desde las ${esc(U.hora(ses.inicio))} · ${esc(U.duracion(Date.now() - ses.inicio))}</span><button class="btn" data-a="terminarSesion">Terminar sesión</button>`
           : `<span>Empieza la sesión y lo que pase se apuntará solo en el diario.</span><button class="btn primario" data-a="empezarSesion">Empezar sesión</button>`}</div>
         <div class="mesa ${part.combate ? "en-combate" : ""}">
@@ -139,6 +145,7 @@
         sit = K.situacion(d, part);
         TB.personajes.ponerUltima(t);
       });
+      TB.pantalla.alTirar(t);
       if (navigator.vibrate) navigator.vibrate(t.dano ? 25 : [30, 60, 30]);
       if (sit && sit !== antes) TB.ui.aviso(sit === "victoria" ? "¡Victoria! Han caído todas las criaturas" : "El grupo ha caído", sit === "victoria" ? "var(--ok)" : "var(--peligro)");
       else if (!$("#resultado") || document.body.classList.contains("modo-mesa")) TB.ui.aviso(C.textoTirada(t), t.dano ? "var(--ok)" : "var(--peligro)");

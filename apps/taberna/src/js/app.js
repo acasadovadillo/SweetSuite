@@ -13,7 +13,7 @@
   const TB = (window.TB = window.TB || {});
   const U = TB.u, A = TB.almacen, esc = U.esc, $ = TB.ui.$;
   const S = A.S;
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -42,6 +42,7 @@
     const tab = document.querySelector(".aj-tab.activo");
     if (tab && !escritorio()) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
     resumenParaSuite();
+    if (TB.pantalla) TB.pantalla.alPintar();     // la tele, al día
   }
 
   // El resumen de la tarjeta de Taberna en el inicio de SweetSuite
@@ -266,6 +267,7 @@
   // Bloquear: SweetSuite sube lo pendiente de cada app y vuelve a su entrada
   function bloquear() {
     cerrarLateral();
+    if (TB.pantallaAdios) TB.pantallaAdios();    // la tele se queda en espera
     TB.suite.bloquear();
   }
 

@@ -110,6 +110,7 @@
   // El baile del dado en la caja del resultado, y luego «fin»
   function rodar(fin) {
     const caja = $("#resultado"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (TB.pantalla) TB.pantalla.rodando();
     if (!caja || quieto || !caja.offsetParent) return fin();
     caja.classList.add("rodando");
     let n = 0;
@@ -164,6 +165,7 @@
     rodar(() => {
       ultima = ap;
       A.anadir("tiradas", ap);
+      if (TB.pantalla) TB.pantalla.alTirar(ap);
       if (navigator.vibrate) navigator.vibrate(ap.exito === false ? [30, 60, 30] : 25);
       if (opc && opc.aviso) TB.ui.aviso(`${ap.nombre}: ${ap.total}${ap.exito == null ? "" : " · " + textoResultado(ap)}`, ap.exito === false ? "var(--peligro)" : "var(--ok)");
     });

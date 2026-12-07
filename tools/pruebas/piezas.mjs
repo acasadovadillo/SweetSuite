@@ -464,6 +464,42 @@ await prueba("la crónica junta los toques seguidos; la sesión numera y resume 
     r[0] === "1 tirada · 1 crítico" && r.includes("Derrotados: Goblin 1") && r.includes("Aria cayó") && r.includes("Oro: Aria +2");
 });
 
+console.log("\nTaberna: la pantalla de los jugadores");
+// pantalla.js con lo justo alrededor (sin BroadcastChannel no abre canal)
+const tele = { doc: null, partida: null, mapa: null };
+Object.assign(ct.TB, {
+  almacen: { S: tele, cambiarAjustes() {} }, acc: {}, ui: { aviso() {} }, tema: { actual: () => "#f6b94b" },
+  partida: { actual: () => tele.partida },
+  mapa: { actual: () => tele.mapa, svgMapa: (m, b, o) => (o && o.publico ? "<svg publico>" : "<svg>") },
+  personajes: { iniciales: (n) => n.slice(0, 1), lista: () => tele.doc.personajes },
+});
+vm.runInContext(leer("apps/taberna/src/js/pantalla.js"), ct);
+const TP = ct.TB.pantalla;
+await prueba("cada tirada se cuenta para el dado en grande: golpe, crítico, pifia y tirada con dificultad", () => {
+  const golpe = TP.describir({ tipo: "ataque", dado: 6, critico: true, dano: 2, cae: true, nombre: "Aria", objetivoNombre: "Goblin 1" });
+  const falla = TP.describir({ tipo: "ataque", dado: 1, pifia: true, dano: 0, nombre: "Lucan", objetivoNombre: "Goblin 2" });
+  const t = TP.describir({ tipo: "tirada", dado: 3, bono: 1, total: 4, dificultad: "medio", exito: true, nombre: "Mira", motivo: "Saltar" });
+  const libre = TP.describir({ tipo: "tirada", dado: 5, total: 5, exito: null });
+  return golpe.titulo === "¡Crítico!" && golpe.clase === "ok" && golpe.detalle === "Aria ataca a Goblin 1 · −2, y cae" &&
+    falla.titulo === "Pifia" && falla.clase === "mal" && t.titulo === "Éxito" && t.detalle === "Mira · Saltar · 3 + 1 = 4 · medio 4+" &&
+    libre.titulo === "5" && libre.detalle === "Máster";
+});
+await prueba("la tele no ve a los escondidos, ni la vida de las criaturas, y el mapa le llega sin secretos", () => {
+  const { d, pj, part } = mesa();
+  d.ajustes = {};
+  pj("a", "Aria", "pj", 6, { estados: ["envenenado"] }); pj("g1", "Goblin 1", "criatura", 3); pj("g2", "Goblin 2", "criatura", 3, { estados: ["escondido"] });
+  tele.doc = d; tele.partida = part; tele.mapa = { nombre: "La cripta" };
+  const fuera = TP.estado();
+  TC.empezar(d, part, ["a", "g1", "g2"], 1000, () => 3);
+  const e = TP.estado();
+  const g = e.lista.find((x) => x.nombre === "Goblin 1"), a = e.lista.find((x) => x.nombre === "Aria");
+  tele.partida = null; const vacio = TP.estado();
+  tele.doc = null;
+  return fuera.combate === null && fuera.lista.map((x) => x.nombre).join() === "Aria" && e.lista.length === 2 && !e.lista.some((x) => x.nombre === "Goblin 2") &&
+    g.vida === null && g.max === null && a.vida === 5 && a.max === 6 && a.activo && a.estados[0].nombre === "Envenenado" && e.mapa.svg === "<svg publico>" &&
+    e.combate.ronda === 1 && e.combate.activo && !JSON.stringify(e).includes("escondido") && vacio.vacio === true;
+});
+
 // ── Solvento ────────────────────────────────────────────────────────────────
 console.log("\nSolvento");
 const r = spawnSync(process.execPath, ["tools/pruebas/humo.js"], { cwd: join(RAIZ, "apps/solvento"), encoding: "utf8" });

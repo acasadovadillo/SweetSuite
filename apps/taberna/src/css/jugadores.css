@@ -1,0 +1,90 @@
+/*
+ * Taberna — La pantalla de los jugadores: para verla de lejos, en la tele.
+ * El mapa ocupa casi todo; a la derecha, a quién le toca y el grupo.
+ */
+:root {
+  --fondo: #0e1015; --tarjeta: #161920; --borde: #1c1f27; --pozo: #101218; --texto: #f4f4f5; --medio: #b4b4bc; --suave: #8b8b94;
+  --ok: #1bc565; --peligro: #ff5c5c; --acento: #f6b94b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--fondo); color: var(--texto); font: 400 18px/1.4 "Albert Sans", system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; }
+
+/* En espera */
+.espera { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 24px; }
+.espera[hidden] { display: none; }
+.espera-logo { width: 72px; height: 72px; fill: #f6b94b; fill-rule: evenodd; margin-bottom: 10px; }
+.espera h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em; color: #f6b94b; }
+.espera p { margin: 6px 0 0; font-size: 22px; color: var(--medio); }
+.espera small { font-size: 15px; color: var(--suave); }
+
+/* La mesa */
+.tv { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 420px); }
+.tv[hidden] { display: none; }
+.tv-mapa { display: grid; place-items: center; padding: 2vmin; min-width: 0; min-height: 0; background: #0b0c10; }
+.tv-mapa .mapa-svg { display: block; width: 100%; height: 100%; max-height: 96vh; stroke: none; fill: none; }
+.sin-mapa h2 { font-size: clamp(32px, 6vmin, 72px); font-weight: 800; letter-spacing: -.02em; color: var(--acento); margin: 0; }
+.ficha-mapa text { font: 700 12px "Albert Sans", system-ui, sans-serif; fill: #0e1015; }
+.ficha-mapa.caida circle { filter: grayscale(1); opacity: .65; }
+.anillo-turno { fill: none; stroke: var(--acento); stroke-width: 3; stroke-dasharray: 5 4; }
+@media (prefers-reduced-motion: no-preference) { .anillo-turno { animation: anillo 6s linear infinite; transform-box: fill-box; transform-origin: center; } }
+@keyframes anillo { to { transform: rotate(360deg); } }
+/* Opaca y con borde, para que no asome ninguna raya entre casilla y casilla */
+.niebla rect { fill: #0b0c10; stroke: #0b0c10; stroke-width: 1.5; opacity: 1; }
+
+.tv-lado { display: flex; flex-direction: column; gap: 18px; padding: 28px 24px; border-left: 1px solid #1d1f26; overflow: hidden; }
+.tv-cab small { display: block; font-size: 15px; color: var(--suave); }
+.tv-cab .ronda { display: block; margin-top: 14px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.tv-cab h2 { margin: 4px 0 0; font-size: clamp(26px, 2.6vw, 38px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.tv-cab h2 em { font-style: normal; color: var(--acento); }
+.tv-cab h2.victoria { color: var(--ok); }
+.tv-cab h2.derrota { color: var(--peligro); }
+.tv-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; flex: 1; min-height: 0; }
+.tv-lista li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; }
+.tv-lista li.activo { background: color-mix(in srgb, var(--acento) 12%, var(--fondo)); border-color: color-mix(in srgb, var(--acento) 45%, var(--fondo)); }
+.tv-lista .ini { width: 20px; text-align: center; font-size: 15px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; }
+.ficha { width: 40px; height: 40px; flex: none; border-radius: 50%; display: inline-grid; place-items: center; background: var(--c); color: #0e1015; font-size: 14px; font-weight: 700; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); }
+.tv-lista .quien { flex: 1; min-width: 0; }
+.tv-lista .quien b { display: block; font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-lista .quien small { display: block; font-size: 14px; color: var(--suave); }
+.tv-lista .quien small.le-toca { color: var(--acento); font-weight: 700; }
+.tv-lista li.caido .ficha { filter: grayscale(1); opacity: .5; }
+.tv-lista li.caido b { color: var(--suave); text-decoration: line-through; }
+.vida { position: relative; width: 92px; height: 30px; flex: none; border-radius: 8px; background: var(--pozo); border: 1px solid var(--borde); overflow: hidden; }
+.vida i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--ok) 55%, var(--pozo)); transition: width .3s; }
+.caido .vida i { background: var(--peligro); }
+.vida b { position: relative; display: grid; place-items: center; height: 100%; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.estados { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.estado { font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, var(--c) 22%, transparent); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
+
+.tv-ultima .rotulo { display: block; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin-bottom: 8px; }
+.ultima { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; background: var(--tarjeta); border: 1px solid var(--borde); }
+.ultima b { display: block; font-size: 24px; font-weight: 800; }
+.ultima small { display: block; font-size: 14px; color: var(--medio); }
+.ultima.ok b { color: var(--ok); }
+.ultima.mal b, .ultima.pifia b { color: var(--peligro); }
+.ultima.critico b { color: #f6b94b; }
+.dado-peque { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 10px; background: #f4f1e8; color: #16181f; font-size: 26px; font-weight: 800; }
+
+/* El aviso grande de arriba: a quién le toca, victoria */
+.banner { position: fixed; top: 4vh; left: 50%; z-index: 50; transform: translate(-50%, -20px); opacity: 0; padding: 16px 34px; border-radius: 16px; background: rgba(22, 25, 32, .96); border: 1px solid color-mix(in srgb, var(--acento) 50%, #1c1f27); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-size: clamp(24px, 4vmin, 44px); font-weight: 800; letter-spacing: -.01em; white-space: nowrap; transition: opacity .25s, transform .25s; }
+.banner.visible { opacity: 1; transform: translate(-50%, 0); }
+.banner.ok { color: var(--ok); }
+.banner.mal { color: var(--peligro); }
+
+/* Los botones: solo cuando se mueve el ratón */
+.tv-botones { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: flex; gap: 8px; opacity: 0; transition: opacity .3s; }
+body.raton .tv-botones, .tv-botones:focus-within { opacity: 1; }
+.tv-botones button { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #1e2028; background: #191c24; color: var(--texto); font-size: 15px; font-weight: 500; cursor: pointer; }
+.tv-botones button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--ok) 50%, #1e2028); }
+.tv-botones button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* En una ventana estrecha (o vertical), el mapa arriba y el grupo debajo */
+@media (max-aspect-ratio: 1/1) {
+  body { overflow: auto; }
+  .tv { position: static; grid-template-columns: 1fr; }
+  .tv-mapa { height: 60vh; }
+  .tv-lado { border-left: 0; border-top: 1px solid #1d1f26; overflow: visible; }
+}

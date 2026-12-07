@@ -29,6 +29,17 @@ dispositivo (y, si quiere, el mapa en la tele con el «modo mesa»).
   el orden de turnos con **Atacar** y **Siguiente**, quién se une a medias, y
   al terminar, el botín. Tocar a alguien (en la lista o en el mapa) abre su
   vida, su oro, sus **estados** y lo que lleva. En el móvil, el turno va arriba.
+- **Pantalla de los jugadores:** desde la Mesa se abre otra ventana del mismo
+  navegador para la tele o un segundo monitor: el mapa con la niebla opaca, a
+  quién le toca, el grupo con su vida y cada tirada en grande, con su sonido.
+  No ve la vida de las criaturas, ni a los escondidos, ni lo que tapa la
+  niebla. No abre los datos ni sabe la contraseña: solo escucha a la Mesa
+  (un `BroadcastChannel`, que no sale del navegador), y al bloquear o cerrar
+  Taberna se queda en espera. No sirve para otro aparato (una tablet aparte).
+- **Sonido:** el dado rodando, un acorde con el crítico y un tono que se hunde
+  con la pifia, generados en el navegador (sin archivos). Se quita con el
+  altavoz de los dados; si la tele tiene el sonido puesto, suena allí. El
+  crítico y la pifia salen también en grande en la Mesa.
 - **Sesiones:** se empiezan y terminan en la Mesa (o solas al empezar un
   combate). Al terminar sale su resumen y lo que escribas va al diario.
 - **Partidas:** cada una con sus personajes, su tienda, su bestiario, sus mapas, sus tiradas y su diario.
@@ -56,6 +67,9 @@ src/js/reglas.js   el dado, la dificultad, la vida, el oro, la tienda, el bestia
 src/js/cronica.js  la crónica y las sesiones (sin pantalla, con pruebas)
 src/js/combate.js  iniciativa, turnos, ataques, botín y sacar criaturas (sin pantalla, con pruebas)
 src/js/mesa.js     la Mesa: mapa, grupo o combate, dados y sesiones
+src/js/pantalla.js la pantalla de los jugadores, desde la Mesa: qué se le manda y el sonido de las tiradas
+src/js/efectos.js  el sonido de los dados (Web Audio) y el dado en grande
+jugadores.html     la pantalla de los jugadores (con src/js/jugadores.js y src/css/jugadores.css)
 src/js/vistas.js   partidas, dados, personajes, bestiario, tienda y diario
 src/js/mapa.js     el mapa de casillas, las fichas, la niebla y el modo mesa
 src/js/almacen.js  el documento, su mezcla y la sincronización (como Ironrack)

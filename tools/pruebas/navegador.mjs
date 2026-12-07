@@ -136,6 +136,7 @@ async function dispositivo({ movil = false } = {}) {
   else await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
   const d = {
     sesion: sessionId,
+    ctx: browserContextId,
     async js(codigo, ms = 90000 * LENTO) {
       const r = await Promise.race([
         cdp("Runtime.evaluate", { expression: `(async () => { ${AYUDA}\n${codigo}\n})()`, awaitPromise: true, returnByValue: true }, sessionId),
@@ -954,6 +955,46 @@ async function main() {
     const txt = ses.textContent;
     return enMapa && ataque.objetivo && (ataque.quien === goblin.id || ataque.objetivo === goblin.id) && aria.oro === oroAntes + 2 && sinGoblin &&
       txt.includes("Sesión 1") && txt.includes("Aria limpia la sala") && txt.includes("Derrotados: Goblin 1") && txt.includes("Empieza el combate");`));
+
+  await prueba("Taberna: la pantalla de los jugadores, en otra ventana, ve la mesa sin secretos, la tirada en grande y se queda en espera al bloquear", async () => {
+    // La tele: otra pestaña del mismo navegador (el mismo perfil que la Mesa)
+    const { targetId } = await cdp("Target.createTarget", { url: URL_SUITE + "apps/taberna/jugadores.html", browserContextId: Tb.ctx });
+    const { sessionId } = await cdp("Target.attachToTarget", { targetId, flatten: true });
+    await cdp("Runtime.enable", {}, sessionId);
+    const tv = async (codigo) => {
+      const r = await cdp("Runtime.evaluate", { expression: `(async () => { ${AYUDA}\n${codigo}\n})()`, awaitPromise: true, returnByValue: true }, sessionId);
+      if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text);
+      return r.result.value;
+    };
+    await hastaQue(() => tv(`return document.readyState === "complete" && !!window.TB && !!window.TB.efectos`).catch(() => false), 20000, "que cargue la pantalla");
+    // Aria se esconde: ni en la lista ni en el mapa de la tele
+    const conectada = await Tb.js(`
+      const W = marco("taberna"), d = W.document, Al = W.TB.almacen;
+      W.location.hash = "#mesa";
+      const aria = Al.S.doc.personajes.find((x) => x.nombre === "Aria");
+      Al.cambiar((dd) => { const p = dd.personajes.find((x) => x.id === aria.id); W.TB.cronica.ponerEstado(dd, p, "escondido", true, Date.now()); });
+      await hasta(() => W.TB.pantalla.conectada());
+      return (await hasta(() => { const b = d.querySelector(".btn-pantalla.conectada"); return b && b.textContent.trim(); })) === "Pantalla conectada";`);
+    const oculta = await tv(`
+      await hasta(() => $("#espera").hidden && $("#tv-cab").textContent.includes("Prueba"));
+      return !$("#tv-lista").textContent.includes("Aria") && !$("#tv-mapa").textContent.includes("Aria") && !document.querySelectorAll("#tv-mapa .ficha-mapa").length && !!$("#tv-mapa .mapa-svg");`);
+    // Vuelve a la vista: sale en la tele; una tirada se ve en grande allí
+    await Tb.js(`
+      const W = marco("taberna"), Al = W.TB.almacen, aria = Al.S.doc.personajes.find((x) => x.nombre === "Aria");
+      Al.cambiar((dd) => { const p = dd.personajes.find((x) => x.id === aria.id); W.TB.cronica.ponerEstado(dd, p, "escondido", false, Date.now()); });
+      await espera(300);
+      W.TB.pantalla.alTirar({ tipo: "tirada", dado: 6, total: 6, exito: null, critico: true, nombre: "Aria", motivo: "Abrir la puerta" });
+      W.TB.efectos.ocultar(); return 1;`);
+    const vista = await tv(`
+      await hasta(() => $("#tv-lista").textContent.includes("Aria") && document.querySelectorAll("#tv-mapa .ficha-mapa").length === 1);
+      const e = await hasta(() => { const x = $(".efecto.revelado"); return x && x.textContent.includes("¡Un 6!") && x; });
+      return e.textContent.includes("Aria · Abrir la puerta") && e.classList.contains("critico") && $("#tv-ultima").textContent.includes("¡Un 6!");`);
+    // Bloquear la app: la tele se queda en espera
+    const espera2 = await Tb.js(`marco("taberna").TB.pantallaAdios(); return 1;`).then(() => tv(`return !!(await hasta(() => !$("#espera").hidden, 5000));`));
+    await cdp("Target.closeTarget", { targetId });
+    if (!(conectada && oculta && vista && espera2)) throw new Error("conectada " + conectada + ", oculta " + oculta + ", vista " + vista + ", espera " + espera2);
+    return true;
+  });
 
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();
