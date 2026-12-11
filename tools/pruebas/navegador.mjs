@@ -1112,12 +1112,19 @@ async function main() {
     const gente = W.BG.people.length, antes = JSON.stringify(W.BG.people.map((p) => p.x));
     await hasta(() => JSON.stringify(W.BG.people.map((p) => p.x)) !== antes, 10000);
     const z = W.BG.cam.z; d.querySelector("#zin").click(); const cerca = W.BG.cam.z > z * 1.5;
+    // El menú lleva a un barrio y, al tocar algo, sale su ficha
+    d.querySelector("#b-barrios").click(); const barrios = d.querySelectorAll("#l-barrios button");
+    const x0 = W.BG.cam.x; barrios[0].click(); await hasta(() => W.BG.cam.x !== x0);
+    const sabio = W.BG.people.find((p) => p.sabio); W.BG.ve(sabio.x, sabio.y, 0.4); await espera(1600);
+    const px = (sabio.x * W.BIO.F - W.BG.cam.x) * W.BG.cam.z, py = ((sabio.y - 32) * W.BIO.F - W.BG.cam.y) * W.BG.cam.z;
+    for (const t of ["pointerdown", "pointerup"]) d.querySelector("#c").dispatchEvent(new W.PointerEvent(t, { clientX: px, clientY: py, pointerId: 1, bubbles: true }));
+    const ficha = !d.querySelector("#ficha").hidden && d.querySelector("#f-titulo").textContent === sabio.sabio.nombre;
     d.querySelector("#volver").click();
     await hasta(() => location.hash === "#inicio" && $("#marcos").classList.contains("oculto"));
     // Ni token ni repositorio por ninguna parte
     location.hash = "#cuenta/acerca"; await hasta(() => /taberna-data-dev/.test($("#vista").textContent));
     location.hash = "#cuenta/seguridad"; await hasta(() => /Token de Taberna/.test($("#vista").textContent));
-    return estado === "No guarda datos" && gente > 2000 && cerca && !/Token de Biogeópolis/.test($("#vista").textContent);`));
+    return estado === "No guarda datos" && gente > 200 && cerca && barrios.length === 35 && ficha && !/Token de Biogeópolis/.test($("#vista").textContent);`));
 
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();

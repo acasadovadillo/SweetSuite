@@ -12,12 +12,13 @@
   <link rel="stylesheet" href="src/css/ciudad.css">
 </head>
 <body>
-  <canvas id="c" role="img" aria-label="Mapa animado de Biogeópolis"></canvas>
+  <canvas id="c" tabindex="-1" role="img" aria-label="Mapa animado de Biogeópolis"></canvas>
   <div id="panel">
     <h1>BIOGEÓPOLIS</h1>
-    <p>Rueda del ratón o pellizco: ampliar · Arrastra: moverte · Pasa el ratón por encima de alguien para ver quién es.</p>
+    <p>Acércate con la rueda o pellizcando, arrastra para pasear y toca lo que te llame la atención.</p>
     <div class="row">
       <button id="volver">SweetSuite</button>
+      <button id="b-barrios" aria-expanded="false" aria-controls="barrios">Barrios</button>
       <button id="zin" aria-label="Ampliar">+</button>
       <button id="zout" aria-label="Reducir">−</button>
       <button id="home">Ver todo</button>
@@ -25,10 +26,17 @@
       <button id="names" aria-pressed="false">Científicos</button>
     </div>
   </div>
+  <nav id="barrios" aria-label="Barrios" hidden><ul id="l-barrios"></ul></nav>
+  <section id="ficha" aria-live="polite" hidden>
+    <button id="f-cerrar" aria-label="Cerrar">✕</button>
+    <h2 id="f-titulo"></h2>
+    <p id="f-texto"></p>
+  </section>
   <div id="tip"></div>
   <div id="zoom">100 %</div>
   <script src="src/js/suite-puente.js"></script>
   <script src="src/js/datos.js"></script>
+  <script src="src/js/gente.js"></script>
   <script src="src/js/ciudad.js"></script>
 </body>
 </html>
