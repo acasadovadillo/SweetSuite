@@ -355,7 +355,7 @@
     $("#nav-lateral").innerHTML = tabs.join("") +
       '<a href="#partidas" data-tab="partidas"><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16V4.5Z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Partidas</a>';
     // El inicio de SweetSuite y las demás apps de la cuenta
-    const ICONOS = { ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
+    const ICONOS = { biogeopolis: '<path d="m12 12.5 8.5 4-8.5 4-8.5-4Z"/><path d="M12 16.5V9"/><path d="M12 9.5c0-3.6 2.2-5.7 6-6.2.2 3.8-1.9 6.2-6 6.2Z"/><path d="M12 12.5c0-2.5-1.6-4.2-4.5-4.6 0 2.8 1.6 4.6 4.5 4.6Z"/>', ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
       agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>' };
     $("#nav-suite").innerHTML = `<a href="#" data-a="volverSuite"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Inicio</a>` +
       TB.suite.apps().filter((a) => a.id !== "taberna").map((a) =>

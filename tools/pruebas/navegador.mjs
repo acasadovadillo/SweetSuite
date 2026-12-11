@@ -1075,6 +1075,34 @@ async function main() {
     return true;
   });
 
+  // ── Biogeópolis ──
+  const Bg = await dispositivo();
+  // Como si estuviera delante: en una ventana tapada el navegador no pinta, y aquí se mira el lienzo
+  await cdp("Emulation.setFocusEmulationEnabled", { enabled: true }, Bg.sesion);
+  await Bg.abrir(URL_SUITE);
+  await prueba("Biogeópolis: se entra sin token, se pinta la ciudad con su gente y se vuelve a SweetSuite", () => Bg.js(`
+    await entrar("vega", "vega-12345");
+    await hasta(() => $("#b-nueva")); $("#b-nueva").click();
+    await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "vega-12345"; c.requestSubmit();
+    await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
+    const tarjeta = await hasta(() => $('.app-tarjeta[data-app="biogeopolis"]'));
+    const estado = await hasta(() => $('[data-estado-app="biogeopolis"]').textContent);
+    tarjeta.click();
+    const W = await hasta(() => { const w = marco("biogeopolis"); return w && w.BG && w; }, 30000), d = W.document;
+    // La ciudad: del color del fondo (aún sin teselas) a muchos colores
+    const x = d.querySelector("#c").getContext("2d");
+    const colores = () => { const s = new Set(), p = x.getImageData(0, 0, 900, 600).data; for (let i = 0; i < p.length; i += 4 * 97) s.add(p[i] + "," + p[i + 1] + "," + p[i + 2]); return s.size; };
+    await hasta(() => colores() > 200, 30000);
+    const gente = W.BG.people.length, antes = JSON.stringify(W.BG.people.map((p) => p.x));
+    await hasta(() => JSON.stringify(W.BG.people.map((p) => p.x)) !== antes, 10000);
+    const z = W.BG.cam.z; d.querySelector("#zin").click(); const cerca = W.BG.cam.z > z * 1.5;
+    d.querySelector("#volver").click();
+    await hasta(() => location.hash === "#inicio" && $("#marcos").classList.contains("oculto"));
+    // Ni token ni repositorio por ninguna parte
+    location.hash = "#cuenta/acerca"; await hasta(() => /taberna-data-dev/.test($("#vista").textContent));
+    location.hash = "#cuenta/seguridad"; await hasta(() => /Token de Taberna/.test($("#vista").textContent));
+    return estado === "No guarda datos" && gente > 2000 && cerca && !/Token de Biogeópolis/.test($("#vista").textContent);`));
+
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();
   await G.abrir(URL_SUITE + "apps/ironrack/");

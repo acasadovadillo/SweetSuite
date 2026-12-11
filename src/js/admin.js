@@ -126,7 +126,8 @@
     });
     return nuevo;
   }
-  // Los tokens que hay que crear en GitHub para lo que es nuevo
+  // Los tokens que hay que crear en GitHub para lo que es nuevo (una app que
+  // no guarda datos no lleva)
   // Sin tildes ni espacios, que GitHub no los quiere en el nombre de un token
   const sinTildes = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "");
   const nombreToken = (...partes) => partes.map((p, i) => (i === 0 && partes.length === 3 ? sinTildes(p).toUpperCase()
@@ -145,11 +146,11 @@
     (despues.cuentas || []).forEach((c) => {
       if (c.tipo === "persona") {
         (c.apps || []).forEach((a) => {
-          if (!tiene(antes, c.usuario, a)) lista.push({ nombre: nombreToken(c.nombre, appDe(a).nombre), para: c.nombre, app: appDe(a).nombre, acceso: acceso(a) });
+          if (!tiene(antes, c.usuario, a) && !appDe(a).sinDatos) lista.push({ nombre: nombreToken(c.nombre, appDe(a).nombre), para: c.nombre, app: appDe(a).nombre, acceso: acceso(a) });
         });
       } else if (c.tipo === "organizacion") {
         (c.apps || []).forEach((a) => (c.representantes || []).forEach((r) => {
-          if (!tiene(despues, c.usuario, a, r) || tiene(antes, c.usuario, a, r)) return;
+          if (appDe(a).sinDatos || !tiene(despues, c.usuario, a, r) || tiene(antes, c.usuario, a, r)) return;
           const p = (despues.cuentas || []).find((x) => x.usuario === r) || { nombre: r };
           lista.push({ nombre: nombreToken(c.usuario, p.nombre, appDe(a).nombre), para: p.nombre + " (" + c.nombre + ")", app: appDe(a).nombre, acceso: acceso(a) });
         }));

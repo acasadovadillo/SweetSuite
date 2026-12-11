@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- No habla con nadie: ni manda ni pide nada fuera de este sitio -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; script-src 'self'">
+  <title>Biogeópolis</title>
+  <meta name="description" content="La ciudad de la Biología y la Geología: un mapa animado para pasear.">
+  <meta name="theme-color" content="#0e1015">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/css/ciudad.css">
+</head>
+<body>
+  <canvas id="c" role="img" aria-label="Mapa animado de Biogeópolis"></canvas>
+  <div id="panel">
+    <h1>BIOGEÓPOLIS</h1>
+    <p>Rueda del ratón o pellizco: ampliar · Arrastra: moverte · Pasa el ratón por encima de alguien para ver quién es.</p>
+    <div class="row">
+      <button id="volver">SweetSuite</button>
+      <button id="zin" aria-label="Ampliar">+</button>
+      <button id="zout" aria-label="Reducir">−</button>
+      <button id="home">Ver todo</button>
+      <button id="pause" aria-pressed="false">Pausa</button>
+      <button id="names" aria-pressed="false">Científicos</button>
+    </div>
+  </div>
+  <div id="tip"></div>
+  <div id="zoom">100 %</div>
+  <script src="src/js/suite-puente.js"></script>
+  <script src="src/js/datos.js"></script>
+  <script src="src/js/ciudad.js"></script>
+</body>
+</html>

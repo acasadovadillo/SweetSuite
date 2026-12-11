@@ -36,10 +36,20 @@
       "acento": "#f6b94b",
       "icono": "apps/taberna/img/icono.svg",
       "iconoApple": "apps/taberna/img/icono-180.png"
+    },
+    {
+      "id": "biogeopolis",
+      "nombre": "Biogeópolis",
+      "descripcion": "La ciudad de la Biología y la Geología: un mapa animado para pasear.",
+      "ruta": "apps/biogeopolis/",
+      "acento": "#50c99c",
+      "icono": "apps/biogeopolis/img/icono.svg",
+      "iconoApple": "apps/biogeopolis/img/icono-180.png",
+      "sinDatos": true
     }
   ],
   "cuentas": [
-    { "usuario": "alberto", "nombre": "Alberto", "tipo": "persona", "apps": ["solvento", "ironrack", "taberna"] },
+    { "usuario": "alberto", "nombre": "Alberto", "tipo": "persona", "apps": ["solvento", "ironrack", "taberna", "biogeopolis"] },
     { "usuario": "hafsa", "nombre": "Hafsa", "tipo": "persona", "apps": ["solvento", "ironrack"] },
     { "usuario": "abies", "nombre": "ABIES", "tipo": "organizacion", "apps": ["solvento", "agora"], "representantes": ["alberto", "nhara", "lauracoloradopedrero", "raquelgonzalezalgaba"], "cargos": {"alberto": "Tesorería", "nhara": "Vicetesorería", "lauracoloradopedrero": "Presidencia", "raquelgonzalezalgaba": "Vicepresidencia"}, "accesos": {"solvento": ["alberto", "nhara"], "agora": ["alberto", "nhara", "lauracoloradopedrero", "raquelgonzalezalgaba"]} },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },

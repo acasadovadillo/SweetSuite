@@ -245,6 +245,13 @@ await prueba("dice qué tokens crear para lo nuevo, sin tildes y solo sobre su r
   return t.map((x) => x.nombre).sort().join() === "ABIES-Lucia-Agora,ABIES-Lucia-Solvento,Lucia-Solvento" &&
     t.every((x) => x.acceso.join() === (x.app === "Agora" ? "Agora-Data" : "Solvento-Data,Solvento-Price-Update"));
 });
+await prueba("una app que no guarda datos no pide token", () => {
+  const con = JSON.parse(JSON.stringify(cat));
+  con.apps.push({ id: "paseo", nombre: "Paseo", sinDatos: true });
+  let c = AD.alta(con, { usuario: "lucia", nombre: "Lucía", tipo: "persona", apps: ["paseo", "solvento"] });
+  c = AD.editar(c, "abies", { apps: ["solvento", "agora", "paseo"] });
+  return AD.validar(c).length === 0 && AD.tokensQueCrear(con, c, {}).map((x) => x.nombre).join() === "Lucia-Solvento";
+});
 await prueba("el cargo de cada representante: solo de la lista y solo de quien representa", () => {
   let c = AD.alta(cat, { usuario: "lucia", nombre: "Lucía", tipo: "persona", apps: ["solvento"] });
   c = AD.editar(c, "abies", { representantes: ["alberto", "lucia"], cargos: { alberto: "Presidencia", lucia: "Tesorería", nadie: "Vocalía" } });

@@ -1,0 +1,30 @@
+/* Biogeópolis — El mapa a toda la pantalla y, encima, el panel */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d3c8b3; font-family: "Open Sans", "Segoe UI", system-ui, sans-serif; }
+canvas { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+canvas.drag { cursor: grabbing; }
+#panel { position: fixed; top: 14px; left: 14px; background: #fffaf0; border: 3px solid #3a2d27; border-radius: 14px;
+         padding: 10px 14px 12px; box-shadow: 0 4px 0 rgba(58,45,39,.25); max-width: 330px; color: #3a2d27; }
+#panel h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
+#panel p { margin: 4px 0 8px; font-size: 13px; line-height: 1.35; }
+#panel .row { display: flex; gap: 6px; flex-wrap: wrap; }
+button { font: inherit; font-size: 14px; font-weight: 700; color: #3a2d27; background: #f3e9d6; border: 2px solid #3a2d27;
+         border-radius: 9px; padding: 6px 10px; min-width: 44px; min-height: 40px; cursor: pointer; }
+button:hover { background: #ffe7b8; }
+button[aria-pressed="true"] { background: #b8432f; color: #fff; }
+#tip { position: fixed; pointer-events: none; background: #3a2d27; color: #fffaf0; font-size: 14px; font-weight: 700;
+       padding: 5px 9px; border-radius: 8px; display: none; white-space: nowrap; }
+#zoom { position: fixed; right: 14px; bottom: 14px; background: #fffaf0; border: 2px solid #3a2d27; border-radius: 9px;
+        padding: 4px 10px; font-size: 13px; font-weight: 700; color: #3a2d27; }
+button:focus-visible { outline: 3px solid #b8432f; outline-offset: 2px; }
+/* Sin quedar bajo la hora del iPhone ni bajo su barra de abajo */
+#panel { top: calc(14px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); }
+#zoom { bottom: calc(14px + env(safe-area-inset-bottom)); }
+/* En el teléfono manda el mapa: solo los botones, en una tira abajo */
+@media (max-width: 640px) {
+  #panel { top: auto; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: none; padding: 8px; }
+  #panel h1, #panel p { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  #panel .row { justify-content: center; }
+  #zin, #zout { display: none; }        /* para eso está el pellizco */
+  #panel button { font-size: 13px; padding: 6px 8px; }
+  #zoom { bottom: auto; right: 8px; top: calc(8px + env(safe-area-inset-top)); }
+}

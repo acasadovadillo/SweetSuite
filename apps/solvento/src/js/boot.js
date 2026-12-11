@@ -159,6 +159,7 @@
   const ICONOS_APPS = {
     inicio: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
     ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+    biogeopolis: '<path d="m12 12.5 8.5 4-8.5 4-8.5-4Z"/><path d="M12 16.5V9"/><path d="M12 9.5c0-3.6 2.2-5.7 6-6.2.2 3.8-1.9 6.2-6 6.2Z"/><path d="M12 12.5c0-2.5-1.6-4.2-4.5-4.6 0 2.8 1.6 4.6 4.5 4.6Z"/>',
     agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>',
     taberna: '<path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9L12 2.5Z"/><circle cx="9.5" cy="9.5" r="1.1"/><circle cx="14.5" cy="9.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="9.5" cy="14.5" r="1.1"/><circle cx="14.5" cy="14.5" r="1.1"/>',
   };

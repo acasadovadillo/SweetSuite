@@ -25,7 +25,7 @@
 (function () {
   "use strict";
   const E = window.SweetEntorno, L = window.SweetLlavero, T = window.SweetTema;
-  const VERSION = "1.21.0";
+  const VERSION = "1.22.0";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
@@ -69,7 +69,8 @@
   // La cuenta Admin: una y solo una (si hubiera dos en cuentas.json, ninguna vale)
   const esAdmin = (c) => !!c && c.tipo === "admin" && CAT.cuentas.filter((x) => x.tipo === "admin").length === 1;
   // Los tokens de la cuenta: los de sus apps y, para el Admin, el suyo
-  const conToken = (c) => misAppsDe(c).concat(esAdmin(c) ? [{ id: "admin", nombre: "Admin" }] : []);
+  // (las que no guardan datos, «sinDatos» en cuentas.json, no llevan token)
+  const conToken = (c) => misAppsDe(c).filter((a) => !a.sinDatos).concat(esAdmin(c) ? [{ id: "admin", nombre: "Admin" }] : []);
   // El usuario con el que cada app guarda el token: en una empresa, uno por representante
   const usuarioToken = () => S.cuenta.usuario + (S.representante ? "@" + S.representante.usuario : "");
   const iniciales = (n) => String(n || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -101,6 +102,7 @@
   };
   function estadoDe(id) {
     if (S.estados[id]) return S.estados[id];
+    if (appDe(id).sinDatos) return { estado: "", texto: "No guarda datos" };
     const m = MARCAS[id], u = S.cuenta.usuario;
     if (m && ls.get(m.pendiente(u)) === "1") return { estado: "pendiente", texto: "Cambios sin subir a GitHub" };
     if (m && !ls.get(m.token(u))) return { estado: "", texto: "Sin token: solo en este dispositivo" };
@@ -1106,6 +1108,7 @@
       const tk = avisoToken(a.id);
       if (t) t.innerHTML = `<i class="punto ${e.estado || ""}"></i>${esc(e.texto)}` +
         (tk ? `<span class="aviso-token"><i class="punto ${diasToken(a.id) < 0 ? "error" : "pendiente"}"></i>${esc(tk)}</span>` : "");
+      if (a.sinDatos) return;              // no tiene nada que guardar: no cuenta
       if (e.estado === "error") peor = "error";
       else if (e.estado === "pendiente" && peor !== "error") peor = "pendiente";
       else if (e.estado !== "ok" && peor === "ok") peor = "";
@@ -1216,7 +1219,7 @@
     acerca: () => `<div class="tarjeta filas">
         ${fila("Versión", "", `<code>SweetSuite ${VERSION}</code>`)}
         ${fila("Dónde están tus datos", "Cada app en su repositorio privado de GitHub, cifrada en tu dispositivo antes de salir: " +
-          misApps().map((a) => `<code>${esc(E.repos[a.id].repo)}</code>`).join(", ") + ".", "", "apilar")}
+          misApps().filter((a) => !a.sinDatos).map((a) => `<code>${esc(E.repos[a.id].repo)}</code>`).join(", ") + ".", "", "apilar")}
         ${E.prod ? "" : fila("Entorno", "Desarrollo: nada sale de este ordenador.", "<code>desarrollo</code>")}
       </div>`,
   };
