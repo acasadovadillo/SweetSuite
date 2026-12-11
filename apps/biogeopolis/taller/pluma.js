@@ -135,8 +135,8 @@ function pinta(x, y, w, h, k, o = {}) {
   if (!o.sinCosas) for (const p of COSAS) if (toca(p)) echa(p);
   if (!o.mascara) {
     // Los bordes, algo más oscuros, y el grano del papel
-    const g = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); g.addColorStop(0, "rgba(60,35,40,0)"); g.addColorStop(1, "rgba(60,35,40,.26)"); c.fillStyle = g; c.fillRect(x, y, w, h);
-    c.setTransform(1, 0, 0, 1, -(x * k) % 512, -(y * k) % 512); c.fillStyle = c.createPattern(grano, "repeat"); c.fillRect(-600, -600, l.width + 1800, l.height + 1800);
+    const g = c.createRadialGradient((X0 + X1) / 2, H / 2, H * 0.75, (X0 + X1) / 2, H / 2, W * 0.62); g.addColorStop(0, "rgba(60,35,40,0)"); g.addColorStop(1, "rgba(60,35,40,.13)"); c.fillStyle = g; c.fillRect(x, y, w, h);
+    c.setTransform(1, 0, 0, 1, -((x * k) % 512 + 512) % 512, -(y * k) % 512); c.fillStyle = c.createPattern(grano, "repeat"); c.fillRect(-600, -600, l.width + 1800, l.height + 1800);
   }
   return l;
 }

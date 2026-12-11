@@ -1112,6 +1112,8 @@ async function main() {
     const gente = W.BG.people.length, antes = JSON.stringify(W.BG.people.map((p) => p.x));
     await hasta(() => JSON.stringify(W.BG.people.map((p) => p.x)) !== antes, 10000);
     const z = W.BG.cam.z; d.querySelector("#zin").click(); const cerca = W.BG.cam.z > z * 1.5;
+    // Por mucho que se aleje, el mapa llena la pantalla
+    for (let i = 0; i < 12; i++) d.querySelector("#zout").click(); const [aw, ah] = W.BIO.niveles[0], sinMargen = aw * W.BG.cam.z >= W.innerWidth - 1 && ah * W.BG.cam.z >= W.innerHeight - 1 && W.BG.cam.x >= 0 && W.BG.cam.y >= 0;
     // El menú lleva a un barrio y, al tocar algo, sale su ficha
     d.querySelector("#b-barrios").click(); const barrios = d.querySelectorAll("#l-barrios button");
     const x0 = W.BG.cam.x; barrios[0].click(); await hasta(() => W.BG.cam.x !== x0);
@@ -1124,7 +1126,7 @@ async function main() {
     // Ni token ni repositorio por ninguna parte
     location.hash = "#cuenta/acerca"; await hasta(() => /taberna-data-dev/.test($("#vista").textContent));
     location.hash = "#cuenta/seguridad"; await hasta(() => /Token de Taberna/.test($("#vista").textContent));
-    return estado === "No guarda datos" && gente > 200 && cerca && barrios.length === 35 && ficha && !/Token de Biogeópolis/.test($("#vista").textContent);`));
+    return estado === "No guarda datos" && gente > 200 && cerca && barrios.length === 45 && ficha && sinMargen && !/Token de Biogeópolis/.test($("#vista").textContent);`));
 
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();

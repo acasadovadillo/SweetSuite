@@ -22,7 +22,7 @@ function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   VW = innerWidth; VH = innerHeight;
   cv.width = VW * DPR; cv.height = VH * DPR;
-  zmin = Math.min(VW / L0W, VH / L0H);
+  zmin = Math.max(VW / L0W, VH / L0H);   // el mapa llena siempre la pantalla: sin márgenes
 }
 function home() {
   cam.z = Math.max(VW / L0W, VH / L0H);
@@ -62,7 +62,7 @@ function tile(k, tx, ty) {
   const key = k + "/" + tx + "_" + ty;
   let im = cache.get(key);
   if (!im) {
-    im = new Image(); im.decoding = "async"; im.src = "tiles/" + key + ".jpg";
+    im = new Image(); im.decoding = "async"; im.src = "tiles/" + key + ".jpg?v=" + B.sello;
     cache.set(key, im);
     if (cache.size > 900) { const first = cache.keys().next().value; cache.delete(first); }
   }
@@ -136,6 +136,16 @@ const SAY = {
   biotec: ["¡La oveja Dolly!", "Maíz transgénico", "PCR en marcha"],
   residuos: ["¡Al contenedor amarillo!", "¿Y esto dónde va?", "Reducir, reutilizar, reciclar"],
   microscopico: ["¡Un tardígrado!", "Las diatomeas tienen sílice", "Al microscopio"],
+  polos: ["¿Y los osos?", "¡Qué rasca!", "Nueve décimas partes, debajo"],
+  abisal: ["¡Mira, un calamar!", "Aquí abajo no llega la luz", "¿Eso es un kraken?"],
+  selva: ["¡Un guacamayo!", "Cuidado con las hormigas", "Aquí llueve todos los días"],
+  dinos: ["¡Que viene el velocirraptor!", "Las gallinas son dinosaurios", "¿Eso es un meteorito?"],
+  dehesa: ["¡Son gigantes!", "Este jamón empezó en una bellota", "El corcho se saca cada nueve años"],
+  espacio: ["¿Hay vida en Marte?", "Un pequeño paso…", "¿Y las patatas?"],
+  clima: ["No hay planeta B", "Yo, en bici", "El CO₂ no deja de subir"],
+  inmunidad: ["¡A por ese virus!", "Los anticuerpos encajan como una llave", "Este ya lo conozco"],
+  nutricion: ["¡Allá voy!", "Siete metros de tobogán", "Mastica bien"],
+  museo: ["¡Un mamut!", "No se toca", "¿Dónde está el autobús?"],
   calle: ["¿Vamos al volcán?", "¡Qué ciudad tan grande!", "¿Dónde está la célula?", "¡Hola!"]
 };
 
@@ -153,13 +163,14 @@ function barrioDe(x, y) { let m = 1e9, id = "calle"; for (const b of B.barrios) 
 
 const people = [];
 for (const s of B.sabios) people.push({ x: s.x, y: s.y, sabio: s, L: Object.assign(Gente.alguien(Math.random), { mochila: 0, gorro: 0, bufanda: 0, barba: 0, gafas: 0, corto: 0, prop: 0, mc: 0 }, s.L), tema: s.b, pose: s.pose, modo: "quieto", reloj: Math.random() * 5, iz: Math.random() < 0.5, n: people.length * 1.7, fase: 0, v: 0 });
-for (let k = 0; k < 20000 && people.length < 320; k++) {
+for (let k = 0; k < 30000 && people.length < 440; k++) {
   const x = Math.random() * B.W, y = Math.random() * B.H;
   if (!libre(x, y) || people.some((p) => Math.abs(p.x - x) < 24 && Math.abs(p.y - y) < 14)) continue;
   const tema = barrioDe(x, y), L = Gente.alguien(Math.random);
   if (["celula", "genetica", "biomoleculas", "microscopico", "microbios", "salud", "biotec"].includes(tema) && Math.random() < 0.5) { L.ropa = "bata"; L.mochila = 0; }
   if (["recursos", "riesgos", "karst", "residuos"].includes(tema) && Math.random() < 0.4) { L.gorro = "casco"; }
-  if (tema === "montana") { L.ropa = "abrigo"; L.gorro = "lana"; L.corto = 0; }
+  if (tema === "montana" || tema === "polos") { L.ropa = "abrigo"; L.gorro = "lana"; L.corto = 0; }
+  if (tema === "espacio" && y < 600 && x > 6080) Object.assign(L, { ropa: "abrigo", cam: "#f3efe6", pan: "#e4dfd4", zap: "#8d949c", mochila: "#c9c4ba", gorro: 0, bufanda: 0, prop: 0, escafandra: 1 });
   people.push({ x, y, L, tema, pose: "pie", modo: "quieto", reloj: Math.random() * 5, iz: Math.random() < 0.5, n: people.length * 1.7, fase: 0, v: 20 + Math.random() * 16 });
 }
 people.sort((a, b) => a.y - b.y);
@@ -192,13 +203,24 @@ function update(p, dt) {
     p.dice = list[k]; p.diceT = 3.5;
   }
 }
-const LEJOS = 0.5;
-function estampa(p, clave, paso, t) {
-  const e = LEJOS * DPR;
-  if (!p.cv) p.cv = document.createElement("canvas");
-  p.cv.width = 110 * e; p.cv.height = 130 * e; p.clave = clave; p.dpr = DPR;
-  const x = p.cv.getContext("2d"); x.scale(e, e); x.translate(55, 115);
-  Gente.persona(x, p.L, { pose: p.pose, t: p.pose === "saluda" ? t : 0, f: paso * 0.7854, n: p.n });
+// De lejos, cada postura se dibuja una vez y se guarda en una lámina grande
+// (los lienzos pequeños van sin tarjeta gráfica, y con tanta gente se nota)
+const LEJOS = 0.5, LADO = 2048, MAX_LAMINAS = 8;
+const laminas = [];
+let gAn = 0, gAl = 0, gE = 0, gUsadas = 0, cupo = 0;
+function vaciaLaminas() {
+  gE = LEJOS * Math.min(DPR, 1.5); gAn = Math.ceil(110 * gE); gAl = Math.ceil(130 * gE); gUsadas = 0;
+  for (const l of laminas) l.clearRect(0, 0, LADO, LADO);
+  for (const p of people) { p.guar = {}; p.ult = null; }
+}
+function estampa(p, clave, f, t) {
+  const col = Math.floor(LADO / gAn), fil = Math.floor(LADO / gAl), n = gUsadas++, k = Math.floor(n / (col * fil));
+  if (!laminas[k]) { const c = document.createElement("canvas"); c.width = c.height = LADO; laminas[k] = c.getContext("2d"); }
+  const m = n % (col * fil), u = m % col * gAn, v = Math.floor(m / col) * gAl, x = laminas[k];
+  x.save(); x.beginPath(); x.rect(u, v, gAn, gAl); x.clip(); x.translate(u, v); x.scale(gE, gE); x.translate(55, 115);
+  Gente.persona(x, p.L, { pose: p.pose, t, f, n: p.n });
+  x.restore();
+  return p.guar[clave] = { c: x.canvas, u, v };
 }
 function pintaPersona(p, sx, sy, s, t) {
   if (s * 64 < 9) { // muy lejos: una motita
@@ -206,12 +228,15 @@ function pintaPersona(p, sx, sy, s, t) {
     ctx.fillStyle = p.L.piel; ctx.fillRect(sx - 8 * s, sy - 62 * s, 16 * s, 18 * s);
     return;
   }
-  if (s < LEJOS) { // lejos: su estampa, que se repinta solo cuando cambia de postura
-    const paso = p.pose === "anda" ? Math.floor(p.fase / 0.7854) % 8 : 0, clave = p.pose + paso + (p.modo !== "anda" && p.pose === "saluda" ? Math.floor(t * 6) % 4 : 0);
-    if (p.clave !== clave || p.dpr !== DPR) estampa(p, clave, paso, t);
-    ctx.save(); ctx.translate(sx, sy); ctx.scale(p.iz ? -s : s, s);
-    ctx.drawImage(p.cv, -55, -115, 110, 130);
-    ctx.restore(); return;
+  if (s < LEJOS) {
+    const anda = p.pose === "anda", paso = anda ? Math.floor(p.fase / 1.5708) % 4 : p.pose === "saluda" ? Math.floor(t * 5) % 2 : 0, clave = p.pose + paso;
+    let g = p.guar && p.guar[clave];
+    if (!g && cupo > 0) { cupo--; g = estampa(p, clave, anda ? paso * 1.5708 : 0, p.pose === "saluda" ? 0.2 + paso * 0.39 : 0); }
+    if (g) p.ult = g; else g = p.ult;
+    if (!g) return;
+    ctx.setTransform(p.iz ? -s * DPR : s * DPR, 0, 0, s * DPR, sx * DPR, sy * DPR);
+    ctx.drawImage(g.c, g.u, g.v, gAn, gAl, -55, -115, gAn / gE, gAl / gE);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); return;
   }
   ctx.save(); ctx.translate(sx, sy); ctx.scale(p.iz ? -s : s, s);
   Gente.persona(ctx, p.L, { pose: p.pose, t, f: p.fase, n: p.n });
@@ -236,7 +261,7 @@ const GLOBO = [["M-12 -47C-70 -90 -66 -170 0 -170C66 -170 70 -90 12 -47Z", "#3f7
 const pasajero = Gente.alguien(Math.random);
 function aPantalla(x, y) { return [(x * F - cam.x) * cam.z, (y * F - cam.y) * cam.z]; }
 function pintaVelero(t) {
-  const k = (Math.sin(t * 0.05) + 1) / 2, iz = Math.cos(t * 0.05) < 0, s = cam.z * F, [sx, sy] = aPantalla(640 + 330 * k, 330 - 180 * k);
+  const k = (Math.sin(t * 0.05) + 1) / 2, iz = Math.cos(t * 0.05) < 0, s = cam.z * F, [sx, sy] = aPantalla(640 - B.x0 + 330 * k, 330 - 180 * k);
   if (sx < -90 || sy < -10 || sx > VW + 90 || sy > VH + 120) return;
   ctx.save(); ctx.translate(sx, sy + Math.sin(t * 1.8) * 1.6 * s); ctx.scale(iz ? -s : s, s); ctx.rotate(Math.sin(t * 1.3) * 0.03);
   ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(1, -92); ctx.stroke();
@@ -279,7 +304,7 @@ function drawBirds(t, dt) {
 
 // ---------- el humo del volcán y las chimeneas, y el chorro de la ballena ----------
 const parts = [];
-const emit = [["humo", 2900, 218], ["vapor", 4613, 2200], ["vapor", 4648, 2216], ["chorro", 188, 196], ["fogata", 200, 1494]].map(([tipo, x, y]) => ({ tipo, x, y, t: Math.random() * 5 }));
+const emit = [["humo", 2900, 218], ["vapor", 4613, 2200], ["vapor", 4648, 2216], ["chorro", 188, 196], ["fogata", 200, 1494]].map(([tipo, x, y]) => ({ tipo, x: x - B.x0, y, t: Math.random() * 5 }));
 function updEmit(dt) {
   for (const e of emit) {
     e.t += dt; const pon = (o) => parts.push(Object.assign({ x: e.x, y: e.y, vx: 0, vy: 0, g: 0, r: 5, gr: 0, edad: 0, vida: 1, col: "#fff" }, o)), al = (n) => (Math.random() - .5) * n;
@@ -342,6 +367,7 @@ let mouse = { x: -1, y: -1 };
 const tip = $("tip"), zoomLbl = $("zoom");
 // Detrás de otra app de SweetSuite el marco sigue vivo: ahí no se pinta, que gasta batería
 const marco = (() => { try { return window.frameElement; } catch (e) { return null; } })();
+let zoomTxt = "";
 function frame(now) {
   if (marco && !marco.classList.contains("activo")) { last = now; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -357,6 +383,9 @@ function frame(now) {
     if (sx < -60 || sx > VW + 60 || sy < -10 || sy > VH + 110 * s + 20) continue;
     p.sx = sx; p.sy = sy; vis.push(p);
   }
+  // Las estampas nuevas se reparten entre fotogramas; si se llenan las láminas, se empieza de cero
+  if (s < LEJOS && (gE !== LEJOS * Math.min(DPR, 1.5) || gUsadas + 60 > MAX_LAMINAS * Math.floor(LADO / gAn) * Math.floor(LADO / gAl))) vaciaLaminas();
+  cupo = 60;
   for (const p of vis) pintaPersona(p, p.sx, p.sy, s, T);
   drawParts();
   // Dónde hay algo que contar: un punto que late
@@ -375,7 +404,8 @@ function frame(now) {
   cv.classList.toggle("toca", !!h);
   if (h) { tip.style.display = "block"; tip.textContent = h.titulo; tip.style.left = Math.min(mouse.x + 14, VW - tip.offsetWidth - 8) + "px"; tip.style.top = (mouse.y + 16) + "px"; }
   else tip.style.display = "none";
-  zoomLbl.textContent = Math.round(cam.z / Math.max(VW / L0W, VH / L0H) * 100) + " %";
+  const pct = Math.round(cam.z / Math.max(VW / L0W, VH / L0H) * 100) + " %";
+  if (pct !== zoomTxt) zoomLbl.textContent = zoomTxt = pct;
   requestAnimationFrame(frame);
 }
 

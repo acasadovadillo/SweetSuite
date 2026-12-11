@@ -2,7 +2,7 @@
 :root { --tinta: #2b211c; --papel: #fdf6e3; --rojo: #b8371f; --borde: #cf4a2f; --sombra: 0 4px 0 rgba(43, 33, 28, .28); --arriba: env(safe-area-inset-top, 0px); --abajo: env(safe-area-inset-bottom, 0px); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #a08a74; color: var(--tinta); font-family: "Chalkboard SE", "Segoe Print", "Comic Sans MS", system-ui, sans-serif; }
-canvas { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; outline: none; }
+canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; outline: none; }
 canvas.toca { cursor: pointer; }
 canvas.drag { cursor: grabbing; }
 [hidden] { display: none !important; }

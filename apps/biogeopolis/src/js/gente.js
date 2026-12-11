@@ -140,6 +140,7 @@ const Gente = (() => {
     else if (pr === "movil") poli([[-2, -6], [4, -7], [5, 2], [-1, 3]], "#3a4250");
     else if (pr === "flor") { x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, 2); x.lineTo(3, -10); x.stroke(); for (let k = 0; k < 5; k++) bola(3 + Math.cos(k * 1.257) * 3.4, -12 + Math.sin(k * 1.257) * 3.4, 2.4, "#e86fa0", 0.9); bola(3, -12, 1.8, "#f0c53a", 0); }
     x.restore();
+    if (L.escafandra) { x.globalAlpha = 0.4; bola(2, -53, 18, "#cfeaf6", 2, 17); x.globalAlpha = 1; x.lineWidth = 2; x.strokeStyle = "#fff"; x.beginPath(); x.ellipse(-2, -53, 13, 12, 0, 3.4, 4.5); x.stroke(); x.strokeStyle = INK; x.lineWidth = 1.5; }
     if (pr === "prismaticos") { poli([[4, -55], [17, -55], [17, -49.5], [4, -49.5]], "#3a4250"); }
     x.restore();
     x.restore();
