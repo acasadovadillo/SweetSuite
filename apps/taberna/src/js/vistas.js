@@ -448,5 +448,5 @@
   };
 
   const ponerUltima = (t) => { ultima = t; };
-  TB.personajes = { ficha, iniciales, tirar, rodar, resultadoHtml, claseResultado, ponerUltima, tipoNombre, lista: personajes, MONEDA, buscar(t) { buscado = t; filtro = ""; if (location.hash !== "#personajes") location.hash = "#personajes"; else TB.app.render(true); } };
+  TB.personajes = { ficha, iniciales, tirar, rodar, resultadoHtml, claseResultado, ponerUltima, tipoNombre, efectoTexto, lista: personajes, MONEDA, buscar(t) { buscado = t; filtro = ""; if (location.hash !== "#personajes") location.hash = "#personajes"; else TB.app.render(true); } };
 })();

@@ -7,9 +7,11 @@
  *
  *   1. Tu nombre (el de verdad) y 2. tu personaje: se le manda al máster.
  *   3. En espera hasta que te acepte (o no).
- *   4. Dentro: tu ficha, tu dado y la mesa (el mapa como en la tele, a quién
- *      le toca y las tiradas). Lo pinta todo a partir de lo que manda el
- *      máster; aquí no se guarda nada de la partida.
+ *   4. Dentro: tu ficha, tu dado y la mesa (el mapa con lo que ve tu
+ *      personaje, a quién le toca y las tiradas). Mueves tu ficha tocándola
+ *      y tocando adónde va; en tu turno, atacas y lo terminas; usas lo que
+ *      cura, pides en la tienda y te escribes con el máster a solas. Aquí
+ *      solo se pide: lo decide la Taberna del máster, que lo manda pintado.
  *
  * Lo único que se guarda en este navegador, por partida: quién eres
  * («taberna_jugador_<partida>» = { id, secreto, nombreReal }). Con eso, al
@@ -34,7 +36,8 @@
 
   // ── Estado ──
   const S = { sala: null, clave: null, red: null, en: null, partida: null, yo: null, estado: null, paso: "nombre", nombreReal: "", pj: null,
-    ficha: null, mesa: null, svg: "", dif: "", sonido: false, zoom: 1, dentro: false, conexion: "conectando", tocaba: false, activoAntes: null };
+    ficha: null, mesa: null, svg: "", dif: "", sonido: false, zoom: 1, dentro: false, conexion: "conectando", tocaba: false, activoAntes: null,
+    sel: false, objetivo: null, vistos: null };
 
   // ── Arranque: el enlace ──
   function leerEnlace() {
@@ -186,7 +189,7 @@
       $("#app").hidden = false;
       $("#marca").innerHTML = LOGO;
       $("#b-sonido").innerHTML = ALTAVOZ(S.sonido);
-      $("#juego").innerHTML = `<div class="banner-turno" id="te-toca" hidden></div>
+      $("#juego").innerHTML = `<section class="tarjeta mi-turno" id="mi-turno" aria-label="Tu turno" hidden></section>
         <div class="juego">
           <div class="juego-lado">
             <section class="tarjeta mi-ficha" id="mi-ficha" aria-label="Tu personaje"></section>
@@ -201,10 +204,27 @@
           <section class="juego-mesa" aria-label="La mesa">
             <div class="seccion-cab"><span id="mesa-titulo">La mesa</span><span class="zoom-jugador"><button type="button" class="herr" data-a="zoom" data-d="-1" aria-label="Alejar el mapa">−</button><button type="button" class="herr" data-a="zoom" data-d="1" aria-label="Acercar el mapa">+</button></span></div>
             <div class="mapa-jugador en-mesa" id="mapa-jugador"></div>
+            <p class="ayuda-mover" id="ayuda-mover" aria-live="polite"></p>
             <header class="tv-cab" id="mesa-cab"></header>
             <ol class="tv-lista" id="mesa-lista"></ol>
           </section>
+          <div class="juego-extra">
+            <section class="tarjeta secretos-jugador" aria-label="Con el máster, a solas">
+              <span class="rotulo">Con el máster, a solas</span>
+              <ol class="secretos" id="mis-secretos" aria-live="polite"></ol>
+              <form id="f-escribir" class="escribir"><input name="texto" maxlength="300" placeholder="Escribe al máster" autocomplete="off" aria-label="Mensaje para el máster" required><button class="btn primario">Mandar</button></form>
+            </section>
+            <section class="tarjeta tienda-jugador" id="mi-tienda" aria-label="La tienda" hidden></section>
+          </div>
         </div>`;
+      $("#f-escribir").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const i = ev.target.texto, t = i.value.trim().slice(0, 300);
+        if (!t) return;
+        if (!enviar({ t: "escribo", texto: t })) { aviso("Sin conexión con el máster"); return; }
+        i.value = "";
+      });
+      $("#mapa-jugador").addEventListener("click", tocarMapa);
       pintarDifs();
       pintarMapa();
     }
@@ -216,7 +236,7 @@
   }
   function salirDelJuego() {
     if (!S.dentro) return;
-    S.dentro = false; S.mesa = null; S.svg = ""; S.ficha = null;
+    S.dentro = false; S.mesa = null; S.svg = ""; S.ficha = null; S.sel = false; S.objetivo = null; S.vistos = null;
     $("#app").hidden = true;
     $("#juego").innerHTML = "";
   }
@@ -240,14 +260,93 @@
         ${(f.estados || []).length ? `<span class="estados">${f.estados.map((e) => `<span class="estado" style="--c:${color(e.color, "#8795a7")}">${esc(e.nombre)}</span>`).join("")}</span>` : ""}</span></div>
       <div class="contador vida"><span class="rotulo">Vida</span><span class="barra-vida" role="meter" aria-valuemin="0" aria-valuemax="${esc(f.max)}" aria-valuenow="${esc(f.vida)}" aria-label="Vida"><i style="width:${pct}%"></i><b>${esc(f.vida)} / ${esc(f.max)}</b></span></div>
       <div class="contador oro"><span class="rotulo">Oro</span><b class="oro-cifra">${MONEDA}${esc(f.oro)}</b></div>
-      ${(f.objetos || []).length ? `<div class="objetos">${f.objetos.map((o) => `<span class="objeto">${esc(o.nombre)}${o.cantidad > 1 ? " ×" + esc(o.cantidad) : ""}</span>`).join("")}</div>` : '<p class="suave nada">Aún no llevas nada.</p>'}
+      ${(f.objetos || []).length ? `<div class="objetos">${f.objetos.map((o) => `<span class="objeto">${esc(o.nombre)}${o.cantidad > 1 ? " ×" + esc(o.cantidad) : ""}${o.usar ? ` <button type="button" class="enlace" data-a="usar" data-id="${esc(o.id)}">Usar</button>` : ""}</span>`).join("")}</div>` : '<p class="suave nada">Aún no llevas nada.</p>'}
       ${f.notas ? `<p class="suave notas-p">${esc(f.notas)}</p>` : ""}`;
     // ¡Te toca!
     const toca = !!f.leToca;
-    $("#te-toca").hidden = !toca;
-    $("#te-toca").textContent = toca ? "¡Te toca!" : "";
-    if (toca && !S.tocaba) { banner("¡Te toca, " + f.nombre + "!"); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
+    if (toca && !S.tocaba) { banner("¡Te toca, " + f.nombre + "!"); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); S.objetivo = null; }
     S.tocaba = toca;
+    pintarTurno();
+    pintarTienda();
+    pintarSecretos();
+    pintarAyuda();
+  }
+
+  // ── Tu turno: a quién atacar, y terminarlo ──
+  function pintarTurno() {
+    const f = S.ficha, caja = $("#mi-turno");
+    if (!caja) return;
+    caja.hidden = !(f && f.leToca);
+    if (caja.hidden) { caja.innerHTML = ""; return; }
+    const xs = f.objetivos || [];
+    if (S.objetivo && !xs.some((o) => o.id === S.objetivo)) S.objetivo = null;
+    const sel = xs.find((o) => o.id === S.objetivo), atacando = Date.now() - (S.atacando || 0) < 1600;
+    caja.innerHTML = `<h2>¡Te toca!</h2>
+      ${xs.length ? `<span class="rotulo">Atacar a</span>
+        <div class="objetivos" role="radiogroup" aria-label="A quién atacas">${xs.map((o) => `<button type="button" class="objetivo ${o.id === S.objetivo ? "activo" : ""} ${o.enemigo ? "" : "amigo"}" role="radio" aria-checked="${o.id === S.objetivo}" data-a="objetivo" data-id="${esc(o.id)}">${fichaHtml(o)}<span><b>${esc(o.nombre)}</b><small>defensa ${esc(o.defensa)}${o.enemigo ? "" : " · de los tuyos"}</small></span></button>`).join("")}</div>
+        <button type="button" class="btn primario grande ancho" data-a="atacar" ${sel && !atacando ? "" : "disabled"}>${atacando ? "Atacando…" : sel ? "Atacar a " + esc(sel.nombre) : "Elige a quién atacas"}</button>`
+        : '<p class="suave">No ves a nadie a quien atacar.</p>'}
+      <p class="suave nota-turno">${f.mover === "si" ? "También puedes moverte, tirar el dado o usar algo." : "También puedes tirar el dado o usar algo."}</p>
+      <button type="button" class="btn ancho" data-a="paso">Terminar mi turno</button>`;
+  }
+
+  // ── La tienda: se pide y el máster vende (o no) ──
+  function pintarTienda() {
+    const f = S.ficha, caja = $("#mi-tienda");
+    if (!caja) return;
+    const xs = (f && f.tienda) || null;
+    caja.hidden = !xs || !xs.length;
+    if (caja.hidden) { caja.innerHTML = ""; return; }
+    const pedidos = f.pedidos || [];
+    caja.innerHTML = `<span class="rotulo">Tienda</span><ul class="lista-tienda">${xs.map((o) => {
+      const ped = pedidos.find((x) => x.objeto === o.id), falta = (o.precio || 0) - (f.oro || 0);
+      return `<li><span><b>${esc(o.nombre)}</b><small>${esc(o.desc || "")}</small></span><b class="precio">${MONEDA}${esc(o.precio)}</b>
+        ${ped ? `<button type="button" class="btn pedido" data-a="anular" data-id="${esc(ped.id)}" title="Anular el pedido">Pedido ✕</button>`
+          : `<button type="button" class="btn" data-a="pedir" data-id="${esc(o.id)}" ${falta > 0 ? `disabled title="Te faltan ${esc(falta)} de oro"` : ""}>${falta > 0 ? "Te faltan " + esc(falta) : "Pedir"}</button>`}</li>`;
+    }).join("")}</ul>${pedidos.length ? '<p class="suave nota">Lo pedido espera a que el máster te lo venda.</p>' : ""}`;
+  }
+
+  // ── A solas con el máster ──
+  function pintarSecretos() {
+    const f = S.ficha, lista = $("#mis-secretos");
+    if (!f || !lista) return;
+    const xs = f.secretos || [];
+    const nuevos = S.vistos ? xs.filter((x) => x.de === "master" && !S.vistos.has(x.id)) : [];
+    S.vistos = new Set(xs.map((x) => x.id));
+    const txt = JSON.stringify(xs.map((x) => x.id));
+    if (lista.dataset.ids !== txt) {
+      lista.dataset.ids = txt;
+      lista.innerHTML = xs.length ? xs.map((x) => `<li class="${x.de === "jugador" ? "mio" : ""}"><p>${esc(x.texto)}</p><time>${x.de === "jugador" ? "Tú" : "El máster"} · ${esc(hora(x.t))}</time></li>`).join("")
+        : '<li class="vacio-secretos suave">Lo que os escribáis aquí solo lo veis el máster y tú.</li>';
+      lista.scrollTop = lista.scrollHeight;
+    }
+    if (nuevos.length) { banner("El máster te ha escrito"); if (navigator.vibrate) navigator.vibrate([40, 30, 40]); if (S.sonido) TB.efectos.rodar(); }
+  }
+  const hora = (t) => { const d = new Date(+t || 0); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+
+  // ── Mover tu ficha: tócala y toca adónde va ──
+  function pintarAyuda() {
+    const el = $("#ayuda-mover"), f = S.ficha;
+    if (!el) return;
+    const mover = f && S.svg ? f.mover : "";
+    if (mover !== "si") S.sel = false;
+    el.textContent = !mover ? "" : mover === "si" ? (S.sel ? "Ahora toca la casilla adonde va" : "Toca tu ficha para moverla") : mover;
+    el.classList.toggle("activa", mover === "si" && S.sel);
+    const g = document.querySelector("#mapa-jugador .ficha-mapa.mia");
+    if (g) g.classList.toggle("sel", S.sel);
+  }
+  function tocarMapa(ev) {
+    const f = S.ficha, svg = $("#mapa-jugador svg");
+    if (!f || f.mover !== "si" || !svg) return;
+    if (ev.target.closest(".ficha-mapa.mia")) { S.sel = !S.sel; pintarAyuda(); return; }
+    if (!S.sel) return;
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const q = pt.matrixTransform(ctm.inverse()), x = Math.floor(q.x / 32), y = Math.floor(q.y / 32);
+    S.sel = false;
+    pintarAyuda();
+    if (!enviar({ t: "muevo", x, y })) aviso("Sin conexión con el máster");
   }
   function pintarDifs() {
     $("#difs").innerHTML = DIFICULTADES.map(([id, n]) => `<button type="button" class="${id === S.dif ? "activo" : ""}" data-a="dif" data-id="${id}" aria-pressed="${id === S.dif}">${n}</button>`).join("");
@@ -289,6 +388,7 @@
     caja.hidden = !S.svg;
     caja.innerHTML = S.svg;
     caja.style.setProperty("--zoom", S.zoom);
+    pintarAyuda();
   }
   const ultimaHtml = (d) => `<span class="rotulo">Última tirada</span><div class="ultima ${esc(d.clase || "")} ${d.critico ? "critico" : d.pifia ? "pifia" : ""}">
     <span class="dado-peque">${esc(d.dado)}</span><span><b>${esc(d.titulo)}</b><small>${esc(d.detalle || "")}</small></span></div>`;
@@ -332,6 +432,20 @@
       setTimeout(() => { b.disabled = !S.en; }, 1600);
       if (S.sonido) TB.efectos.rodar();
     },
+    objetivo: (el) => { S.objetivo = el.dataset.id; pintarTurno(); },
+    atacar() {
+      if (!S.objetivo) return;
+      if (!enviar({ t: "ataco", objetivo: S.objetivo })) { aviso("Sin conexión con el máster"); return; }
+      S.objetivo = null;
+      S.atacando = Date.now();
+      if (S.sonido) TB.efectos.rodar();
+      pintarTurno();
+      setTimeout(pintarTurno, 1700);
+    },
+    paso: () => { if (!enviar({ t: "paso" })) aviso("Sin conexión con el máster"); },
+    usar: (el) => { if (!enviar({ t: "uso", objeto: el.dataset.id })) aviso("Sin conexión con el máster"); },
+    pedir: (el) => { if (!enviar({ t: "compro", objeto: el.dataset.id })) aviso("Sin conexión con el máster"); else el.disabled = true; },
+    anular: (el) => { if (!enviar({ t: "anulo", pedido: el.dataset.id })) aviso("Sin conexión con el máster"); else el.disabled = true; },
     zoom: (el) => {
       S.zoom = Math.max(1, Math.min(3, S.zoom + (+el.dataset.d) * 0.5));
       $("#mapa-jugador").style.setProperty("--zoom", S.zoom);

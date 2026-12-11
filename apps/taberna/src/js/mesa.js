@@ -110,7 +110,7 @@
             </div>${TB.mapa.barraMesa()}${TB.mapa.marco(m, "jugar")}${TB.mapa.panelMesa(m)}`
             : `<div class="tarjeta vacia"><h3>Sin mapa</h3><p class="suave">Se puede jugar sin él. Si quieres uno, píntalo casilla a casilla.</p><a class="btn" href="#mapa">Crear un mapa</a></div>`}
           </div>
-          <div class="mesa-principal solo-master">${part.combate ? panelCombate(part) : panelGrupo()}</div>
+          <div class="mesa-principal solo-master">${TB.invitar ? TB.invitar.htmlJugadores(part) : ""}${part.combate ? panelCombate(part) : panelGrupo()}</div>
           <div class="mesa-dados solo-master">${panelDados(part)}</div>
         </div>`;
     },
@@ -134,7 +134,7 @@
       <span class="rotulo">Estados</span>
       <div class="chips">${R.ESTADOS.map((e) => { const si = R.tiene(p, e.id); return `<button class="chip estado-chip ${si ? "activo" : ""}" style="--c:${e.color}" data-a="hEstado" data-id="${esc(p.id)}" data-e="${e.id}" aria-pressed="${si}" title="${esc(e.desc)}"><i></i>${esc(e.nombre)}</button>`; }).join("")}</div>
       ${objs.length ? `<span class="rotulo">Lleva</span><div class="objetos">${objs.map(({ x, o }) => `<span class="objeto">${esc(o.nombre)}${(x.cantidad || 1) > 1 ? " ×" + x.cantidad : ""}${o.efecto === "curar" ? ` <button class="enlace" data-a="hUsar" data-id="${esc(p.id)}" data-o="${esc(o.id)}">Usar</button>` : ""}</span>`).join("")}</div>` : ""}
-      <div class="botones"><button class="btn" data-a="_cerrar">Cerrar</button><button class="btn primario" data-a="hTirar" data-id="${esc(p.id)}" ${enPie(p) ? "" : "disabled"}>Tirar el dado</button></div>`);
+      <div class="botones"><button class="btn" data-a="_cerrar">Cerrar</button>${TB.invitar ? TB.invitar.botonSecretos(p) : ""}<button class="btn primario" data-a="hTirar" data-id="${esc(p.id)}" ${enPie(p) ? "" : "disabled"}>Tirar el dado</button></div>`);
     TB.acc._cerrar = () => TB.ui.cerrarHoja();
   }
   const enHoja = (fn) => (el) => { fn(el); hojaPersonaje(el.dataset.id); };
@@ -166,6 +166,11 @@
     TB.ui.aviso([ronda ? "Ronda " + ronda.n : "", ...partes, act && enPie(act) ? "Le toca a " + act.nombre : ""].filter(Boolean).join(". "));
   }
   const partidaDe = (d) => d.partidas.find((x) => x.id === P.actual().id);
+  function siguienteTurno() {
+    let ev = [];
+    A.cambiar((d) => { ev = K.siguiente(d, partidaDe(d), Date.now()); });
+    avisarEventos(ev, P.actual());
+  }
 
   // ── Empezar y terminar el combate ──
   function formCombate(unir) {
@@ -268,11 +273,7 @@
     empezarCombate: () => formCombate(false),
     unirCombate: () => formCombate(true),
     terminarCombate: () => terminarCombate(),
-    siguienteTurno() {
-      let ev = [];
-      A.cambiar((d) => { ev = K.siguiente(d, partidaDe(d), Date.now()); });
-      avisarEventos(ev, P.actual());
-    },
+    siguienteTurno: () => siguienteTurno(),
     atacar() {
       const part = P.actual(), a = K.activo(S.doc, part);
       if (!a) return;
@@ -286,5 +287,5 @@
     },
   });
 
-  TB.mesa = { hojaPersonaje };
+  TB.mesa = { hojaPersonaje, atacar, siguienteTurno, defensaTexto };
 })();

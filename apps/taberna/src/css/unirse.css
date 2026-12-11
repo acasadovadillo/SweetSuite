@@ -47,9 +47,11 @@
 
 /* ── Dentro ── */
 .pagina-jugador main { max-width: 1180px; }
-.juego { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.juego-lado { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.juego-mesa { min-width: 0; }
+/* En el móvil: lo tuyo, la mesa y, debajo, los mensajes y la tienda */
+.juego { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lado" "mesa" "extra"; }
+.juego-lado { grid-area: lado; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.juego-mesa { grid-area: mesa; min-width: 0; }
+.juego-extra { grid-area: extra; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .juego-mesa .seccion-cab { margin: 4px 0 10px; }
 @media (min-width: 1024px) {
   /* Sin barra lateral: una sola columna con la barra de arriba */
@@ -58,8 +60,7 @@
   .pagina-jugador main { padding: 32px 48px 48px; max-width: 1180px; grid-column: auto; }
   .pagina-jugador .aviso { left: 50%; }
   .barra-jugador { padding-left: max(24px, calc((100vw - 1180px) / 2 + 48px)); padding-right: max(24px, calc((100vw - 1180px) / 2 + 48px)); }
-  .juego { grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
-  .juego-lado { position: sticky; top: 88px; }
+  .juego { grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "lado mesa" "extra mesa"; grid-template-rows: auto 1fr; gap: 24px; align-items: start; }
 }
 .ficha.grande { width: 46px; height: 46px; font-size: 16px; }
 .mi-ficha .personaje-cab b { font-size: 18px; }
@@ -75,11 +76,53 @@
 @media (pointer: coarse) { .tirar-jugador input { font-size: 16px; } }
 .tirar-jugador .segmentado button { padding: 6px 4px; font-size: 13px; }
 
-/* ¡Te toca! */
-.banner-turno {
-  margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; text-align: center; font-size: 18px; font-weight: 800;
-  background: var(--acento-suave); border: 1px solid var(--acento-linea); color: var(--acento-tinta);
+/* ¡Te toca!: a quién atacas y terminar el turno */
+.mi-turno { margin: 0 0 14px; border-color: var(--acento-linea); display: flex; flex-direction: column; gap: 10px; }
+.mi-turno h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; color: var(--acento-tinta); text-transform: none; }
+.mi-turno .rotulo { margin: 0; }
+.mi-turno p { margin: 0; font-size: 13px; }
+.objetivos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.objetivo {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 48px; text-align: left; font: inherit; color: var(--texto);
+  background: var(--control); border: 1px solid var(--control-borde); border-radius: 10px; cursor: pointer;
 }
+.objetivo span { min-width: 0; display: flex; flex-direction: column; }
+.objetivo b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.objetivo small { font-size: 12px; color: var(--suave); }
+.objetivo.amigo b { color: var(--texto-medio); }
+.objetivo.activo { background: var(--acento-suave); border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+.objetivo:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* Mover la ficha */
+.ayuda-mover { margin: 8px 2px 0; font-size: 12.5px; color: var(--suave); min-height: 1em; }
+.ayuda-mover:empty { display: none; }
+.ayuda-mover.activa { color: var(--acento-tinta); font-weight: 600; }
+.mapa-jugador .ficha-mapa.mia { cursor: pointer; }
+.mapa-jugador .ficha-mapa.mia .disco { stroke: var(--acento); stroke-width: 3; }
+.mapa-jugador .ficha-mapa.mia.sel .disco { stroke: #ffffff; stroke-width: 3.5; }
+
+/* La tienda */
+.tienda-jugador .rotulo, .secretos-jugador .rotulo { margin: 0 0 8px; }
+.lista-tienda { list-style: none; margin: 0; padding: 0; }
+.lista-tienda li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--separador); }
+.lista-tienda li:last-child { border-bottom: 0; }
+.lista-tienda li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lista-tienda b { font-size: 14px; font-weight: 600; }
+.lista-tienda small { font-size: 12.5px; color: var(--suave); }
+.lista-tienda .precio { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.lista-tienda .btn { height: 34px; padding: 0 12px; flex: none; }
+.lista-tienda .btn.pedido { color: var(--acento-tinta); border-color: var(--acento-linea); background: var(--acento-suave); }
+.tienda-jugador .nota { margin: 8px 0 0; font-size: 12.5px; }
+
+/* A solas con el máster */
+.secretos-jugador .secretos { max-height: 260px; margin: 0 0 10px; }
+.escribir { display: flex; gap: 8px; }
+.escribir input {
+  flex: 1; min-width: 0; height: 38px; font: inherit; font-size: 14px; padding: 0 12px; border-radius: 8px; box-sizing: border-box;
+  background: var(--campo); color: var(--texto); border: 1px solid var(--control-borde); outline: none;
+}
+.escribir input:focus { border-color: var(--enfoque); }
+@media (pointer: coarse) { .escribir input { font-size: 16px; } }
 .banner-jugador {
   position: fixed; top: calc(74px + env(safe-area-inset-top)); left: 50%; z-index: 60; transform: translate(-50%, -16px); opacity: 0;
   padding: 12px 24px; border-radius: 14px; background: var(--tarjeta); border: 1px solid var(--acento-linea);

@@ -17,6 +17,13 @@
  *   invitacion  { sala, clave, activa }        el enlace (la clave, solo aquí)
  *   solicitudes [{ id, jugador, hash, nombreReal, nombre, color, notas, t }]
  *   rechazados  [id de jugador]
+ *   permisos    { mover, tienda }               lo que dejan hacer (sí, si no se dice)
+ *   pedidos     [{ id, pj, objeto, t }]         compras que esperan al máster
+ *   secretos    [{ id, pj, de: master|jugador, texto, t, leido }]
+ * Ya dentro, cada jugador mueve su ficha (en combate, en su turno), ve solo
+ * lo que ve su personaje, ataca y termina su turno, usa lo que cura, pide en
+ * la tienda (el máster vende o no) y se escribe con el máster a solas.
+ * Todo lo decide esta app: el móvil solo pide.
  * Y en el personaje aceptado: jugador { id, nombre, hash }. El jugador
  * guarda en su navegador su id y un secreto (su «hash» es lo único que se
  * queda aquí): así, al volver, se le reconoce y nadie más puede ser él.
@@ -28,7 +35,9 @@
   const S = A.S;
 
   const COLORES = ["#ff5c5c", "#f6b94b", "#50c99c", "#31b9b0", "#599cf3", "#a78bf7", "#f572b4", "#8795a7", "#c9853f"];
-  const MAX_SOLICITUDES = 20;
+  const MAX_SOLICITUDES = 20, MAX_PEDIDOS = 4, MAX_SECRETOS = 30;
+  const permiso = (part, k) => !part.permisos || part.permisos[k] !== false;
+  const per = (id) => S.doc.personajes.find((p) => p.id === id) || null;
   const anfitriones = new Map();     // partida → { sala, clave, red, estado }
   let cerrado = false;
 
@@ -70,7 +79,7 @@
   function entra(partidaId, en) {
     const part = partidaDe(partidaId);
     if (!part) { en.cerrar({ t: "adios" }); return; }
-    en.datos = { partida: partidaId, jugador: null, hash: null, pj: null, estado: null, ultimo: 0, antes: {} };
+    en.datos = { partida: partidaId, jugador: null, hash: null, pj: null, estado: null, ult: {}, antes: {} };
     en.enviar({ t: "hola", partida: { id: part.id, nombre: part.nombre }, acento: TB.tema.actual() });
     en.alMensaje = (m) => { mensaje(en, m).catch(() => { /* mensaje malo: nada */ }); };
     en.alSalir = () => { refrescarHoja(); if (en.datos.pj) repintar(); };
@@ -86,14 +95,112 @@
       d.hash = await N.huella(secreto);
       if (m.t === "pido") pedir(en, part, m);
       ponerAlDia(en, true);
-    } else if (m.t === "tiro") {
-      if (!d.pj || Date.now() - d.ultimo < 1500) return;
-      d.ultimo = Date.now();
+    } else if (ACCIONES[m.t]) {
+      // Lo que hace un jugador ya dentro: solo en la partida que se juega, y
+      // sin prisas (cada cosa, como mucho una vez cada poco)
+      if (!d.pj) return;
+      const p = per(d.pj), espera = ESPERA[m.t] || 300;
+      if (!p || Date.now() - (d.ult[m.t] || 0) < espera) return;
+      d.ult[m.t] = Date.now();
       const actual = P.actual();
-      if (!actual || actual.id !== d.partida) { en.enviar({ t: "aviso", texto: "El máster está ahora en otra partida" }); return; }
-      const dif = R.dificultad(m.dif) ? m.dif : "";
-      TB.personajes.tirar({ quien: d.pj, dif, motivo: texto(m.motivo, 60), aviso: true });
+      if (m.t !== "escribo" && m.t !== "anulo" && (!actual || actual.id !== d.partida)) { avisar(en, "El máster está ahora en otra partida"); return; }
+      const error = ACCIONES[m.t](en, part, p, m);
+      if (error) avisar(en, error);
+      enviarPronto();
     }
+  }
+  const avisar = (en, txt) => en.enviar({ t: "aviso", texto: txt });
+  const ESPERA = { tiro: 1500, ataco: 1500, paso: 1500, escribo: 1000, compro: 1000, muevo: 250 };
+  // ¿Está en combate y le toca a otro?
+  function turnoDe(part) { return part.combate && !K.situacion(S.doc, part) ? K.activo(S.doc, part) : null; }
+  function esperaTurno(part, p) {
+    if (!part.combate || K.situacion(S.doc, part)) return null;
+    if (!part.combate.orden.some((o) => o.id === p.id)) return null;     // no lucha: libre
+    const act = turnoDe(part);
+    return act && act.id === p.id ? null : "Espera tu turno";
+  }
+  // A quién puede atacar: los que luchan, en pie, a la vista; primero los del otro bando
+  function objetivosDe(part, p) {
+    const act = turnoDe(part);
+    if (!act || act.id !== p.id) return [];
+    const m = TB.mapa.actual(), v = m ? TB.mapa.vistaDe(m, null, p.id) : null;
+    const veo = (o) => {
+      if (!v) return true;
+      const f = (m.fichas || []).find((k) => k.personaje === o.id);
+      return !f || !!v[f.y * m.ancho + f.x];
+    };
+    const enemigo = (o) => (o.tipo === "criatura") !== (p.tipo === "criatura");
+    return part.combate.orden.map((o) => per(o.id)).filter((o) => o && o.id !== p.id && K.enPie(o) && !R.tiene(o, "escondido") && veo(o))
+      .sort((a, b) => enemigo(b) - enemigo(a));
+  }
+  const ACCIONES = {
+    tiro(en, part, p, m) {
+      const dif = R.dificultad(m.dif) ? m.dif : "";
+      TB.personajes.tirar({ quien: p.id, dif, motivo: texto(m.motivo, 60), aviso: true });
+    },
+    muevo(en, part, p, m) {
+      if (!permiso(part, "mover")) return "El máster mueve las fichas";
+      if (!K.enPie(p)) return "Estás fuera de combate";
+      const t = esperaTurno(part, p);
+      if (t) return t;
+      return TB.mapa.moverJugador(p.id, m.x, m.y);
+    },
+    ataco(en, part, p, m) {
+      const o = objetivosDe(part, p).find((x) => x.id === m.objetivo);
+      if (!o) return turnoDe(part) && turnoDe(part).id === p.id ? "No puedes atacar a ese" : "Espera tu turno";
+      TB.mesa.atacar(p.id, o.id);
+    },
+    paso(en, part, p) {
+      const act = turnoDe(part);
+      if (!act || act.id !== p.id) return "No es tu turno";
+      TB.mesa.siguienteTurno();
+    },
+    uso(en, part, p, m) {
+      const o = R.objetoDe(S.doc, m.objeto);
+      if (!o || o.efecto !== "curar" || !(p.objetos || []).some((x) => x.objeto === o.id)) return "No llevas eso";
+      const t = esperaTurno(part, p);
+      if (t) return t;
+      let cura = 0;
+      A.cambiar((d) => {
+        const y = d.personajes.find((k) => k.id === p.id), ahora = Date.now(), antes = y.vida || 0;
+        cura = R.usar(d, y, o.id) || 0;
+        y.mod = ahora;
+        TB.cronica.apuntar(d, { partida: y.partida, tipo: "usa", quien: y.id, nombre: y.nombre, objeto: o.nombre, n: cura }, ahora);
+        if (antes === 0 && y.vida > 0) TB.cronica.apuntar(d, { partida: y.partida, tipo: "levanta", quien: y.id, nombre: y.nombre }, ahora);
+      });
+      TB.ui.aviso(`${p.nombre} usa ${o.nombre}${cura ? ": +" + cura + " de vida" : ""}`, "var(--ok)");
+      avisar(en, cura ? `+${cura} de vida` : "Ya tenías la vida al máximo");
+    },
+    compro(en, part, p, m) {
+      if (!permiso(part, "tienda")) return "La tienda está cerrada";
+      const o = S.doc.objetos.find((x) => x.id === m.objeto && x.partida === part.id);
+      if (!o) return "Eso ya no está en la tienda";
+      const mios = (part.pedidos || []).filter((x) => x.pj === p.id);
+      if (mios.some((x) => x.objeto === o.id)) return "Ya lo has pedido";
+      if (mios.length >= MAX_PEDIDOS) return "Espera a que el máster conteste lo que ya has pedido";
+      A.cambiarItem("partidas", part.id, (x) => { x.pedidos = (x.pedidos || []).concat({ id: U.uid(), pj: p.id, objeto: o.id, t: Date.now() }); });
+      TB.ui.aviso(`${p.nombre} quiere comprar ${o.nombre}: en la Mesa`);
+      avisar(en, "Pedido: el máster te dirá");
+    },
+    anulo(en, part, p, m) {
+      if (!(part.pedidos || []).some((x) => x.id === m.pedido && x.pj === p.id)) return null;
+      A.cambiarItem("partidas", part.id, (x) => { x.pedidos = (x.pedidos || []).filter((k) => k.id !== m.pedido); });
+    },
+    escribo(en, part, p, m) {
+      const t = texto(m.texto, 300);
+      if (!t) return null;
+      secreto(part.id, p.id, "jugador", t);
+      TB.ui.aviso(`${p.nombre} te escribe: «${t.length > 60 ? t.slice(0, 58) + "…" : t}»`);
+    },
+  };
+  // Un mensaje a solas (se guardan los últimos de cada uno)
+  function secreto(partidaId, pjId, de, txt) {
+    A.cambiarItem("partidas", partidaId, (x) => {
+      const xs = (x.secretos || []).concat({ id: U.uid(), pj: pjId, de, texto: txt, t: Date.now(), leido: de === "master" || hojaSecretos === pjId });
+      const suyos = xs.filter((k) => k.pj === pjId);
+      x.secretos = suyos.length > MAX_SECRETOS ? xs.filter((k) => k.pj !== pjId || suyos.indexOf(k) >= suyos.length - MAX_SECRETOS) : xs;
+    });
+    refrescarSecretos();
   }
 
   // Una petición para entrar: se queda pendiente hasta que el máster diga
@@ -130,12 +237,22 @@
     return { estado: "nuevo" };
   }
   function fichaDe(p, part) {
-    const doc = S.doc, def = R.dificultad(p.defensa || "medio"), act = part.combate && !K.situacion(doc, part) ? K.activo(doc, part) : null;
+    const doc = S.doc, def = R.dificultad(p.defensa || "medio"), act = turnoDe(part), leToca = !!(act && act.id === p.id);
+    const jugando = P.actual() && P.actual().id === part.id, m = jugando ? TB.mapa.actual() : null;
+    const enMapa = !!(m && (m.fichas || []).some((f) => f.personaje === p.id));
+    const mover = !jugando || !enMapa ? "" : !permiso(part, "mover") ? "El máster mueve las fichas" : !K.enPie(p) ? "Estás fuera de combate" : esperaTurno(part, p) || "si";
+    const objetoDe = (id) => doc.objetos.find((o) => o.id === id);
     return { nombre: p.nombre, color: p.color || "#8795a7", iniciales: TB.personajes.iniciales(p.nombre), vida: p.vida || 0, max: R.vidaMax(doc, p), oro: p.oro || 0,
       defensa: def ? `${def.nombre.toLowerCase()} ${def.umbral}+` : "", dano: p.dano || 1, bono: R.bono(doc, p), notas: p.notas || "", cae: !K.enPie(p),
-      leToca: !!(act && act.id === p.id), jugador: p.jugador.nombre,
+      leToca, jugador: p.jugador.nombre, mover, enCombate: !!(part.combate && !K.situacion(doc, part) && part.combate.orden.some((o) => o.id === p.id)),
       estados: (p.estados || []).map(R.estado).filter(Boolean).map((e) => ({ nombre: e.nombre, color: e.color })),
-      objetos: (p.objetos || []).map((x) => ({ o: R.objetoDe(doc, x.objeto), n: x.cantidad || 1 })).filter((y) => y.o).map((y) => ({ nombre: y.o.nombre, cantidad: y.n })) };
+      objetos: (p.objetos || []).map((x) => ({ o: R.objetoDe(doc, x.objeto), n: x.cantidad || 1 })).filter((y) => y.o)
+        .map((y) => ({ id: y.o.id, nombre: y.o.nombre, cantidad: y.n, usar: y.o.efecto === "curar" })),
+      objetivos: jugando && leToca ? objetivosDe(part, p).map((o) => ({ id: o.id, nombre: o.nombre, color: o.color || "#8795a7", defensa: TB.mesa.defensaTexto(o),
+        enemigo: (o.tipo === "criatura") !== (p.tipo === "criatura") })) : [],
+      tienda: permiso(part, "tienda") ? doc.objetos.filter((o) => o.partida === part.id).map((o) => ({ id: o.id, nombre: o.nombre, precio: o.precio || 0, desc: o.desc || TB.personajes.efectoTexto(o) })) : null,
+      pedidos: (part.pedidos || []).filter((x) => x.pj === p.id).map((x) => { const o = objetoDe(x.objeto); return o ? { id: x.id, objeto: o.id, nombre: o.nombre, precio: o.precio || 0 } : null; }).filter(Boolean),
+      secretos: (part.secretos || []).filter((x) => x.pj === p.id).map((x) => ({ id: x.id, de: x.de, texto: x.texto, t: x.t })) };
   }
   // Manda lo que haya cambiado (y todo si «forzar»)
   function ponerAlDia(en, forzar, mesa) {
@@ -154,7 +271,11 @@
     if (!actual || actual.id !== part.id) { mandar(en, "mesa", { t: "mesa", fuera: true }, forzar); en.datos.antes.mapa = null; return; }
     const m = mesa || mesaPublica();
     if (!m) return;
-    mandar(en, "mapa", { t: "mapa", svg: m.svg }, forzar);
+    // Su mapa: con solo lo que ve su personaje, y su ficha marcada
+    const mapa = TB.mapa.actual();
+    let svg = m.svg;
+    if (mapa) { try { svg = TB.mapa.svgMapa(mapa, null, { publico: true, ojo: d.pj }); } catch (err) { /* el de todos */ } }
+    mandar(en, "mapa", { t: "mapa", svg }, forzar);
     mandar(en, "mesa", m.mesa, forzar);
   }
   // Repintar la app (sin quitar el foco: render espera si se está escribiendo)
@@ -181,6 +302,7 @@
     sincronizar();
     enviar();
     refrescarHoja();
+    refrescarSecretos();
   }
   // Todos al día (y desde el mapa, al arrastrar la regla o un área: como mucho cada 350 ms)
   let tEnvio = 0, tEnvioT = null;
@@ -223,7 +345,7 @@
     const inv = part.invitacion;
     if (!inv || !inv.activa) {
       return `<h3>Invitar a «${esc(part.nombre)}»</h3>
-        <p class="suave">Crea un enlace y pásalo por el grupo de WhatsApp. Cada uno pone su nombre, se hace un personaje y te pide entrar; tú lo aceptas en Personajes. Luego ven en su móvil su ficha, el mapa como en la tele y las tiradas, y pueden tirar su dado.</p>
+        <p class="suave">Crea un enlace y pásalo por el grupo de WhatsApp. Cada uno pone su nombre, se hace un personaje y te pide entrar; tú lo aceptas en Personajes. Luego, desde su móvil, ven su ficha y lo que ve su personaje en el mapa, mueven su ficha, tiran, atacan en su turno, piden en la tienda y te escriben a solas.</p>
         <p class="suave">Van directos a este dispositivo, sin pasar por ningún servidor: solo pueden entrar mientras tengas Taberna abierta.</p>
         <div class="botones"><button type="button" class="btn" data-a="_cerrar">Ahora no</button><button type="button" class="btn primario" data-a="crearInvitacion" data-id="${esc(part.id)}">Crear el enlace</button></div>`;
     }
@@ -235,6 +357,8 @@
       <label class="form"><span class="rotulo">El enlace</span><input id="enlace-invitacion" readonly value="${esc(url)}" aria-label="Enlace de invitación"></label>
       <div class="botones"><button type="button" class="btn" data-a="copiarInvitacion" data-id="${esc(part.id)}">Copiar</button>${navigator.share ? `<button type="button" class="btn primario" data-a="compartirInvitacion" data-id="${esc(part.id)}">Compartir…</button>` : ""}</div>
       ${pend ? `<p><a class="enlace" href="#personajes" data-a="_cerrar">${pend === 1 ? "Una persona pide" : pend + " personas piden"} entrar ›</a></p>` : ""}
+      <span class="rotulo">Desde su móvil pueden</span>
+      <div class="chips permisos">${[["mover", "Mover su ficha"], ["tienda", "Pedir en la tienda"]].map(([k, n]) => `<button type="button" class="pastilla interruptor" data-a="permisoJugadores" data-id="${esc(part.id)}" data-k="${k}" aria-pressed="${permiso(part, k)}">${permiso(part, k) ? "✓ " : ""}${n}</button>`).join("")}</div>
       <span class="rotulo">Jugadores</span>
       ${dentro.length ? `<ul class="lista-jugadores">${dentro.map((p) => `<li>${TB.personajes.ficha(p, "peque")}<span><b>${esc(p.nombre)}</b><small>${esc(p.jugador.nombre)}</small></span>${conectado(p) ? '<span class="en-linea">Conectado</span>' : '<span class="suave">Fuera</span>'}</li>`).join("")}</ul>` : '<p class="suave">Aún no ha entrado nadie.</p>'}
       <p class="suave nota">Quien tenga el enlace puede pedir entrar, pero solo entra si lo aceptas. Si se ha ido a quien no debía, cámbialo: el de antes deja de valer.</p>
@@ -317,7 +441,108 @@
       </article>`).join("")}</section>`;
   }
 
+  // ── Lo que piden los jugadores, en la Mesa: compras y mensajes sin leer ──
+  function aPj(pjId, obj) {
+    const p = per(pjId);
+    if (p) conectados(p.partida).filter((en) => en.datos.pj === pjId).forEach((en) => en.enviar(obj));
+  }
+  function htmlJugadores(part) {
+    if (!part) return "";
+    const ped = (part.pedidos || []).map((x) => ({ x, p: per(x.pj), o: S.doc.objetos.find((k) => k.id === x.objeto) })).filter((y) => y.p && y.o);
+    const sinLeer = {};
+    (part.secretos || []).forEach((x) => { if (x.de === "jugador" && !x.leido) (sinLeer[x.pj] = sinLeer[x.pj] || []).push(x); });
+    const msgs = Object.keys(sinLeer).map((id) => ({ p: per(id), xs: sinLeer[id] })).filter((y) => y.p);
+    if (!ped.length && !msgs.length) return "";
+    return `<section class="tarjeta panel-mesa piden-jugadores" aria-label="Lo que piden los jugadores">
+      <div class="tarjeta-cab"><h3>Los jugadores</h3></div>
+      <ul class="lista-piden">
+        ${ped.map(({ x, p, o }) => `<li>${TB.personajes.ficha(p, "peque")}<span><b>${esc(p.nombre)} quiere ${esc(o.nombre)}</b><small>${o.precio || 0} de oro · tiene ${p.oro || 0}</small></span>
+          <span class="acciones-pide"><button class="btn" data-a="negarPedido" data-id="${esc(x.id)}">No</button><button class="btn primario" data-a="venderPedido" data-id="${esc(x.id)}" ${(p.oro || 0) < (o.precio || 0) ? "disabled title=\"No le llega el oro\"" : ""}>Vender</button></span></li>`).join("")}
+        ${msgs.map(({ p, xs }) => `<li>${TB.personajes.ficha(p, "peque")}<span><b>${esc(p.nombre)} te escribe</b><small>«${esc(xs[xs.length - 1].texto)}»</small></span>
+          <span class="acciones-pide"><button class="btn primario" data-a="abrirSecretos" data-id="${esc(p.id)}">${xs.length > 1 ? "Leer " + xs.length : "Contestar"}</button></span></li>`).join("")}
+      </ul></section>`;
+  }
+  function venderPedido(id) {
+    const part = P.actual(), x = part && (part.pedidos || []).find((k) => k.id === id);
+    if (!x) return;
+    let error = null, nombre = "", objeto = "";
+    A.cambiar((d) => {
+      const y = d.partidas.find((k) => k.id === part.id), p = d.personajes.find((k) => k.id === x.pj), o = d.objetos.find((k) => k.id === x.objeto), t = Date.now();
+      y.pedidos = (y.pedidos || []).filter((k) => k.id !== id);
+      y.mod = t;
+      if (!p || !o) { error = "Ya no está"; return; }
+      nombre = p.nombre; objeto = o.nombre;
+      error = R.comprar(d, p, o);
+      if (!error) { p.mod = t; TB.cronica.apuntar(d, { partida: p.partida, tipo: "compra", quien: p.id, nombre: p.nombre, objeto: o.nombre, precio: o.precio }, t); }
+    });
+    TB.ui.aviso(error || `${nombre} compra ${objeto}`, error ? "var(--peligro)" : "var(--ok)");
+    aPj(x.pj, { t: "aviso", texto: error ? "No te llega el oro para " + objeto : `Ya tienes ${objeto}` });
+  }
+  function negarPedido(id) {
+    const part = P.actual(), x = part && (part.pedidos || []).find((k) => k.id === id);
+    if (!x) return;
+    const o = S.doc.objetos.find((k) => k.id === x.objeto);
+    A.cambiarItem("partidas", part.id, (y) => { y.pedidos = (y.pedidos || []).filter((k) => k.id !== id); });
+    aPj(x.pj, { t: "aviso", texto: `El máster no te vende ${o ? o.nombre : "eso"}` });
+  }
+
+  // ── A solas con un jugador ──
+  let hojaSecretos = null;
+  function htmlSecretos(p) {
+    const part = partidaDe(p.partida), xs = ((part && part.secretos) || []).filter((x) => x.pj === p.id);
+    return xs.length ? xs.map((x) => `<li class="${x.de === "master" ? "mio" : ""}"><p>${esc(x.texto)}</p><time>${x.de === "master" ? "Tú" : esc(p.nombre)} · ${esc(U.hora(x.t))}</time></li>`).join("")
+      : `<li class="vacio-secretos suave">Aún no os habéis escrito. Lo que mandes aquí solo lo ve ${esc(p.jugador ? p.jugador.nombre : p.nombre)} en su móvil.</li>`;
+  }
+  function abrirSecretos(pjId) {
+    const p = per(pjId);
+    if (!p || !p.jugador) return;
+    hojaSecretos = p.id;
+    leer(p);
+    TB.ui.hoja(`<h3>A solas con ${esc(p.nombre)}</h3>
+      <p class="suave">Lo lleva ${esc(p.jugador.nombre)}${conectado(p) ? " · conectado" : " · no está conectado: lo verá al entrar"}.</p>
+      <ol class="secretos" id="lista-secretos" aria-live="polite">${htmlSecretos(p)}</ol>
+      <form class="form" id="f-secreto"><label>Mensaje <textarea name="texto" rows="2" maxlength="300" required placeholder="Algo que solo vea ${esc(p.nombre)}"></textarea></label>
+        <div class="botones"><button type="button" class="btn" data-a="_cerrar">Cerrar</button><button class="btn primario">Mandar</button></div></form>`, { onCerrar: () => { hojaSecretos = null; } });
+    TB.acc._cerrar = () => TB.ui.cerrarHoja();
+    const lista = $("#lista-secretos");
+    if (lista) lista.scrollTop = lista.scrollHeight;
+    $("#f-secreto").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const f = ev.target, t = texto(f.texto.value, 300);
+      if (!t) return;
+      f.texto.value = "";
+      secreto(p.partida, p.id, "master", t);
+      enviarPronto();
+    });
+  }
+  function leer(p) {
+    const part = partidaDe(p.partida);
+    if (part && (part.secretos || []).some((x) => x.pj === p.id && x.de === "jugador" && !x.leido))
+      A.cambiarItem("partidas", part.id, (y) => { y.secretos = (y.secretos || []).map((x) => (x.pj === p.id && !x.leido ? Object.assign({}, x, { leido: true }) : x)); });
+  }
+  function refrescarSecretos() {
+    const lista = document.getElementById("lista-secretos"), p = hojaSecretos && per(hojaSecretos);
+    if (!lista || !p) return;
+    lista.innerHTML = htmlSecretos(p);
+    lista.scrollTop = lista.scrollHeight;
+    leer(p);
+  }
+  // En la hoja del personaje: el botón para escribirle (con los sin leer)
+  function botonSecretos(p) {
+    if (!p || !p.jugador) return "";
+    const part = partidaDe(p.partida), n = ((part && part.secretos) || []).filter((x) => x.pj === p.id && x.de === "jugador" && !x.leido).length;
+    return `<button class="btn" data-a="abrirSecretos" data-id="${esc(p.id)}">Escribirle${n ? `<span class="globo" aria-label="${n} sin leer">${n}</span>` : ""}</button>`;
+  }
+
   Object.assign(TB.acc, {
+    permisoJugadores(el) {
+      const k = el.dataset.k;
+      A.cambiarItem("partidas", el.dataset.id, (p) => { p.permisos = Object.assign({ mover: true, tienda: true }, p.permisos || {}); p.permisos[k] = !p.permisos[k]; });
+      refrescarHoja();
+    },
+    venderPedido: (el) => venderPedido(el.dataset.id),
+    negarPedido: (el) => negarPedido(el.dataset.id),
+    abrirSecretos: (el) => abrirSecretos(el.dataset.id),
     invitar: (el) => abrirHoja((el && el.dataset.id) || (P.actual() || {}).id),
     crearInvitacion(el) {
       if (!N || !N.disponible()) { TB.ui.aviso("Este navegador no puede recibir jugadores", "var(--peligro)"); return; }
@@ -355,5 +580,5 @@
   });
 
   window.addEventListener("pagehide", cerrar);
-  TB.invitar = { alPintar, enviar: enviarPronto, alTirar, senal, cerrar, htmlSolicitudes, conectados, conectado, enlaceDe, abrirHoja, anfitriones };
+  TB.invitar = { alPintar, enviar: enviarPronto, alTirar, senal, cerrar, htmlSolicitudes, htmlJugadores, botonSecretos, conectados, conectado, enlaceDe, abrirHoja, anfitriones };
 })();

@@ -1029,7 +1029,7 @@ async function main() {
     d.querySelector('[data-a="quitarArea"]').click(); d.querySelector('[data-a="herrMesa"][data-h="mover"]').click();
     return antes && tapada && texto.includes("Círculo de radio 1") && texto.includes("Pilla a Aria");`));
 
-  await prueba("Taberna: el máster invita con un enlace; el jugador pone su nombre, se hace un personaje, lo aceptan, ve su ficha y la mesa y tira su dado", async () => {
+  await prueba("Taberna: el máster invita con un enlace; el jugador pone su nombre, se hace un personaje, lo aceptan, ve su ficha y la mesa, tira su dado, pide en la tienda y se escribe con el máster", async () => {
     const enlace = await Tb.js(`
       const W = marco("taberna"), d = W.document, Al = W.TB.almacen;
       W.location.hash = "#mesa";
@@ -1064,6 +1064,22 @@ async function main() {
       const bri = Al.S.doc.personajes.find((x) => x.nombre === "Brisa"); Al.cambiarItem("personajes", bri.id, (y) => { y.vida = 3; });
       return t.nombre === "Brisa" && t.motivo === "Trepar" && t.dificultad === "facil";`);
     const alDia = await J.js(`return !!(await hasta(() => $("#mi-ficha .barra-vida b").textContent === "3 / 6", 10000));`);
+    // Pide en la tienda y escribe al máster; el máster le vende y le contesta a solas
+    const pide = await J.js(`
+      const b = await hasta(() => !$("#mi-tienda").hidden && $('#mi-tienda [data-a="pedir"]:not([disabled])'), 10000); b.click();
+      await hasta(() => $('#mi-tienda [data-a="anular"]'), 10000);
+      const f = $("#f-escribir"); f.texto.value = "¿Hay trampas?"; f.requestSubmit(); return true;`);
+    const vende = await Tb.js(`
+      const W = marco("taberna"), d = W.document, Al = W.TB.almacen, part = () => W.TB.partida.actual();
+      await hasta(() => (part().pedidos || []).length && (part().secretos || []).some((x) => x.de === "jugador"), 10000);
+      W.location.hash = "#mesa";
+      (await hasta(() => d.querySelector('.piden-jugadores [data-a="venderPedido"]'))).click();
+      const bri = Al.S.doc.personajes.find((x) => x.nombre === "Brisa");
+      W.TB.mesa.hojaPersonaje(bri.id); (await hasta(() => d.querySelector('#hoja [data-a="abrirSecretos"]'))).click();
+      const f = await hasta(() => d.querySelector("#f-secreto")); f.texto.value = "Ninguna que veas"; f.requestSubmit();
+      await hasta(() => (part().secretos || []).length === 2); W.TB.ui.cerrarHoja();
+      return (bri.objetos || []).length === 1 && !(part().pedidos || []).length && part().secretos.every((x) => x.leido);`);
+    const contesta = await J.js(`return !!(await hasta(() => /Ninguna que veas/.test($("#mis-secretos").textContent) && $("#mi-ficha .objetos"), 10000));`);
     // Al volver (otra vez el enlace), se le reconoce sin preguntar nada
     await cdp("Page.reload", {}, J.sesion);
     const vuelve = await J.js(`await hasta(() => !$("#app").hidden && $("#mi-ficha b"), 30000); return !$("#f-nombre") && !$("#f-pj");`);
@@ -1071,7 +1087,7 @@ async function main() {
     const fuera = await Tb.js(`marco("taberna").TB.invitar.cerrar(); return 1;`).then(() => J.js(`return !!(await hasta(() => /cerrado|no está|Reconectando/.test($("#estado-conexion").textContent), 10000));`));
     // Y la invitación se apaga
     await Tb.js(`const W = marco("taberna"), Al = W.TB.almacen; Al.cambiarItem("partidas", W.TB.partida.actual().id, (p) => { p.invitacion = null; }); return 1;`);
-    if (!(pedido && aceptado && dentro && tirada && alDia && vuelve && fuera)) throw new Error(JSON.stringify({ pedido, aceptado, dentro, tirada, alDia, vuelve, fuera }));
+    if (!(pedido && aceptado && dentro && tirada && alDia && pide && vende && contesta && vuelve && fuera)) throw new Error(JSON.stringify({ pedido, aceptado, dentro, tirada, alDia, pide, vende, contesta, vuelve, fuera }));
     return true;
   });
 

@@ -50,14 +50,17 @@
   // ── Lo que ven los jugadores ──
   // Ojos: las fichas de los jugadores. Luz: las del mapa y quien lleve algo
   // que alumbre. «src» es lo que se está moviendo (el borrador), si lo hay.
-  function vistaDe(m, src) {
+  // «ojo»: solo lo que ve ese personaje (la pantalla de un jugador invitado);
+  // si no está en el mapa, lo de todos.
+  function vistaDe(m, src, ojo) {
     if (!m.vision || !S.doc) return null;
     src = src || m;
+    if (ojo && !(src.fichas || []).some((f) => f.personaje === ojo)) ojo = null;
     const ojos = [], fuentes = (m.luces || []).slice();
     (src.fichas || []).forEach((f) => {
       const p = f.personaje && S.doc.personajes.find((y) => y.id === f.personaje);
       if (!p) return;
-      if (p.tipo === "pj") ojos.push({ x: f.x, y: f.y });
+      if (ojo ? p.id === ojo : p.tipo === "pj") ojos.push({ x: f.x, y: f.y });
       const r = R.luz(S.doc, p);
       if (r) fuentes.push({ x: f.x, y: f.y, radio: r });
     });
@@ -78,14 +81,23 @@
 
   // ── Dibujo ──
   // opc.publico: para la pantalla de los jugadores (niebla opaca, sin los
-  // escondidos ni la vida de las criaturas)
+  // escondidos ni la vida de las criaturas). opc.ojo: el mapa de un jugador
+  // invitado, con solo lo que ve su personaje (y su ficha marcada)
+  let memoDib = { k: null, v: null };
   function svgMapa(m, borrador, opc) {
-    const publico = !!(opc && opc.publico);
+    const publico = !!(opc && opc.publico), ojo = (opc && opc.ojo) || null;
     const w = m.ancho, h = m.alto, celdas = (borrador || m).celdas, niebla = (borrador || m).niebla, fichas = (borrador || m).fichas || [];
-    // El terreno, pintado (dibujo.js); mientras se arrastra, sin el grano
-    const dib = TB.dibujo.terreno(m, { celdas, trazos: (borrador || m).trazos || [] }, { rapido: !!borrador });
+    // El terreno, pintado (dibujo.js); mientras se arrastra, sin el grano.
+    // Sin borrador se guarda el último (cada jugador invitado tiene su mapa)
+    let dib;
+    if (borrador) dib = TB.dibujo.terreno(m, { celdas, trazos: borrador.trazos || [] }, { rapido: true });
+    else {
+      const k = m.id + "|" + w + "x" + h + "|" + celdas + "|" + JSON.stringify(m.trazos || []);
+      if (memoDib.k !== k) memoDib = { k, v: TB.dibujo.terreno(m, { celdas, trazos: m.trazos || [] }, { rapido: false }) };
+      dib = memoDib.v;
+    }
     // La niebla: lo no explorado; y en penumbra, lo explorado que ahora no se ve
-    const v = vistaDe(m, borrador), tapada = [], penumbra = [];
+    const v = vistaDe(m, borrador, ojo), tapada = [], penumbra = [];
     // (las del borde, alargadas hacia fuera: así el difuminado no deja ver el filo)
     const caja = (i) => { const x = i % w, y = Math.floor(i / w), x0 = x ? x * C - 1 : -C, y0 = y ? y * C - 1 : -C, x1 = x === w - 1 ? (x + 2) * C : (x + 1) * C + 1, y1 = y === h - 1 ? (y + 2) * C : (y + 1) * C + 1;
       return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`; };
@@ -94,15 +106,16 @@
     const fichasSvg = fichas.map((f) => {
       const p = f.personaje && S.doc.personajes.find((y) => y.id === f.personaje);
       if (publico && p && R.tiene(p, "escondido")) return "";
-      // Los jugadores no ven a quien está fuera de su vista (ellos sí se ven)
-      if (publico && v && !v[f.y * w + f.x] && !(p && p.tipo === "pj")) return "";
+      // Los jugadores no ven a quien está fuera de su vista (ellos sí se ven;
+      // en el mapa de uno solo, solo él)
+      if (publico && v && !v[f.y * w + f.x] && !(p && (ojo ? p.id === ojo : p.tipo === "pj"))) return "";
       const nombre = p ? p.nombre : f.nombre, color = p ? p.color : f.color, cae = p && (p.vida || 0) <= 0;
       const cx = f.x * C + C / 2, cy = f.y * C + C / 2, max = p ? R.vidaMax(S.doc, p) : 0;
       const es = p ? (p.estados || []).map((id) => R.estado(id)).filter(Boolean) : [];
       const barra = p && max && !(publico && p.tipo === "criatura");
-      return `<g class="ficha-mapa ${fichaSel === f.id && !publico ? "sel" : ""} ${cae ? "caida" : ""} ${turno && p && turno.id === p.id ? "turno" : ""}" data-ficha="${esc(f.id)}">
+      return `<g class="ficha-mapa ${fichaSel === f.id && !publico ? "sel" : ""} ${cae ? "caida" : ""} ${turno && p && turno.id === p.id ? "turno" : ""} ${ojo && p && p.id === ojo ? "mia" : ""}" data-ficha="${esc(f.id)}">
         ${turno && p && turno.id === p.id ? `<circle class="anillo-turno" cx="${cx}" cy="${cy}" r="${C * 0.5}"/>` : ""}
-        <circle cx="${cx}" cy="${cy}" r="${C * 0.42}" fill="${esc(color || "#8795a7")}" stroke="#0e1015" stroke-width="2"/>
+        <circle class="disco" cx="${cx}" cy="${cy}" r="${C * 0.42}" fill="${esc(color || "#8795a7")}" stroke="#0e1015" stroke-width="2"/>
         <text x="${cx}" y="${cy + 4.5}" text-anchor="middle">${esc(TB.personajes.iniciales(nombre))}</text>
         ${barra ? `<rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="24" height="4" rx="2" fill="#0e1015"/><rect x="${cx - 12}" y="${cy + C * 0.42 + 1}" width="${24 * Math.max(0, Math.min(1, (p.vida || 0) / max))}" height="4" rx="2" fill="${(p.vida || 0) / max > 0.34 ? "#1bc565" : "#ff5c5c"}"/>` : ""}
         ${es.map((e, i) => `<circle cx="${cx + C * 0.36 - i * 7}" cy="${cy - C * 0.36}" r="3.6" fill="${e.color}" stroke="#0e1015" stroke-width="1.4"/>`).join("")}
@@ -436,6 +449,26 @@
     y.mod = Date.now();
   }
 
+  // Un jugador invitado mueve su ficha (invitar.js). Devuelve el error, o
+  // null si se ha movido. Solo a una casilla pisable, libre y que vea o ya
+  // esté explorada (sin límite de casillas: eso lo vigila el máster).
+  function moverJugador(pjId, x, y) {
+    const m = mapaActual(), p = S.doc.personajes.find((k) => k.id === pjId);
+    if (!m || !p) return "No hay mapa";
+    const f = (m.fichas || []).find((k) => k.personaje === pjId);
+    if (!f) return "Tu ficha no está en este mapa";
+    x = Math.floor(+x); y = Math.floor(+y);
+    if (!(x >= 0 && y >= 0 && x < m.ancho && y < m.alto)) return "Esa casilla no está en el mapa";
+    if (f.x === x && f.y === y) return null;
+    const i = y * m.ancho + x, t = m.celdas[i] || ".";
+    if (/[.mp]/.test(t) && m.celdas.replace(/\./g, "") !== "") return t === "p" ? "La puerta está cerrada" : "Por ahí no se puede pasar";
+    if ((m.fichas || []).some((k) => k.x === x && k.y === y)) return "Esa casilla está ocupada";
+    const v = vistaDe(m, null, pjId);
+    if ((m.niebla || "")[i] === "1" && !(v && v[i])) return "No ves esa casilla";
+    A.cambiarItem("mapas", m.id, (z) => { const g = (z.fichas || []).find((k) => k.id === f.id); if (g) { g.x = x; g.y = y; } explorarEn(z); });
+    return null;
+  }
+
   function nuevoMapa() {
     TB.ui.hoja(`<h3>Nuevo mapa</h3><form class="form" id="f-mapa">
       <label>Nombre <input name="nombre" required maxlength="40" placeholder="La cripta" autocomplete="off"></label>
@@ -500,5 +533,5 @@
   window.addEventListener("hashchange", () => { if (mesa && location.hash !== "#mapa") { mesa = false; document.body.classList.remove("modo-mesa"); } });
 
   function herramientaElegida() { return herramienta; }
-  TB.mapa = { TERRENOS, svgMapa, marco, conectar, colocar, ICONOS, barraMesa, panelMesa, vistaDe, actual: () => mapaActual(), zoom: () => zoom };
+  TB.mapa = { TERRENOS, svgMapa, marco, conectar, colocar, moverJugador, ICONOS, barraMesa, panelMesa, vistaDe, C, actual: () => mapaActual(), zoom: () => zoom };
 })();

@@ -41,10 +41,28 @@ dispositivo (y, si quiere, el mapa en la tele con el «modo mesa»).
   abre pone su nombre de verdad, se hace un personaje (nombre, color y quién
   es) y pide entrar; el máster lo **acepta** o lo **rechaza** arriba en
   Personajes. Ya dentro ve solo esa partida: su ficha (vida, oro, objetos,
-  estados), el mapa y la lista como en la tele, «¡Te toca!» en su turno, las
-  tiradas, y puede **tirar su dado** (la tirada la hace la Taberna del
-  máster y sale en el registro con su nombre). Al volver con el mismo enlace
-  se le reconoce sin preguntar.
+  estados), el mapa, la lista como en la tele y las tiradas, y puede **tirar
+  su dado** (la tirada la hace la Taberna del máster y sale en el registro con
+  su nombre). Al volver con el mismo enlace se le reconoce sin preguntar.
+  Además, desde su móvil:
+  - **Ve solo lo que ve su personaje:** si el mapa tiene visión, su mapa se
+    calcula con sus ojos (y las luces); lo demás, en penumbra o tapado, y no
+    ve a quien está fuera de su vista, aunque sea del grupo.
+  - **Mueve su ficha:** la toca y toca adónde va. Solo a una casilla pisable,
+    libre y que vea o ya esté explorada; en combate, solo en su turno. No hay
+    límite de casillas: eso lo vigila el máster.
+  - **En su turno:** «¡Te toca!» con a quién puede atacar (los que luchan, en
+    pie y a la vista, primero los del otro bando) y **Terminar mi turno**. El
+    ataque se resuelve como el de la Mesa.
+  - **Usa** lo que cura (en combate, en su turno) y **pide en la tienda**: el
+    pedido sale en la Mesa, en «Los jugadores», y el máster lo **vende** (se
+    paga con su oro y se apunta en la crónica) o dice que no.
+  - **A solas con el máster:** se escriben mensajes que solo ven los dos. El
+    máster los manda desde la hoja del personaje (**Escribirle**) y ve los que
+    le llegan en la Mesa; se guardan los 30 últimos de cada uno, con la partida.
+  - En la hoja de invitar, el máster decide si pueden **mover su ficha** y
+    **pedir en la tienda**. Todo lo decide la Taberna del máster: el móvil
+    solo pide.
   - **Sin servidor propio:** cada móvil habla **directamente** con la
     Taberna del máster (WebRTC), así que solo se puede entrar mientras el
     máster la tenga abierta; al bloquear o cerrar, se quedan esperando y
@@ -118,7 +136,7 @@ src/js/pantalla.js la pantalla de los jugadores, desde la Mesa: qué se le manda
 src/js/efectos.js  el sonido de los dados (Web Audio) y el dado en grande
 jugadores.html     la pantalla de los jugadores (con src/js/jugadores.js y src/css/jugadores.css)
 src/js/red.js      la conexión directa máster ↔ jugadores: la señalización cifrada y los mensajes (sin pantalla)
-src/js/invitar.js  invitar desde el máster: el enlace, las peticiones, aceptar y lo que se le manda a cada jugador
+src/js/invitar.js  invitar desde el máster: el enlace, las peticiones, aceptar, lo que se le manda a cada jugador y lo que piden (mover, atacar, usar, comprar, mensajes)
 unirse.html        la página del jugador invitado (con src/js/unirse.js y src/css/unirse.css)
 src/js/vistas.js   partidas, dados, personajes, bestiario, tienda y diario
 src/js/mapa.js     el mapa de casillas, las fichas, la niebla, las luces, las notas, el modo mesa y las herramientas de la Mesa

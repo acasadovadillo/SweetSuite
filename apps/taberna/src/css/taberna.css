@@ -284,7 +284,7 @@ body.modo-mesa #app::before { display: none; }
 .btn-invitar { min-height: 34px; padding: 4px 12px; gap: 7px; position: relative; }
 .btn-invitar svg { width: 18px; height: 18px; }
 .btn-invitar.conectada { border-color: color-mix(in srgb, var(--ok) 50%, var(--control-borde)); color: var(--texto); }
-.btn-invitar .globo { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--boton); color: var(--boton-texto); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.btn-invitar .globo, .botones .btn .globo { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--boton); color: var(--boton-texto); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .estado-invitacion { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto-medio); margin: 0 0 12px; }
 .estado-invitacion .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--suave); flex: none; }
 .estado-invitacion.ok .punto { background: var(--ok); }
@@ -307,3 +307,22 @@ small.lo-lleva { display: block; }
 .boton-sonido { width: 34px; height: 34px; flex: none; background: var(--control); border: 1px solid var(--control-borde); }
 .boton-sonido svg { width: 18px; height: 18px; }
 .boton-sonido[aria-pressed="false"] { color: var(--suave); }
+
+/* Lo que piden los jugadores invitados (en la Mesa) y los mensajes a solas */
+.permisos { margin: 4px 0 12px; }
+.piden-jugadores { border-color: var(--acento-linea); }
+.lista-piden { list-style: none; margin: 0; padding: 0; }
+.lista-piden li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--separador); }
+.lista-piden li:last-child { border-bottom: 0; padding-bottom: 0; }
+.lista-piden li > span:not(.ficha):not(.acciones-pide) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lista-piden b { font-size: 14px; font-weight: 600; }
+.lista-piden small { font-size: 12.5px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-piden .acciones-pide { display: flex; gap: 6px; flex: none; }
+.lista-piden .btn { height: 34px; padding: 0 12px; }
+.secretos { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; }
+.secretos li { max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--control); border: 1px solid var(--control-borde); }
+.secretos li p { margin: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.secretos li time { display: block; margin-top: 2px; font-size: 11.5px; color: var(--suave); }
+.secretos li.mio { align-self: flex-end; background: var(--acento-suave); border-color: var(--acento-linea); }
+.secretos li.vacio-secretos { max-width: none; background: none; border: 0; padding: 0; font-size: 13px; }
+.botones .btn .globo { margin-left: 6px; }
