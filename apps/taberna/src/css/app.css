@@ -74,7 +74,7 @@
   --enfoque: #c4c4ca;
   --conmutador: #dcdce0;
   --contorno: #0e1015;
-  --acento-tinta: var(--boton);
+  --acento-tinta: var(--tinta-clara);
   --acento-suave: color-mix(in srgb, var(--acento) 10.5%, #ffffff);
   --acento-linea: color-mix(in srgb, var(--acento) 32%, #ffffff);
   color-scheme: light;
@@ -396,7 +396,7 @@ label.form { gap: 6px; margin-top: 4px; font-size: 13px; color: var(--suave); }
 .error { font-size: 13px; min-height: 1.2em; margin: 0; }
 .error.info { color: var(--suave); }
 .ayuda { font-size: 13px; color: var(--suave); }
-.ayuda summary { cursor: pointer; color: var(--acento); }
+.ayuda summary { cursor: pointer; color: var(--acento-tinta); }
 .ayuda p { margin-top: 6px; }
 
 /* ── Hoja (en el móvil sube desde abajo; en el ordenador, diálogo) ── */

@@ -423,6 +423,30 @@ await prueba("el repaso se aleja al acertar y se acerca al fallar", () => {
   return dias.join() === "1,3,7,16,35,90,90" && PLM.siguiente(5, false) === 3 && PLM.siguiente(1, false) === 1;
 });
 
+// ── El acento como texto en el tema claro ──────────────────────────────────
+console.log("\nEl acento en el tema claro");
+for (const [app, NS] of [["taberna", "TB"], ["ironrack", "IR"], ["polilingo", "PL"]]) {
+  await prueba(app + ": cualquier acento se lee a 4,5:1 como texto, también sobre su fondo suave", () => {
+    const puesto = {};
+    const raiz = { style: { setProperty: (k, v) => { puesto[k] = v; } }, setAttribute() {} };
+    const ventana = { addEventListener() {} };
+    const c = vm.createContext({ window: ventana, document: { documentElement: raiz }, localStorage: { getItem: () => null, removeItem() {} } });
+    ventana[NS] = c[NS] = {};
+    vm.runInContext(leer("apps/" + app + "/src/js/tema.js"), c);
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const lum = (v) => { const [r, g, b] = v.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const contraste = (x, y) => { const [m, n] = [lum(x), lum(y)].sort((p, q) => q - p); return (m + 0.05) / (n + 0.05); };
+    const T = ventana[NS].tema, malos = [];
+    for (const ac of T.ACENTOS.map((x) => x.color).concat("#ffff00", "#ffffff")) {
+      T.aplicar(ac);
+      const tinta = rgb(puesto["--tinta-clara"]), suave = rgb(ac).map((x) => x * 0.105 + 255 * 0.895);
+      for (const fondo of [[255, 255, 255], rgb("#f6f6f7"), suave]) if (contraste(tinta, fondo) < 4.5) malos.push(ac + " " + contraste(tinta, fondo).toFixed(2));
+    }
+    if (malos.length) throw new Error(malos.join(", "));
+    return /--acento-tinta: var\(--tinta-clara\)/.test(leer("apps/" + app + "/src/css/app.css"));
+  });
+}
+
 // ── Taberna: las reglas ─────────────────────────────────────────────────────
 console.log("\nTaberna: el dado, la vida, el oro y la tienda");
 const ct = contexto({ TB: { u: {} }, crypto: globalThis.crypto });

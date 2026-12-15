@@ -54,12 +54,24 @@
     return c;
   }
 
+  // El acento como texto en el tema claro: oscurecido hasta leerse a 4,5:1
+  // también sobre los fondos suaves, que son algo más oscuros que el blanco
+  function tinta(hex) {
+    let [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), c = hex;
+    for (let i = 0; i < 80 && contrasteBlanco(c) < 5.4; i++) {
+      r *= 0.97; g *= 0.97; b *= 0.97;
+      c = "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+    }
+    return c;
+  }
+
   function aplicar(color) {
     const c = valido(color) ? color.toLowerCase() : PREDETERMINADO;
     const raiz = document.documentElement.style;
     raiz.setProperty("--acento", c);
     raiz.setProperty("--acento-texto", textoSobre(c));
     raiz.setProperty("--boton", boton(c));
+    raiz.setProperty("--tinta-clara", tinta(c));
     raiz.setProperty("--boton-texto", textoSobre(boton(c)));
     return c;
   }
