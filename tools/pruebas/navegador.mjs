@@ -1092,6 +1092,45 @@ async function main() {
   });
 
   // ── Biogeópolis ──
+  // ── Polilingo ──
+  const Po = await dispositivo();
+  await Po.abrir(URL_SUITE);
+  await prueba("Polilingo: se elige idioma, se hace una lección entera fallando dos veces y queda para mañana", () => Po.js(`
+    await entrar("lola", "lola-12345");
+    await hasta(() => $("#b-nueva")); $("#b-nueva").click();
+    await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "lola-12345"; c.requestSubmit();
+    await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
+    const W = await hasta(() => { const w = marco("polilingo"); return w && w.PL && w.PL.almacen && w.PL.almacen.S.doc && w; }, 30000), d = W.document, Al = W.PL.almacen, Q = (s) => d.querySelector(s);
+    (await hasta(() => Q('[data-a="ponIdioma"][data-id="ja"]'))).click();
+    (await hasta(() => Q("a.sigue"))).click();
+    await hasta(() => Q(".ejercicio"));
+    const P = () => W.PL.practica.estado(); let fallos = 0, vueltas = 0;
+    while (!P().fin) {
+      if (++vueltas > 60) throw new Error("no acaba");
+      const p = P().pasos[P().i];
+      if (p.tipo === "presenta") { Q("#seguir").click(); continue; }
+      if (p.ops) { const mal = fallos < 2 && !p.otra; if (mal) fallos++; Q('[data-a="elegir"][data-i="' + p.ops.findIndex((o) => (mal ? o !== p.x : o === p.x)) + '"]').click(); if (P().res.ok === mal) throw new Error("corrige al revés"); }
+      else if (p.tipo === "escribe") { const i = Q("#f-escribe").r; i.value = p.x.lectura; i.dispatchEvent(new W.Event("input", { bubbles: true })); Q("#f-escribe").requestSubmit(); if (!P().res.ok) throw new Error("no acepta " + p.x.lectura); }
+      else if (p.tipo === "parejas") p.xs.forEach((x) => { Q('[data-lado="es"][data-k="' + x.id + '"]').click(); Q('[data-lado="ext"][data-k="' + x.id + '"]').click(); });
+      Q("#seguir").click();
+    }
+    const D = Al.S.doc, man = W.PL.u.masDias(W.PL.u.dia(), 1);
+    return D.palabras.length === 5 && D.palabras.every((p) => p.nivel === 1 && p.toca === man) && D.lecciones[0].id === "ja:saludos:0" && P().fin.bien === P().fin.total - 2 && D.sesiones.length === 1 && /Lección terminada/.test(d.body.textContent);`));
+  await prueba("Polilingo: el progreso se sube cifrado con el token, y al día siguiente toca repasar", async () => {
+    const r = await Po.js(`
+      const W = marco("polilingo"), Al = W.PL.almacen, d = W.document;
+      W.location.hash = "#ajustes/sincronizacion"; (await hasta(() => d.querySelector('[data-a="ajToken"]'))).click();
+      const f = await hasta(() => d.querySelector("#f-token")); f.token.value = "token-de-prueba"; f.requestSubmit();
+      await hasta(() => Al.S.estado === "ok" && !Al.pendiente(), 20000);
+      Al.cambiar((x) => x.palabras.forEach((p) => { p.toca = W.PL.u.dia(); p.mod = Date.now(); }));
+      W.location.hash = "#repasar"; await hasta(() => /5\\s*te tocan hoy/.test(d.querySelector("#vista").textContent));
+      const aviso = [...d.querySelectorAll('[data-tab="repasar"] i')].every((i) => i.textContent === "5" && !i.hidden);
+      const enc = await (await fetch("/__dev/api/repos/dev/polilingo-data-dev/contents/lola-polilingo.enc", { headers: { Authorization: "Bearer token-de-prueba" } })).json();
+      return aviso && atob(enc.content.replace(/\\s/g, ""));`);
+    const b = JSON.parse(r);
+    return !!b.salt && !/saludos|palabras/.test(r);
+  });
+
   const Bg = await dispositivo();
   // Como si estuviera delante: en una ventana tapada el navegador no pinta, y aquí se mira el lienzo
   await cdp("Emulation.setFocusEmulationEnabled", { enabled: true }, Bg.sesion);

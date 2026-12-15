@@ -25,7 +25,7 @@
 (function () {
   "use strict";
   const E = window.SweetEntorno, L = window.SweetLlavero, T = window.SweetTema;
-  const VERSION = "1.25.0";
+  const VERSION = "1.26.0";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
@@ -99,6 +99,7 @@
     ironrack: { pendiente: (u) => "sweetsuite_ironrack_pendiente_" + u, token: (u) => "sweetsuite_ironrack_token_" + u },
     agora: { pendiente: (u) => "sweetsuite_agora_pendiente:" + u, token: () => "sweetsuite_agora_token:" + usuarioToken() },
     taberna: { pendiente: (u) => "sweetsuite_taberna_pendiente_" + u, token: (u) => "sweetsuite_taberna_token_" + u },
+    polilingo: { pendiente: (u) => "sweetsuite_polilingo_pendiente_" + u, token: (u) => "sweetsuite_polilingo_token_" + u },
   };
   function estadoDe(id) {
     if (S.estados[id]) return S.estados[id];
@@ -1365,6 +1366,7 @@
         if (k === claveLlavero(u) || (k.indexOf("sweetsuite_solvento_") === 0 && (k.endsWith(":" + u) || k.indexOf(":" + u + "@") > 0)) ||
             (k.indexOf("sweetsuite_ironrack_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_taberna_") === 0 && k.endsWith("_" + u)) ||
+            (k.indexOf("sweetsuite_polilingo_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_agora_") === 0 && (k.endsWith(":" + u) || k.indexOf(":" + u + "@") > 0))) borrar.push(k);
       }
       borrar.push("sweetsuite_ironrack_descanso");

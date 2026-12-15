@@ -38,6 +38,15 @@
       "iconoApple": "apps/taberna/img/icono-180.png"
     },
     {
+      "id": "polilingo",
+      "nombre": "Polilingo",
+      "descripcion": "Inglés, francés, italiano, ruso, japonés y árabe desde el español: lecciones cortas, alfabetos y repaso.",
+      "ruta": "apps/polilingo/",
+      "acento": "#599cf3",
+      "icono": "apps/polilingo/img/icono.svg",
+      "iconoApple": "apps/polilingo/img/icono-180.png"
+    },
+    {
       "id": "biogeopolis",
       "nombre": "Biogeópolis",
       "descripcion": "La ciudad de la Biología y la Geología: un mapa animado para pasear.",
@@ -54,6 +63,7 @@
     { "usuario": "abies", "nombre": "ABIES", "tipo": "organizacion", "apps": ["solvento", "agora"], "representantes": ["alberto"], "cargos": { "alberto": "Presidencia" } },
     { "usuario": "olmo", "nombre": "Olmo", "tipo": "persona", "apps": ["ironrack"] },
     { "usuario": "nora", "nombre": "Nora", "tipo": "persona", "apps": ["taberna"] },
+    { "usuario": "lola", "nombre": "Lola", "tipo": "persona", "apps": ["polilingo"] },
     { "usuario": "vega", "nombre": "Vega", "tipo": "persona", "apps": ["taberna", "biogeopolis"] },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },
     { "usuario": "admin", "nombre": "Admin", "tipo": "admin", "apps": [] }

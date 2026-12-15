@@ -364,6 +364,65 @@ await prueba("parado no cuenta como en movimiento; sin hora no hay parciales", (
 await prueba("el tipo de actividad de Strava o Garmin", () =>
   G.tipoDeGpx("running") === "correr" && G.tipoDeGpx("9") === "correr" && G.tipoDeGpx("cycling") === "bici" && G.tipoDeGpx("1") === "bici" && G.tipoDeGpx("hiking") === "senderismo" && G.tipoDeGpx("yoga") === "");
 
+// ── Polilingo: los idiomas y el motor ───────────────────────────────────────
+console.log("\nPolilingo: el contenido, la corrección y el repaso");
+const cpl = contexto({ PL: {} });
+for (const f of ["idiomas/temas", "idiomas/en", "idiomas/fr", "idiomas/it", "idiomas/ru", "idiomas/ja", "idiomas/ar", "motor"]) vm.runInContext(leer("apps/polilingo/src/js/" + f + ".js"), cpl);
+const PLI = cpl.PL.idiomas, PLM = cpl.PL.motor, PLT = cpl.PL.temas;
+await prueba("los seis idiomas tienen todos los temas enteros: 10 palabras, 5 frases, nota y lectura donde hace falta", () => {
+  const faltas = [];
+  for (const id of ["en", "fr", "it", "ru", "ja", "ar"]) for (const t of PLT) {
+    const xs = PLI[id].items.filter((x) => x.tema === t.id), n = (k) => xs.filter((x) => x.tipo === k).length;
+    if (n("p") !== 10 || n("f") !== 5 || !PLI[id].notas[t.id]) faltas.push(id + ":" + t.id);
+    xs.forEach((x) => { if (!x.texto || !x.es || (["ru", "ja", "ar"].includes(id) && !x.lectura) || (x.trozos && x.trozos.length !== x.kana.length)) faltas.push(x.id); });
+  }
+  if (faltas.length) throw new Error(faltas.join(", "));
+  return Object.keys(PLI).length === 6;
+});
+await prueba("la lectura sale bien del kana y del cirílico", () => {
+  const ja = PLI.ja.romaji, ru = PLI.ru.suena;
+  return ja("きっぷ") === "kippu" && ja("わたし は アナ です。") === "watashi wa ana desu" && ja("びょういん") === "byouin" && ja("コーヒー") === "koohii" && ja("てんいん") === "ten'in" &&
+    ru("хорошо'") === "jarashó" && ru("окно'") === "aknó" && ru("чёрный") === "chórny";
+});
+await prueba("corregir: acepta lecturas, tildes y artículos que falten; no acepta otra palabra", () => {
+  const x = (id, k) => PLI[id].porId[id + ":" + k], c = (t, id, k) => { const r = PLM.corregir(t, x(id, k), PLI[id]); return r.ok ? (r.casi ? "casi" : "bien") : "mal"; };
+  const casos = [[c("el água", "it", "comida:p0"), "mal"], [c("l’acqua", "it", "comida:p0"), "bien"], [c("caffe", "it", "comida:p2"), "casi"], [c("pane", "it", "comida:p1"), "casi"], [c("Thanks", "en", "saludos:p4"), "bien"],
+    [c("spasiba", "ru", "saludos:p4"), "bien"], [c("спасибо", "ru", "saludos:p4"), "bien"], [c("ohayo gozaimasu", "ja", "saludos:p2"), "bien"], [c("みず", "ja", "comida:p0"), "bien"], [c("水", "ja", "comida:p0"), "bien"],
+    [c("ane", "ja", "familia:p3"), "mal"], [c("شكرا", "ar", "saludos:p4"), "bien"], [c("shukran", "ar", "saludos:p4"), "bien"], [c("mother", "en", "familia:p2"), "mal"], [c("brothr", "en", "familia:p3"), "casi"], [c("", "en", "familia:p3"), "mal"]];
+  const mal = casos.map(([a, b], i) => (a === b ? "" : i + ": " + a + " y no " + b)).filter(Boolean);
+  if (mal.length) throw new Error(mal.join("; "));
+  return true;
+});
+await prueba("las opciones: cuatro distintas, con la buena y sin otra que también valga", () => {
+  for (const id in PLI) for (const x of PLI[id].items) {
+    const o = PLM.opciones(x, PLI[id].items);
+    if (o.length !== 4 || !o.includes(x) || new Set(o.map((y) => y.es)).size !== 4 || new Set(o.map((y) => y.texto)).size !== 4) throw new Error(x.id);
+    // «la fille» es niña e hija: la otra no puede salir como trampa
+    if (o.some((y) => y !== x && PLI[id].items.some((z) => z.texto === x.texto && z.es === y.es))) throw new Error("trampa en " + x.id);
+  }
+  return true;
+});
+await prueba("toda frase se puede montar con sus fichas, y al revés no vale", () => {
+  for (const id in PLI) for (const x of PLI[id].items.filter((y) => y.tipo === "f")) {
+    const bien = PLM.fichas(x.texto, PLI[id], x), hay = PLM.fichasDe(x, PLI[id], PLI[id].items);
+    if (!PLM.ordenBien(bien, x, PLI[id]) || !bien.every((t) => hay.includes(t)) || (bien.length > 2 && PLM.ordenBien(bien.slice().reverse(), x, PLI[id]))) throw new Error(x.id + ": " + bien.join("|"));
+  }
+  return true;
+});
+await prueba("una lección presenta antes de preguntar, y sin voz no hay ejercicios de escuchar", () => {
+  for (const id in PLI) for (const voz of [true, false]) {
+    const xs = PLI[id].items.slice(0, 5), pasos = PLM.leccion(xs, PLI[id], PLI[id].items, { voz, escribir: true }), vistas = new Set();
+    for (const p of pasos) { if (p.tipo === "presenta") vistas.add(p.x.id); else if (p.x && !vistas.has(p.x.id)) throw new Error("sin presentar " + p.x.id); }
+    if (vistas.size !== 5 || pasos.some((p) => p.tipo === "escucha") !== voz) throw new Error(id + " voz " + voz);
+  }
+  return true;
+});
+await prueba("el repaso se aleja al acertar y se acerca al fallar", () => {
+  let n = 1; const dias = [];
+  for (let i = 0; i < 7; i++) { dias.push(PLM.DIAS[n]); n = PLM.siguiente(n, true); }
+  return dias.join() === "1,3,7,16,35,90,90" && PLM.siguiente(5, false) === 3 && PLM.siguiente(1, false) === 1;
+});
+
 // ── Taberna: las reglas ─────────────────────────────────────────────────────
 console.log("\nTaberna: el dado, la vida, el oro y la tienda");
 const ct = contexto({ TB: { u: {} }, crypto: globalThis.crypto });

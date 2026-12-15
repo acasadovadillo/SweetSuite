@@ -6,7 +6,7 @@ Web: <https://acasadovadillo.github.io/SweetSuite/> (se instala en el móvil con
 
 ## Cómo funciona
 
-- **Apps sueltas.** Cada app tiene su carpeta (`apps/solvento/`, `apps/ironrack/`, `apps/agora/`, `apps/taberna/`, `apps/biogeopolis/`) y se puede abrir sola: su carpeta lleva a SweetSuite con `?app=<id>`, que pone la entrada con el logo, el nombre y el color de esa app (`"acento"`, `"icono"` e `"iconoApple"` en `cuentas.json`) y, al entrar, abre solo esa app, sin el inicio ni las demás. Misma cuenta, misma contraseña y mismos datos. Cada una tiene su `manifest.json` para instalarla sola en el móvil. Quien no tiene esa app no pasa.
+- **Apps sueltas.** Cada app tiene su carpeta (`apps/solvento/`, `apps/ironrack/`, `apps/agora/`, `apps/taberna/`, `apps/polilingo/`, `apps/biogeopolis/`) y se puede abrir sola: su carpeta lleva a SweetSuite con `?app=<id>`, que pone la entrada con el logo, el nombre y el color de esa app (`"acento"`, `"icono"` e `"iconoApple"` en `cuentas.json`) y, al entrar, abre solo esa app, sin el inicio ni las demás. Misma cuenta, misma contraseña y mismos datos. Cada una tiene su `manifest.json` para instalarla sola en el móvil. Quien no tiene esa app no pasa.
 - **Una entrada.** Usuario y contraseña. Según la cuenta (`cuentas.json`) se ven unas apps u otras: Alberto y Hafsa, Solvento e Ironrack; ABIES, Solvento y Agora; Paula, solo Solvento (con una sola app se entra directamente en ella).
 - **Particular o Empresa.** La entrada tiene un selector. Una empresa (ABIES) entra en dos pasos: la empresa y su contraseña, y después el representante con su usuario y su contraseña personales de SweetSuite. **Hacen falta las dos** para abrir sus datos: la clave maestra de la empresa va envuelta una vez por representante, con las dos contraseñas a la vez. Quién es representante lo dice `cuentas.json` (`"representantes"`): la app no da de alta a nadie. Un representante nuevo, o uno que cambió su contraseña personal, entra la primera vez con la clave de recuperación de la empresa («¿Has olvidado una contraseña?»), que crea su entrada. Cada representante usa su propio token (p. ej. «ABIES-Alberto-Solvento») y lo que guarda queda firmado: en el commit (`… · Alberto`) y en Solvento → Ajustes → Registro de cambios.
 - **Una app de la empresa solo para algunos** (`"accesos"` en `cuentas.json`, p. ej. Solvento de ABIES solo para Tesorería). Quien no está en la lista no la ve, y tampoco puede abrir sus datos:
@@ -26,6 +26,7 @@ Web: <https://acasadovadillo.github.io/SweetSuite/> (se instala en el móvil con
   | Ironrack | `Ironrack-Data` | `<usuario>-ironrack.enc`, `<usuario>.llavero.json` |
   | Agora | `Agora-Data` | `<usuario>-agora.enc`, `adjuntos/<id>.enc`, `<usuario>.llavero.json` |
   | Taberna | `Taberna-Data` | `<usuario>-taberna.enc`, `<usuario>.llavero.json` |
+  | Polilingo | `Polilingo-Data` | `<usuario>-polilingo.enc`, `<usuario>.llavero.json` |
 
   Biogeópolis no guarda nada (`"sinDatos": true` en `cuentas.json`): ni repositorio, ni token.
 
@@ -62,6 +63,7 @@ apps/solvento/          Solvento (viene del repositorio de antes, hoy Solvento-P
 apps/ironrack/          Ironrack (con su historial, git subtree)
 apps/agora/             Agora, antes webkit-asociaciones (con su historial, git subtree); solo ABIES
 apps/taberna/           Taberna: partidas de rol en la mesa
+apps/polilingo/         Polilingo: aprender idiomas desde el español
 apps/biogeopolis/       Biogeópolis: un mapa animado para pasear; no guarda nada
 sw.js, manifest.json    la app instalable y sin conexión
 tools/dev/servidor.py   servidor de desarrollo

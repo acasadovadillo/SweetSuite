@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Solo se habla con este sitio y con GitHub: si algún día se colara un
+       script ajeno, no podría mandar tus datos a ningún otro sitio. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; frame-src 'none'">
+  <title>Polilingo</title>
+  <meta name="description" content="Aprende inglés, francés, italiano, ruso, japonés y árabe desde el español.">
+  <meta name="theme-color" content="#0e1015">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <!-- Albert Sans, como en Solvento: la usa la pantalla de entrada -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="src/css/app.css">
+  <link rel="stylesheet" href="src/css/polilingo.css">
+</head>
+<body>
+  <div id="login" hidden></div>
+
+  <div id="app" hidden>
+    <!-- La barra lateral, con la misma estructura que la de Solvento: marca,
+         título, cuenta, buscador, secciones y, abajo, el estado y la versión.
+         En el ordenador está siempre; en el móvil es un cajón que se abre con
+         la hamburguesa. Sus secciones se copian de las pestañas (app.js). -->
+    <aside class="lateral" id="lateral" aria-label="Menú">
+      <div class="lateral-cab">
+        <a href="#aprender" class="lateral-marca" id="marca-lateral"><span>Polilingo</span></a>
+        <button type="button" class="lateral-cerrar" data-a="cerrarLateral" aria-label="Cerrar el menú" title="Cerrar">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+        </button>
+      </div>
+      <div class="lateral-titulo">Tus idiomas</div>
+      <button type="button" class="lateral-cuenta" data-a="menuCuenta" aria-haspopup="true">
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <span class="lateral-cuenta-nombre" id="nombre-usuario"></span>
+        <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <label class="lateral-buscar">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="buscar-lateral" placeholder="Buscar palabras…" autocomplete="off" aria-label="Buscar palabras" data-on="buscarLateral">
+      </label>
+      <nav class="lateral-nav" id="nav-lateral"></nav>
+      <!-- El inicio de SweetSuite y las demás apps de la cuenta (app.js) -->
+      <div class="lateral-seccion">SweetSuite</div>
+      <nav class="lateral-nav" id="nav-suite"></nav>
+      <div class="lateral-seccion">Cuenta</div>
+      <nav class="lateral-nav">
+        <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24"><use href="#i-ajustes"/></svg>Ajustes</a>
+        <a href="#" data-a="bloquear"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Bloquear</a>
+      </nav>
+      <div class="lateral-pie">
+        <button type="button" id="estado-lateral" class="estado-texto" data-a="irSincronizacion"></button>
+        <span class="version mono" id="version"></span>
+      </div>
+    </aside>
+    <div class="lateral-velo" id="lateral-velo" data-a="cerrarLateral" hidden></div>
+
+    <!-- Arriba en el móvil, como en Solvento: hamburguesa, logo y la cuenta -->
+    <header class="barra-sup">
+      <button type="button" class="hamburguesa" data-a="abrirLateral" aria-label="Abrir el menú" aria-controls="lateral" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a href="#aprender" class="marca" id="marca"><span id="marca-nombre">Polilingo</span></a>
+      <button type="button" class="hamburguesa" data-a="elegirApp" aria-label="Ir a otra app" title="Ir a otra app">
+        <svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>
+      </button>
+    </header>
+
+    <main id="vista"></main>
+
+    <nav class="tabs" aria-label="Secciones">
+      <a href="#aprender" data-tab="aprender"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5V18c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4.5c-3.5 0-6 .5-8 2Z"/><path d="M12 6.5V20"/></svg>Aprender</a>
+      <a href="#repasar" data-tab="repasar"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg>Repasar<i class="cuenta" hidden></i></a>
+      <a href="#letras" data-tab="letras"><svg viewBox="0 0 24 24"><path d="M3.5 18 8 6l4.5 12M5 14h6"/><path d="M14.5 8.5h6M17.5 6v2.5c0 4-1.5 7-3.5 9M15.5 12c1 2.5 2.7 4.6 5 6"/></svg><span>Alfabeto</span></a>
+      <a href="#palabras" data-tab="palabras"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Palabras</a>
+      <a href="#progreso" data-tab="progreso"><svg viewBox="0 0 24 24"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Progreso</a>
+    </nav>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-suite" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  </svg>
+
+  <div id="velo" class="velo" hidden data-a="_cerrarVelo"></div>
+  <div id="hoja" class="hoja" role="dialog" aria-modal="true" hidden></div>
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <script src="src/js/suite-puente.js"></script>
+  <script src="src/js/util.js"></script>
+  <script src="src/js/tema.js"></script>
+  <script src="src/js/cripto.js"></script>
+  <script src="src/js/github.js"></script>
+  <script src="src/js/almacen.js"></script>
+  <script src="src/js/ui.js"></script>
+  <script src="src/js/idiomas/temas.js"></script>
+  <script src="src/js/idiomas/en.js"></script>
+  <script src="src/js/idiomas/fr.js"></script>
+  <script src="src/js/idiomas/it.js"></script>
+  <script src="src/js/idiomas/ru.js"></script>
+  <script src="src/js/idiomas/ja.js"></script>
+  <script src="src/js/idiomas/ar.js"></script>
+  <script src="src/js/motor.js"></script>
+  <script src="src/js/voz.js"></script>
+  <script src="src/js/estudio.js"></script>
+  <script src="src/js/vistas.js"></script>
+  <script src="src/js/practica.js"></script>
+  <script src="src/js/app.js"></script>
+</body>
+</html>
