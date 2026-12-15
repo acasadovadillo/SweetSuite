@@ -107,9 +107,14 @@
   const cifradoDe = (m) => (m.type === "CANDIDATE" ? m.payload && m.payload.candidate && m.payload.candidate.candidate : m.payload && m.payload.metadata && m.payload.metadata.c);
 
   // ── Un enlace ya hecho: mensajes JSON, los largos a trozos ──
-  // Quien lo usa pone alMensaje(m) y alSalir() (cuando se corta).
+  // Quien lo usa pone alMensaje(m) y alSalir() (cuando se corta). Lo que llegue
+  // antes de que haya quien lo lea se guarda, y se entrega entonces en orden.
   function enlace(pc, canal, quien) {
-    const yo = { id: quien, abierto: false, datos: {}, alMensaje: null, alCerrar: null };
+    let leer = null;
+    const antes = [];
+    const yo = { id: quien, abierto: false, datos: {}, alCerrar: null,
+      get alMensaje() { return leer; },
+      set alMensaje(f) { leer = f; while (leer && antes.length) leer(antes.shift()); } };
     let trozos = null, largo = 0, cerrado = false;
     yo.enviar = (obj) => {
       if (canal.readyState !== "open") return false;
@@ -136,7 +141,8 @@
       }
       let m;
       try { m = JSON.parse(s); } catch (e) { return; }
-      if (m && typeof m === "object" && yo.alMensaje) yo.alMensaje(m);
+      if (!m || typeof m !== "object") return;
+      if (leer) leer(m); else if (antes.length < 50) antes.push(m);
     };
     const fin = () => {
       if (cerrado) return;
@@ -239,11 +245,13 @@
       con = "dc_" + hex(6);
       const canal = pc.createDataChannel("taberna", { ordered: true });
       const este = pc;
+      // Se escucha desde ya: el saludo del máster puede llegar antes que onopen
+      const nuevo = enlace(este, canal, dst);
       pc.onicecandidate = async (ev) => { if (ev.candidate && este === pc) s.candidato(dst, con, await cifrar(key, yo, dst, ev.candidate.toJSON())); };
       canal.onopen = () => {
         if (este !== pc || cerrado) return;
         clearTimeout(reloj);
-        en = enlace(este, canal, dst);
+        en = nuevo;
         en.abierto = true;
         const este2 = en;
         en.alCerrar = () => { if (este2.alSalir) este2.alSalir(); en = null; if (!cerrado) { estado("caido"); reloj = setTimeout(llamar, 2500); } };

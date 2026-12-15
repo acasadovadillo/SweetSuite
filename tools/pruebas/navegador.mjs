@@ -1029,6 +1029,7 @@ async function main() {
     d.querySelector('[data-a="quitarArea"]').click(); d.querySelector('[data-a="herrMesa"][data-h="mover"]').click();
     return antes && tapada && texto.includes("Círculo de radio 1") && texto.includes("Pilla a Aria");`));
 
+  let Jug = null;       // el móvil del jugador, que luego vuelve
   await prueba("Taberna: el máster invita con un enlace; el jugador pone su nombre, se hace un personaje, lo aceptan, ve su ficha y la mesa, tira su dado, pide en la tienda y se escribe con el máster", async () => {
     const enlace = await Tb.js(`
       const W = marco("taberna"), d = W.document, Al = W.TB.almacen;
@@ -1038,7 +1039,7 @@ async function main() {
       await hasta(() => d.querySelector(".estado-invitacion.ok"), 20000);
       return d.querySelector("#enlace-invitacion").value;`);
     if (!/\/apps\/taberna\/unirse\.html#s=[0-9a-f]{16}&k=[\w-]{22}$/.test(enlace)) throw new Error("enlace " + enlace);
-    const J = await dispositivo({ movil: true });
+    const J = Jug = await dispositivo({ movil: true });
     await cdp("Page.navigate", { url: enlace }, J.sesion);
     const pedido = await J.js(`
       const f = await hasta(() => $("#f-nombre"), 30000); f.nombre.value = "Lucía"; f.requestSubmit();
@@ -1088,6 +1089,52 @@ async function main() {
     // Y la invitación se apaga
     await Tb.js(`const W = marco("taberna"), Al = W.TB.almacen; Al.cambiarItem("partidas", W.TB.partida.actual().id, (p) => { p.invitacion = null; }); return 1;`);
     if (!(pedido && aceptado && dentro && tirada && alDia && pide && vende && contesta && vuelve && fuera)) throw new Error(JSON.stringify({ pedido, aceptado, dentro, tirada, alDia, pide, vende, contesta, vuelve, fuera }));
+    return true;
+  });
+
+  // Una página que pierde mensajes a propósito en su primera conexión:
+  //   hola   no le llega el saludo del máster (sí lo demás)
+  //   tarde  el canal avisa de que está abierto cuando ya han llegado mensajes
+  //   todo   no le llega nada: tiene que volver a conectar ella
+  const perder = (modo) => `(() => {
+    const modo = "${modo}", P = RTCDataChannel.prototype, crear = RTCPeerConnection.prototype.createDataChannel, n = new WeakMap();
+    const m = Object.getOwnPropertyDescriptor(P, "onmessage"), o = Object.getOwnPropertyDescriptor(P, "onopen");
+    window.__canales = 0;
+    RTCPeerConnection.prototype.createDataChannel = function (...a) { const c = crear.apply(this, a); n.set(c, ++window.__canales); return c; };
+    const fuera = (c, d) => n.get(c) === 1 && (modo === "todo" || (modo === "hola" && String(d).includes('"t":"hola"')));
+    Object.defineProperty(P, "onmessage", { configurable: true, get() { return m.get.call(this); }, set(f) { m.set.call(this, f && ((ev) => { if (!fuera(this, ev.data)) f.call(this, ev); })); } });
+    Object.defineProperty(P, "onopen", { configurable: true, get() { return o.get.call(this); }, set(f) { o.set.call(this, f && ((ev) => { if (modo === "tarde" && n.get(this) === 1) setTimeout(() => f.call(this, ev), 700); else f.call(this, ev); })); } });
+  })();`;
+  await prueba("Taberna: si se pierde el saludo del máster, el jugador entra igual (nuevo o de vuelta)", async () => {
+    const enlace = await Tb.js(`
+      const W = marco("taberna"), d = W.document;
+      W.location.hash = "#mesa"; W.TB.app.render(true);
+      (await hasta(() => d.querySelector('.barra-sesion [data-a="invitar"]'))).click();
+      (await hasta(() => d.querySelector('[data-a="crearInvitacion"]'))).click();
+      await hasta(() => d.querySelector(".estado-invitacion.ok"), 20000);
+      const url = d.querySelector("#enlace-invitacion").value; W.TB.ui.cerrarHoja(); return url;`);
+    // El máster repinta la app de vez en cuando, como al jugar
+    const mover = () => Tb.js(`const W = marco("taberna"); for (let i = 0; i < 16; i++) { W.TB.app.render(); await espera(500); } return 1;`);
+    const sale = {};
+    for (const [modo, canales] of [["tarde", 1], ["hola", 1], ["todo", 2]]) {
+      const N = await dispositivo({ movil: true });
+      await cdp("Page.enable", {}, N.sesion);
+      await cdp("Page.addScriptToEvaluateOnNewDocument", { source: perder(modo) }, N.sesion);
+      await cdp("Page.navigate", { url: enlace }, N.sesion);
+      const [, r] = await Promise.all([modo === "hola" ? mover() : 1, N.js(`try { await hasta(() => $("#f-nombre"), 25000); return window.__canales; } catch (e) { return "atascado: " + $("#pantalla").textContent.trim().slice(0, 60); }`)]);
+      if (r !== canales) sale["nuevo, " + modo] = r;
+      await cdp("Target.disposeBrowserContext", { browserContextId: N.ctx });
+    }
+    // Quien ya jugaba vuelve a su ficha, sin que le pregunten nada
+    await cdp("Page.enable", {}, Jug.sesion);
+    await cdp("Page.addScriptToEvaluateOnNewDocument", { source: perder("hola") }, Jug.sesion);
+    await cdp("Page.navigate", { url: "about:blank" }, Jug.sesion);
+    await cdp("Page.navigate", { url: enlace }, Jug.sesion);
+    const [, v] = await Promise.all([mover(), Jug.js(`let pregunta = false; const ojo = setInterval(() => { if ($("#f-nombre") || $("#f-pj")) pregunta = true; }, 30);
+      try { await hasta(() => !$("#app").hidden && $("#mi-ficha b"), 25000); clearInterval(ojo); return pregunta ? "le pregunta" : window.__canales; } catch (e) { return "atascado: " + $("#pantalla").textContent.trim().slice(0, 60); }`)]);
+    if (v !== 1) sale["de vuelta"] = v;
+    await Tb.js(`const W = marco("taberna"), Al = W.TB.almacen; Al.cambiarItem("partidas", W.TB.partida.actual().id, (p) => { p.invitacion = null; }); return 1;`);
+    if (Object.keys(sale).length) throw new Error(JSON.stringify(sale));
     return true;
   });
 

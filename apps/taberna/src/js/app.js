@@ -13,7 +13,7 @@
   const TB = (window.TB = window.TB || {});
   const U = TB.u, A = TB.almacen, esc = U.esc, $ = TB.ui.$;
   const S = A.S;
-  const VERSION = "1.4.0";
+  const VERSION = "1.4.1";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te

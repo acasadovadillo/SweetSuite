@@ -69,20 +69,31 @@
   }
   function alEntrar(en) {
     S.en = en;
+    S.saludado = false;
+    en.alSalir = () => { if (S.en === en) S.en = null; if (S.dentro) pintarConexion(); };
     en.alMensaje = mensaje;
-    en.alSalir = () => { S.en = null; if (S.dentro) pintarConexion(); };
     pintarConexion();
+    // Conectado, pero el máster no dice qué partida es: se corta y se vuelve a llamar
+    setTimeout(() => { if (S.en === en && !S.saludado) en.cerrar(); }, 5000);
   }
   const enviar = (m) => (S.en ? S.en.enviar(m) : false);
 
+  // Qué partida es, y quién soy yo si ya jugaba
+  function saludo(m) {
+    if (!m.partida || typeof m.partida.id !== "string") return false;
+    S.saludado = true;
+    S.partida = { id: m.partida.id.slice(0, 40), nombre: String(m.partida.nombre || "La partida").slice(0, 60) };
+    S.yo = ls.get("taberna_jugador_" + S.partida.id);
+    if (S.yo && S.yo.id && S.yo.secreto) enviar({ t: "soy", id: S.yo.id, secreto: S.yo.secreto });
+    else if (!S.estado || S.estado === "adios") { S.estado = "nuevo"; pantalla(S.paso); }
+    return true;
+  }
   function mensaje(m) {
-    if (m.t === "hola") {
-      if (!m.partida || typeof m.partida.id !== "string") return;
-      S.partida = { id: m.partida.id.slice(0, 40), nombre: String(m.partida.nombre || "La partida").slice(0, 60) };
-      S.yo = ls.get("taberna_jugador_" + S.partida.id);
-      if (S.yo && S.yo.id && S.yo.secreto) enviar({ t: "soy", id: S.yo.id, secreto: S.yo.secreto });
-      else if (!S.estado || S.estado === "adios") { S.estado = "nuevo"; pantalla(S.paso); }
-    } else if (m.t === "tu") {
+    if (m.t === "hola") saludo(m);
+    else if (m.t === "tu") {
+      // Si el «hola» se ha perdido, sirve este, que también dice la partida. El
+      // máster aún no sabe quién soy: su «nuevo» no cuenta hasta que conteste
+      if (!S.saludado && (!saludo(m) || m.estado === "nuevo")) return;
       S.acento = color(m.acento, TB.tema.PREDETERMINADO);
       const antes = S.estado;
       S.estado = m.estado;
