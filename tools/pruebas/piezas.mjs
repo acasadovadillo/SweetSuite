@@ -423,6 +423,67 @@ await prueba("el repaso se aleja al acertar y se acerca al fallar", () => {
   return dias.join() === "1,3,7,16,35,90,90" && PLM.siguiente(5, false) === 3 && PLM.siguiente(1, false) === 1;
 });
 
+// ── Raíces: las fechas, los parentescos y el GEDCOM ────────────────────────
+console.log("\nRaíces: las fechas, los parentescos y el GEDCOM");
+const crz = contexto({ RZ: {} });
+for (const f of ["util", "fechas", "modelo", "gedcom", "arbol"]) vm.runInContext(leer("apps/raices/src/js/" + f + ".js"), crz);
+const RZF = crz.RZ.fechas, RZM = crz.RZ.modelo, RZG = crz.RZ.gedcom;
+const rzDoc = () => ({ personas: [], familias: [], fuentes: [], lugares: [], adjuntos: [], ajustes: { yo: null, mod: 0 } });
+await prueba("las fechas se escriben como se dicen y se guardan en corto", () => {
+  const casos = [["12/3/1890", "1890-03-12"], ["12 de marzo de 1890", "1890-03-12"], ["marzo de 1890", "1890-03"], ["1890", "1890"], ["hacia 1890", "~1890"],
+    ["h. 1890", "~1890"], ["antes de 1900", "<1900"], ["después de 1950", ">1950"], ["entre 1950 y 1955", "1950/1955"], ["", ""], ["en la guerra", "en la guerra"]];
+  const mal = casos.filter(([a, b]) => RZF.leer(a) !== b).map(([a, b]) => a + " → " + RZF.leer(a) + " y no " + b);
+  if (mal.length) throw new Error(mal.join("; "));
+  return RZF.mostrar("1890-03-12") === "12 de marzo de 1890" && RZF.mostrar("~1890") === "hacia 1890" && RZF.anoCorto("~1890") === "h. 1890" && RZF.orden("<1900") < RZF.orden("1900-01-02");
+});
+await prueba("las fechas van y vuelven del GEDCOM", () => {
+  const casos = [["1890-03-12", "12 MAR 1890"], ["1890-03", "MAR 1890"], ["~1890", "ABT 1890"], ["<1900", "BEF 1900"], [">1950", "AFT 1950"], ["1950/1955", "BET 1950 AND 1955"]];
+  const mal = casos.filter(([a, b]) => RZF.aGedcom(a) !== b || RZF.deGedcom(b) !== a).map(([a]) => a);
+  if (mal.length) throw new Error(mal.join(", "));
+  return RZF.deGedcom("EST 1890") === "~1890" && RZF.deGedcom("CAL 1890") === "~1890";
+});
+await prueba("los parentescos se llaman como en español", () => {
+  const d = RZG.leer(leer("tools/pruebas/ejemplo-raices.ged"));
+  const por = (n) => d.personas.find((p) => p.nombre === n).id, yo = por("Lucía");
+  // Una prima hermana y un sobrino
+  const nueva = (nombre, sexo) => RZM.nuevaPersona(d, { nombre, sexo });
+  const prima = nueva("Sara", "m"); RZM.ponerHijo(d, por("Teresa"), prima.id);
+  const sobrino = nueva("Leo", "h"); RZM.ponerHijo(d, por("Pablo"), sobrino.id);
+  const esperado = { Lucía: "Tú", Pablo: "Tu hermano", Javier: "Tu marido", Elena: "Tu hija", Antonio: "Tu padre", Carmen: "Tu madre", José: "Tu abuelo",
+    Josefa: "Tu abuela", Juan: "Tu bisabuelo", Manuel: "Tu bisabuelo", Teresa: "Tu tía", Sara: "Tu prima hermana", Leo: "Tu sobrino" };
+  const mal = Object.entries(esperado).filter(([n, r]) => RZM.parentesco(d, yo, por(n)) !== r).map(([n, r]) => n + ": " + RZM.parentesco(d, yo, por(n)) + " y no " + r);
+  if (mal.length) throw new Error(mal.join("; "));
+  return RZM.parentesco(d, por("Elena"), por("Teresa")) === "Tu tía abuela" && RZM.parentesco(d, por("Leo"), por("Elena")) === "Tu prima hermana";
+});
+await prueba("no se puede ser tu propio abuelo ni tener tres padres", () => {
+  const d = RZG.leer(leer("tools/pruebas/ejemplo-raices.ged")), por = (n) => d.personas.find((p) => p.nombre === n).id;
+  const falla = (fn) => { try { fn(); return false; } catch (e) { return e.codigo === "PARENTESCO" || /padre|madre|bucle|antepasad|descendiente/i.test(e.message); } };
+  const otro = RZM.nuevaPersona(d, { nombre: "Otro", sexo: "h" });
+  return falla(() => RZM.ponerPadre(d, por("Antonio"), por("Lucía"))) && falla(() => RZM.ponerPadre(d, por("Lucía"), otro.id));
+});
+await prueba("un GEDCOM entra y sale sin perder a nadie, con lugares, notas y fuentes", () => {
+  const d = RZG.leer(leer("tools/pruebas/ejemplo-raices.ged"));
+  const v = RZG.leer(RZG.escribir(d, { usuario: "prueba" })), jo = (x) => x.personas.find((p) => p.nombre === "Josefa");
+  const josé = v.personas.find((p) => p.nombre === "José"), fuente = v.fuentes[0];
+  return d.personas.length === 14 && v.personas.length === 14 && v.familias.length === 6 && d.lugares.filter((l) => l.lat != null).length === 2 &&
+    jo(v).notas === jo(d).notas && jo(v).defuncion.fecha === "2020-01-17" && v.personas.find((p) => p.nombre === "Isabel").nacimiento.fecha === "<1903" &&
+    fuente.titulo === "Partida de bautismo de José Martín Pérez" && fuente.personas.includes(josé.id) &&
+    v.personas.find((p) => p.nombre === "Francisco").eventos.some((e) => e.tipo === "residencia" && e.fecha === "1952/1958" && /Buenos Aires/.test(e.lugar));
+});
+await prueba("el árbol: ninguna tarjeta pisa a otra y todos los antepasados pedidos salen", () => {
+  const d = RZG.leer(leer("tools/pruebas/ejemplo-raices.ged")), por = (n) => d.personas.find((p) => p.nombre === n).id;
+  for (const [arriba, abajo] of [[3, 2], [1, 0], [6, 4]]) {
+    const { tarjetas } = crz.RZ.arbol.disponer(d, por("Lucía"), { arriba, abajo });
+    for (let i = 0; i < tarjetas.length; i++) for (let j = i + 1; j < tarjetas.length; j++) {
+      const a = tarjetas[i], b = tarjetas[j];
+      if (a.y === b.y && Math.abs(a.x - b.x) < crz.RZ.arbol.W) throw new Error(arriba + "/" + abajo + ": se pisan " + a.id + " y " + b.id);
+    }
+    const ids = new Set(tarjetas.map((t) => t.id)), deben = arriba >= 3 ? ["Juan", "Isabel", "Manuel", "Elena"] : ["Antonio", "Carmen"];
+    if (deben.some((n) => !ids.has(por(n)))) throw new Error(arriba + "/" + abajo + ": falta alguien");
+  }
+  return true;
+});
+
 // ── Friki: los nombres y las imágenes ──────────────────────────────────────
 console.log("\nFriki: los nombres de las wikis y las imágenes que se dejan pasar");
 const cfk = contexto({ FK: {}, URLSearchParams, AbortController });
@@ -466,7 +527,7 @@ await prueba("solo pasan las imágenes de las wikis, y a un tamaño razonable", 
 
 // ── El acento como texto en el tema claro ──────────────────────────────────
 console.log("\nEl acento en el tema claro");
-for (const [app, NS] of [["taberna", "TB"], ["ironrack", "IR"], ["polilingo", "PL"]]) {
+for (const [app, NS] of [["taberna", "TB"], ["ironrack", "IR"], ["polilingo", "PL"], ["raices", "RZ"]]) {
   await prueba(app + ": cualquier acento se lee a 4,5:1 como texto, también sobre su fondo suave", () => {
     const puesto = {};
     const raiz = { style: { setProperty: (k, v) => { puesto[k] = v; } }, setAttribute() {} };

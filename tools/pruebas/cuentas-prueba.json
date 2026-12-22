@@ -47,6 +47,15 @@
       "iconoApple": "apps/polilingo/img/icono-180.png"
     },
     {
+      "id": "raices",
+      "nombre": "Raíces",
+      "descripcion": "Tu árbol genealógico: personas, parentescos, lugares y documentos.",
+      "ruta": "apps/raices/",
+      "acento": "#50c99c",
+      "icono": "apps/raices/img/icono.svg",
+      "iconoApple": "apps/raices/img/icono-180.png"
+    },
+    {
       "id": "friki",
       "nombre": "Friki",
       "descripcion": "Frikadas de Marvel, DC, Star Wars, Pokémon, Avatar, Harry Potter y Tolkien, sacadas de la wiki de referencia de cada mundo.",
@@ -64,6 +73,7 @@
     { "usuario": "olmo", "nombre": "Olmo", "tipo": "persona", "apps": ["ironrack"] },
     { "usuario": "nora", "nombre": "Nora", "tipo": "persona", "apps": ["taberna"] },
     { "usuario": "lola", "nombre": "Lola", "tipo": "persona", "apps": ["polilingo"] },
+    { "usuario": "rosa", "nombre": "Rosa", "tipo": "persona", "apps": ["raices"] },
     { "usuario": "vega", "nombre": "Vega", "tipo": "persona", "apps": ["taberna", "friki"] },
     { "usuario": "tony", "nombre": "Tony", "tipo": "persona", "apps": ["friki"] },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },

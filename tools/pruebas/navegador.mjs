@@ -1184,6 +1184,54 @@ async function main() {
     return !!b.salt && !/saludos|palabras/.test(r);
   });
 
+  // ── Raíces ──
+  const Rz = await dispositivo();
+  await Rz.abrir(URL_SUITE);
+  await prueba("Raíces: se empieza por uno mismo, se añade la madre con el formulario y sale en el árbol", () => Rz.js(`
+    await entrar("rosa", "rosa-12345");
+    await hasta(() => $("#b-nueva")); $("#b-nueva").click();
+    await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "rosa-12345"; c.requestSubmit();
+    await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
+    const W = await hasta(() => { const w = marco("raices"); return w && w.RZ && w.RZ.almacen && w.RZ.almacen.S.doc && w; }, 30000), d = W.document, Al = W.RZ.almacen, Q = (s) => d.querySelector(s);
+    const rellenar = async (datos) => {
+      const f = await hasta(() => Q("#hoja:not([hidden]) form"));
+      for (const [k, v] of Object.entries(datos)) { const i = f.querySelector('[name="' + k + '"]' + (k === "sexo" ? '[value="' + v + '"]' : "")); if (k === "sexo") i.checked = true; else { i.value = v; i.dispatchEvent(new W.Event("input", { bubbles: true })); } }
+      f.requestSubmit(); await hasta(() => Q("#hoja").hidden);
+    };
+    (await hasta(() => Q('[data-a="nuevaPersona"][data-yo="1"]'))).click();
+    await rellenar({ nombre: "Rosa", apellidos: "Prieto Gil", sexo: "m", nac_fecha: "12 de marzo de 1990" });
+    const yo = Al.S.doc.personas[0];
+    W.location.hash = "#persona/" + yo.id;
+    (await hasta(() => Q('[data-a="anadirPariente"][data-rel="madre"]'))).click();
+    const ap = (await hasta(() => Q('#hoja form [name="apellidos"]'))).value;
+    await rellenar({ nombre: "Pilar", apellidos: "Gil Sanz", nac_fecha: "hacia 1960" });
+    const madre = Al.S.doc.personas.find((p) => p.nombre === "Pilar");
+    W.location.hash = "#arbol/" + yo.id;
+    await hasta(() => d.querySelectorAll("#arbol-caja .ficha").length === 2);
+    return Al.S.doc.ajustes.yo === yo.id && yo.nacimiento.fecha === "1990-03-12" && madre.sexo === "m" && madre.nacimiento.fecha === "~1960" && ap === "Gil" &&
+      W.RZ.modelo.parentesco(Al.S.doc, yo.id, madre.id) === "Tu madre" && /Tú/.test(Q("#arbol-caja .ficha.foco").textContent);`));
+  await prueba("Raíces: se importa un GEDCOM y el árbol, las fotos y los documentos suben cifrados", async () => {
+    const r = await Rz.js(`
+      const W = marco("raices"), Al = W.RZ.almacen, d = W.document, Q = (s) => d.querySelector(s);
+      const ged = new W.File([${JSON.stringify(readFileSync(join(RAIZ, "tools/pruebas/ejemplo-raices.ged"), "utf8"))}], "familia.ged", { type: "text/plain" });
+      const va = W.RZ.acc.importarGedcom({ files: [ged], value: "x" });
+      (await hasta(() => Q('#hoja:not([hidden]) [data-a="_si"]'))).click(); await va;
+      const cv = d.createElement("canvas"); cv.width = cv.height = 200; cv.getContext("2d").fillRect(20, 20, 80, 80);
+      const png = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+      const foto = await W.RZ.adjuntos.anadir(new W.File([png], "cara.png", { type: "image/png" }), { foto: true });
+      const lucia = Al.S.doc.personas.find((p) => p.nombre === "Lucía");
+      Al.cambiar((x) => { x.personas.find((p) => p.id === lucia.id).foto = foto.id; });
+      W.location.hash = "#ajustes/sincronizacion"; (await hasta(() => Q('[data-a="ajToken"]'))).click();
+      const f = await hasta(() => Q("#f-token")); f.token.value = "token-de-prueba"; f.requestSubmit();
+      await hasta(() => Al.S.estado === "ok" && !Al.pendiente() && !W.RZ.adjuntos.hayPendientes(), 30000);
+      const api = (r) => fetch("/__dev/api/repos/dev/raices-data-dev/contents/" + r, { headers: { Authorization: "Bearer token-de-prueba" } }).then((x) => x.json());
+      const doc = atob((await api("rosa-raices.enc")).content.replace(/\\s/g, "")), img = atob((await api("adjuntos/rosa/" + foto.id + ".enc")).content.replace(/\\s/g, ""));
+      W.location.hash = "#abanico/" + lucia.id; await hasta(() => d.querySelectorAll(".abanico-svg .seg").length >= 9);
+      return JSON.stringify({ n: Al.S.doc.personas.length, foto: foto.tipo, doc, img });`);
+    const o = JSON.parse(r), doc = JSON.parse(o.doc), img = JSON.parse(o.img);
+    return o.n === 16 && o.foto === "image/jpeg" && !!doc.salt && !!img.salt && !/Lucía|Martín|personas/.test(o.doc) && !/JFIF/.test(o.img);
+  });
+
   // ── Una app que no guarda datos (Friki) ──
   const Sd = await dispositivo();
   await Sd.abrir(URL_SUITE);

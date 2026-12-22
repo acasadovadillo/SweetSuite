@@ -25,7 +25,7 @@
 (function () {
   "use strict";
   const E = window.SweetEntorno, L = window.SweetLlavero, T = window.SweetTema;
-  const VERSION = "1.30.0";
+  const VERSION = "1.31.0";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
@@ -91,6 +91,17 @@
       };
     } catch (e) { /* sin IndexedDB: no hay nada que borrar */ }
   }
+  // Raíces también: sus fotos y documentos, cifrados, en IndexedDB
+  function borrarRaices(u) {
+    try {
+      const pet = indexedDB.open("sweetsuite_raices");
+      pet.onsuccess = () => {
+        const bd = pet.result;
+        if (bd.objectStoreNames.contains("adjuntos")) bd.transaction("adjuntos", "readwrite").objectStore("adjuntos").delete(IDBKeyRange.bound(u + ":", u + ":\uffff"));
+        bd.close();
+      };
+    } catch (e) { /* sin IndexedDB: no hay nada que borrar */ }
+  }
   const guardarLlaveroLocal = (ll) => ls.set(claveLlavero(ll.usuario), JSON.stringify(ll));
 
   // Lo que cada app deja en este dispositivo, para saber su estado sin abrirla
@@ -100,6 +111,7 @@
     agora: { pendiente: (u) => "sweetsuite_agora_pendiente:" + u, token: () => "sweetsuite_agora_token:" + usuarioToken() },
     taberna: { pendiente: (u) => "sweetsuite_taberna_pendiente_" + u, token: (u) => "sweetsuite_taberna_token_" + u },
     polilingo: { pendiente: (u) => "sweetsuite_polilingo_pendiente_" + u, token: (u) => "sweetsuite_polilingo_token_" + u },
+    raices: { pendiente: (u) => "sweetsuite_raices_pendiente_" + u, token: (u) => "sweetsuite_raices_token_" + u },
   };
   function estadoDe(id) {
     if (S.estados[id]) return S.estados[id];
@@ -1428,11 +1440,13 @@
             (k.indexOf("sweetsuite_ironrack_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_taberna_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_polilingo_") === 0 && k.endsWith("_" + u)) ||
+            (k.indexOf("sweetsuite_raices_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_agora_") === 0 && (k.endsWith(":" + u) || k.indexOf(":" + u + "@") > 0))) borrar.push(k);
       }
       borrar.push("sweetsuite_ironrack_descanso");
       borrar.forEach(ls.del);
       borrarAgora(u);
+      borrarRaices(u);
       Object.assign(S, SIN_SESION, { apis: {}, estados: {}, anteriores: [], prefs: {} });
       history.replaceState(null, "", location.pathname);
       mostrarEntrada("");

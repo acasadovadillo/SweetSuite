@@ -1,0 +1,182 @@
+0 HEAD
+1 SOUR PRUEBA
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Lucía /Martín Gómez/
+2 GIVN Lucía
+2 SURN Martín Gómez
+1 SEX F
+1 BIRT
+2 DATE 14 MAY 1990
+2 PLAC Valladolid, España
+3 MAP
+4 LATI N41.65232
+4 LONG W4.72453
+1 OCCU Arquitecta
+1 FAMC @F1@
+1 FAMS @F2@
+0 @I2@ INDI
+1 NAME Pablo /Martín Gómez/
+1 SEX M
+1 BIRT
+2 DATE 2 FEB 1987
+2 PLAC Valladolid, España
+1 FAMC @F1@
+0 @I3@ INDI
+1 NAME Javier /Ruiz Sanz/
+1 SEX M
+1 BIRT
+2 DATE 1989
+2 PLAC Palencia, España
+1 FAMS @F2@
+0 @I4@ INDI
+1 NAME Elena /Ruiz Martín/
+1 SEX F
+1 BIRT
+2 DATE 30 DEC 2020
+2 PLAC Valladolid, España
+1 FAMC @F2@
+0 @I5@ INDI
+1 NAME Antonio /Martín López/
+1 SEX M
+1 BIRT
+2 DATE 11 JUN 1958
+2 PLAC Medina del Campo, Valladolid, España
+1 OCCU Ferroviario
+1 FAMC @F3@
+1 FAMS @F1@
+0 @I6@ INDI
+1 NAME Carmen /Gómez Herrero/
+1 SEX F
+1 BIRT
+2 DATE 23 DEC 1961
+2 PLAC Salamanca, España
+3 MAP
+4 LATI N40.96504
+4 LONG W5.66398
+1 FAMC @F4@
+1 FAMS @F1@
+0 @I7@ INDI
+1 NAME José /Martín Pérez/
+1 SEX M
+1 BIRT
+2 DATE 1925
+2 PLAC Medina del Campo, Valladolid, España
+1 DEAT
+2 DATE 8 MAR 2004
+2 PLAC Valladolid, España
+1 OCCU Labrador
+1 FAMC @F5@
+1 FAMS @F3@
+1 SOUR @S1@
+0 @I8@ INDI
+1 NAME María /López Sanz/
+1 SEX F
+1 BIRT
+2 DATE ABT 1929
+2 PLAC Rueda, Valladolid, España
+1 DEAT
+2 DATE 2015
+1 FAMS @F3@
+0 @I9@ INDI
+1 NAME Francisco /Gómez Ruiz/
+1 SEX M
+1 BIRT
+2 DATE ABT 1930
+2 PLAC Béjar, Salamanca, España
+1 DEAT
+2 DATE 1999
+2 PLAC Salamanca, España
+1 RESI
+2 DATE BET 1952 AND 1958
+2 PLAC Buenos Aires, Argentina
+1 FAMC @F6@
+1 FAMS @F4@
+0 @I10@ INDI
+1 NAME Josefa /Herrero Díaz/
+1 SEX F
+1 BIRT
+2 DATE 4 OCT 1933
+2 PLAC Béjar, Salamanca, España
+1 DEAT
+2 DATE 17 JAN 2020
+2 PLAC Salamanca, España
+1 NOTE Cosía para medio barrio.
+2 CONT Guardaba las cartas de Buenos Aires en una lata de membrillo.
+1 FAMS @F4@
+0 @I11@ INDI
+1 NAME Juan /Martín Hernández/
+1 SEX M
+1 BIRT
+2 DATE 1898
+2 PLAC Medina del Campo, Valladolid, España
+1 DEAT
+2 DATE 1960
+1 FAMS @F5@
+0 @I12@ INDI
+1 NAME Isabel /Pérez Calvo/
+1 SEX F
+1 BIRT
+2 DATE BEF 1903
+1 DEAT
+1 FAMS @F5@
+0 @I13@ INDI
+1 NAME Manuel /Gómez Blanco/
+1 SEX M
+1 BIRT
+2 DATE ABT 1900
+2 PLAC Béjar, Salamanca, España
+1 DEAT
+1 EMIG
+2 DATE 1924
+2 PLAC Buenos Aires, Argentina
+1 FAMS @F6@
+0 @I14@ INDI
+1 NAME Teresa /Martín López/
+1 SEX F
+1 BIRT
+2 DATE 1955
+2 PLAC Medina del Campo, Valladolid, España
+1 FAMC @F3@
+0 @F1@ FAM
+1 HUSB @I5@
+1 WIFE @I6@
+1 CHIL @I2@
+1 CHIL @I1@
+1 MARR
+2 DATE 7 SEP 1985
+2 PLAC Valladolid, España
+0 @F2@ FAM
+1 HUSB @I3@
+1 WIFE @I1@
+1 CHIL @I4@
+0 @F3@ FAM
+1 HUSB @I7@
+1 WIFE @I8@
+1 CHIL @I14@
+1 CHIL @I5@
+1 MARR
+2 DATE 1952
+2 PLAC Rueda, Valladolid, España
+0 @F4@ FAM
+1 HUSB @I9@
+1 WIFE @I10@
+1 CHIL @I6@
+1 MARR
+2 DATE 12 AUG 1959
+2 PLAC Béjar, Salamanca, España
+0 @F5@ FAM
+1 HUSB @I11@
+1 WIFE @I12@
+1 CHIL @I7@
+0 @F6@ FAM
+1 HUSB @I13@
+1 CHIL @I9@
+0 @S1@ SOUR
+1 TITL Partida de bautismo de José Martín Pérez
+1 AUTH Parroquia de San Antolín, Medina del Campo
+1 TEXT Libro 23, folio 112
+0 TRLR
