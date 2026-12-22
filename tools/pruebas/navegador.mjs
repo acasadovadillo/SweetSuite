@@ -1214,6 +1214,73 @@ async function main() {
     location.hash = "#cuenta/seguridad"; await hasta(() => /Token de Taberna/.test($("#vista").textContent));
     return estado === "No guarda datos" && gente > 200 && cerca && barrios.length === 45 && ficha && sinMargen && !/Token de Biogeópolis/.test($("#vista").textContent);`));
 
+  // ── Friki ──
+  // Las wikis se sustituyen por respuestas fijas: la prueba no depende de
+  // internet, y la ficha trae HTML con trampas (scripts, onerror, javascript:)
+  const Fk = await dispositivo();
+  await Fk.abrir(URL_SUITE);
+  await prueba("Friki: busca «Lobezno» como Wolverine, la ficha sale limpia y en una desambiguación salen las versiones", () => Fk.js(`
+    await entrar("tony", "tony-12345");
+    await hasta(() => $("#b-nueva")); $("#b-nueva").click();
+    await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "tony-12345"; c.requestSubmit();
+    await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
+    const W = await hasta(() => { const w = marco("friki"); return w && w.FK && w.FK.S && w.FK.S.usuario && w; }, 30000), d = W.document;
+    const IMG = "https://static.wikia.nocookie.net/marveldatabase/images/a/ab/Logan.jpg/revision/latest?cb=1";
+    const MALO = '<div class="mw-parser-output"><aside class="portable-infobox"><figure class="pi-item pi-image"><img src="' + IMG + '"></figure>'
+      + '<div class="pi-item pi-data" data-source="CurrentAlias"><h3 class="pi-data-label">Current Alias</h3><div class="pi-data-value">Wolverine</div></div>'
+      + '<div class="pi-item pi-data" data-source="RealName"><h3 class="pi-data-label">Real Name</h3><div class="pi-data-value">James Howlett</div></div></aside>'
+      + '<p>Logan is a <b>mutant</b>.<script>window.__malo = 1<' + '/script></p><h2>Trivia</h2><ul><li>Friend of <a href="/wiki/Jean_Grey_(Earth-616)">Jean Grey</a>'
+      + '<img src="x" onerror="window.__malo = 2"></li><li onclick="window.__malo = 3">Likes <a href="javascript:window.__malo = 4">beer</a> and <a href="https://malo.example/x">this</a>.</li></ul>'
+      + '<h2>Links</h2><ul><li><a href="https://en.wikipedia.org/wiki/Wolverine_(character)">James Howlett on Wikipedia</a></li></ul></div>';
+    const DESAMB = '<div class="mw-parser-output"><p>Batman is the protector of <a href="/wiki/Gotham_City">Gotham City</a>.</p><ul>'
+      + '<li><a href="/wiki/Bruce_Wayne_(New_Earth)">Bruce Wayne</a>, of <a href="/wiki/Robin">Robin</a> fame</li><li><a href="/wiki/Dick_Grayson_(Prime_Earth)">Dick Grayson</a></li>'
+      + '<li><a href="/wiki/Batman/Gallery">Gallery</a></li></ul></div>';
+    const pedidas = new Set();
+    const respuesta = (url) => {
+      const u = new URL(url), p = Object.fromEntries(u.searchParams);
+      pedidas.add(u.host);
+      if (u.host === "es.wikipedia.org" && p.generator === "search")
+        return { query: { pages: [{ title: "Lobezno", index: 1, extract: "Lobezno es un superhéroe de Marvel Comics.", langlinks: [{ title: "Wolverine (character)" }] }] } };
+      if (u.host === "en.wikipedia.org") return { query: { pages: [{ title: p.titles, langlinks: [{ title: "Lobezno" }] }] } };
+      if (u.host === "es.wikipedia.org") return { query: { pages: [{ title: "Lobezno", extract: "Lobezno (en inglés Wolverine) es un personaje de Marvel." }] } };
+      if (p.action === "parse" && p.page === "James Howlett (Earth-616)") return { parse: { title: p.page, text: MALO, categories: [] } };
+      if (p.action === "parse" && p.page === "Batman") return { parse: { title: p.page, text: DESAMB, categories: [{ category: "Disambiguation_Pages" }] } };
+      if (p.prop === "pageimages" && p.titles) return { query: { pages: p.titles.split("|").map((t) => ({ title: t, thumbnail: { source: IMG } })) } };
+      if (p.prop === "pageimages|info" && p.titles) return { query: { pages: [{ title: p.titles, missing: true }] } };
+      if (u.host === "marvel.fandom.com" && p.gsrsearch === "Wolverine") return { query: { pages: [{ title: "Wolverine", index: 1 }, { title: "James Howlett (Earth-10005)", index: 2 }] } };
+      if (u.host === "marvel.fandom.com" && p.gsrsearch === "Wolverine Earth-616") return { query: { pages: [{ title: "James Howlett (Earth-616)", index: 1, length: 900000, thumbnail: { source: IMG } }] } };
+      return {};
+    };
+    W.fetch = async (url) => ({ ok: true, status: 200, json: async () => respuesta(url) });
+    W.FK.fuentes._cache.clear();
+    // Buscar con el nombre de aquí
+    W.location.hash = "#buscar/Lobezno";
+    await hasta(() => d.querySelector("#resultados .resultado"), 10000);
+    const pista = d.querySelector(".pista").textContent, primeros = [...d.querySelectorAll("#resultados .resultado b")].slice(0, 3).map((b) => b.textContent).join(",");
+    // La ficha, sin nada de lo malo
+    W.location.hash = "#ficha/marvel/" + encodeURIComponent("James Howlett (Earth-616)");
+    await hasta(() => d.querySelector("#ficha .frikadas") && d.querySelector(".castellano"), 10000);
+    await espera(300);
+    const f = d.querySelector("#ficha");
+    const limpia = W.__malo === undefined && !f.querySelector("script, [onerror], [onclick], a[href^='javascript']") && !/malo\\.example/.test(f.innerHTML)
+      && [...f.querySelectorAll("img")].every((i) => i.src.startsWith("https://static.wikia.nocookie.net/"))
+      && [...f.querySelectorAll("a")].every((a) => /^(#|https:\\/\\/(marvel\\.fandom\\.com|es\\.wikipedia\\.org)\\/)/.test(a.getAttribute("href")));
+    const interno = !!f.querySelector('.frikadas a[href^="#ficha/marvel/Jean%20Grey"]');
+    const datos = [...f.querySelectorAll(".datos dt")].map((x) => x.textContent).join(",");
+    const castellano = d.querySelector(".castellano").textContent.includes("en inglés Wolverine");
+    // Una desambiguación: solo las versiones, con su foto
+    W.location.hash = "#ficha/dc/Batman";
+    await hasta(() => d.querySelectorAll("#ficha .resultado img").length === 2, 10000);
+    const versiones = [...d.querySelectorAll("#ficha .resultado b")].map((b) => b.textContent).join(",");
+    const vistas = d.querySelector('[data-tab="vistas"] i').textContent;
+    const hosts = [...pedidas].every((h) => ["marvel.fandom.com", "dc.fandom.com", "es.wikipedia.org", "en.wikipedia.org"].includes(h));
+    const csp = /connect-src https:\\/\\/marvel\\.fandom\\.com/.test(d.querySelector('meta[http-equiv="Content-Security-Policy"]').content);
+    const r = { pista: /Wolverine/.test(pista), primeros, limpia, interno, datos, castellano, versiones, vistas, hosts, csp };
+    const bien = r.pista && primeros === "Wolverine,James Howlett,James Howlett" && limpia && interno && /Alias actual/.test(datos) && castellano
+      && versiones === "Bruce Wayne,Dick Grayson" && vistas === "2" && hosts && csp;
+    if (!bien) throw new Error(JSON.stringify(r));
+    return true;`));
+
   // ── Una app suelta: su carpeta (apps/ironrack/) ──
   const G = await dispositivo();
   await G.abrir(URL_SUITE + "apps/ironrack/");

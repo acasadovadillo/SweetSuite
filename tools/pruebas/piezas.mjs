@@ -423,6 +423,24 @@ await prueba("el repaso se aleja al acertar y se acerca al fallar", () => {
   return dias.join() === "1,3,7,16,35,90,90" && PLM.siguiente(5, false) === 3 && PLM.siguiente(1, false) === 1;
 });
 
+// ── Friki: los nombres y las imágenes ──────────────────────────────────────
+console.log("\nFriki: los nombres de las wikis y las imágenes que se dejan pasar");
+const cfk = contexto({ FK: {}, URLSearchParams, AbortController });
+for (const f of ["util", "fuentes"]) vm.runInContext(leer("apps/friki/src/js/" + f + ".js"), cfk);
+const FKF = cfk.FK.fuentes;
+await prueba("la realidad sale del título y en castellano", () => {
+  const v = (t) => { const p = FKF.partes(t); return p.nombre + "|" + p.realidad; };
+  return v("James Howlett (Earth-616)") === "James Howlett|Tierra-616" && v("Bruce Wayne (Prime Earth)") === "Bruce Wayne|Tierra Prima"
+    && v("Krypto (New Earth)") === "Krypto|Nueva Tierra" && v("Wolverine (Logan) (Earth-90126)") === "Wolverine (Logan)|Tierra-90126" && v("Mjolnir") === "Mjolnir|";
+});
+await prueba("solo pasan las imágenes de las wikis, y a un tamaño razonable", () => {
+  const ok = FKF.imagen("https://static.wikia.nocookie.net/marveldatabase/images/3/35/Wolverine.jpg/revision/latest?cb=2026", 160);
+  return ok === "https://static.wikia.nocookie.net/marveldatabase/images/3/35/Wolverine.jpg/revision/latest/scale-to-width-down/160?cb=2026"
+    && FKF.imagen("https://upload.wikimedia.org/wikipedia/commons/a/ab/X.png") !== ""
+    && ["http://static.wikia.nocookie.net/a.jpg", "https://static.wikia.nocookie.net.malo.com/a.jpg", "https://malo.com/a.jpg", "javascript:alert(1)",
+      "https://static.wikia.nocookie.net/a.jpg\"onerror=\"x", "data:image/png;base64,AAAA", "", null].every((x) => FKF.imagen(x) === "");
+});
+
 // ── El acento como texto en el tema claro ──────────────────────────────────
 console.log("\nEl acento en el tema claro");
 for (const [app, NS] of [["taberna", "TB"], ["ironrack", "IR"], ["polilingo", "PL"]]) {

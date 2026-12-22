@@ -56,6 +56,17 @@
       "iconoApple": "apps/biogeopolis/img/icono-180.png",
       "sinDatos": true
     }
+,
+    {
+      "id": "friki",
+      "nombre": "Friki",
+      "descripcion": "Frikadas de Marvel y DC: busca en la Marvel Database y la DC Database.",
+      "ruta": "apps/friki/",
+      "acento": "#a78bf7",
+      "icono": "apps/friki/img/icono.svg",
+      "iconoApple": "apps/friki/img/icono-180.png",
+      "sinDatos": true
+    }
   ],
   "cuentas": [
     { "usuario": "alberto", "nombre": "Alberto", "tipo": "persona", "apps": ["solvento", "ironrack"] },
@@ -65,6 +76,7 @@
     { "usuario": "nora", "nombre": "Nora", "tipo": "persona", "apps": ["taberna"] },
     { "usuario": "lola", "nombre": "Lola", "tipo": "persona", "apps": ["polilingo"] },
     { "usuario": "vega", "nombre": "Vega", "tipo": "persona", "apps": ["taberna", "biogeopolis"] },
+    { "usuario": "tony", "nombre": "Tony", "tipo": "persona", "apps": ["friki"] },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },
     { "usuario": "admin", "nombre": "Admin", "tipo": "admin", "apps": [] }
   ]
