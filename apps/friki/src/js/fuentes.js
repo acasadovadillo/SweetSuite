@@ -3,6 +3,7 @@
  *
  *   Marvel        Marvel Database (Fandom)
  *   DC            DC Database (Fandom)
+ *   Star Wars     Wookieepedia (Fandom)
  *   Pokémon       WikiDex, en castellano (Bulbapedia no deja consultarla desde una web)
  *   Avatar        Avatar Wiki (Fandom), la de James Cameron
  *   Harry Potter  Harry Potter Wiki (Fandom)
@@ -10,7 +11,9 @@
  *
  * Para los nombres de aquí («Lobezno», «Trancos», «Varita de Saúco») y el
  * resumen en castellano: la Wikipedia en español en Marvel y DC, y la wiki
- * hermana en español en los demás.
+ * hermana en español en los demás. Las de Star Wars no tienen enlaces entre
+ * idiomas: cada página en español enlaza a su gemela de Wookieepedia con un
+ * interwiki «en:», que vale en los dos sentidos (iwlinks e iwbacklinks).
  *
  * Todo se pide con la API pública de MediaWiki, sin cookies ni referente: las
  * wikis ven la búsqueda, pero no quién eres en SweetSuite. Lo que devuelven se
@@ -25,6 +28,7 @@
   const WIKIS = {
     marvel: Object.assign(FANDOM("marvel"), { id: "marvel", sello: "Marvel", nombre: "Marvel Database", idioma: "en", comic: true, principal: "Earth-616" }),
     dc: Object.assign(FANDOM("dc"), { id: "dc", sello: "DC", nombre: "DC Database", idioma: "en", comic: true, principal: "Prime Earth" }),
+    starwars: Object.assign(FANDOM("starwars", "https://starwars.fandom.com/es"), { id: "starwars", sello: "Star Wars", nombre: "Wookieepedia", idioma: "en", esNombre: "la Star Wars Wiki en español", interwiki: true }),
     pokemon: { id: "pokemon", sello: "Pokémon", nombre: "WikiDex", casa: "WikiDex", idioma: "es", api: "https://www.wikidex.net/api.php", web: "https://www.wikidex.net/wiki/" },
     avatar: Object.assign(FANDOM("james-camerons-avatar", "https://james-camerons-avatar.fandom.com/es"), { id: "avatar", sello: "Avatar", nombre: "Avatar Wiki", idioma: "en", esNombre: "la Avatar Wiki en español" }),
     harrypotter: Object.assign(FANDOM("harrypotter", "https://harrypotter.fandom.com/es"), { id: "harrypotter", sello: "Harry Potter", nombre: "Harry Potter Wiki", idioma: "en", esNombre: "la Harry Potter Wiki en español" }),
@@ -69,6 +73,9 @@
     "post-crisis": "Post-Crisis", "pre-crisis": "Pre-Crisis", "absolute universe": "Universo Absolute" };
   // En las otras wikis, lo de entre paréntesis solo aclara («Bill (pony)»)
   function partes(titulo, wiki) {
+    // Star Wars: lo de «Leyendas» (lo de antes de Disney) va tras una barra
+    const ley = String(titulo).match(/^(.*)\/(Legends|Leyendas)$/);
+    if (ley) { const p = partes(ley[1], wiki); return { nombre: p.nombre, realidad: p.realidad ? p.realidad + " · Leyendas" : "Leyendas" }; }
     const m = String(titulo).match(/^(.*?)\s*\(([^()]+)\)$/);
     if (!m) return { nombre: String(titulo), realidad: "" };
     const r = m[2].trim(), k = r.toLowerCase();
@@ -131,13 +138,16 @@
   // Marvel y DC: la Wikipedia en español, si lo que se busca es de cómic
   // («Lobezno» → Wolverine)
   const DE_COMIC = /\b(Marvel|DC Comics|cómics?|historietas?|superh[ée]roe|supervillan[oa])\b/i;
+  // …pero no si es de otro de los mundos (Luke Skywalker también sale en cómics)
+  const DE_OTRO = /\b(Star Wars|La guerra de las galaxias|Pokémon|Harry Potter|Tolkien|Tierra Media|James Cameron)\b/i;
   async function enEspanol(q) {
     const d = await pedir(WP.es, { action: "query", generator: "search", gsrsearch: q, gsrlimit: "4", gsrnamespace: "0",
       prop: "extracts|langlinks", exintro: "1", explaintext: "1", exsentences: "2", exlimit: "4", lllang: "en", lllimit: "20" });
     const pages = ((d.query && d.query.pages) || []).sort((a, b) => a.index - b.index);
-    const p = pages.find((x) => DE_COMIC.test(x.extract || ""));
+    const p = pages.find((x) => DE_COMIC.test(x.extract || "") && !DE_OTRO.test(x.extract || ""));
     if (!p) return null;
     const en = p.langlinks && p.langlinks[0] ? p.langlinks[0].title : p.title;
+    if (/#|^(List|Lista) (of|de) /i.test(en)) return null;   // una lista, no la página de alguien
     return { titulo: p.title, extracto: p.extract || "", en: en.replace(/\s*\((character|comics?|DC Comics|Marvel Comics)\)$/i, ""),
       url: urlDe("https://es.wikipedia.org/wiki/", p.title) };
   }
@@ -146,17 +156,26 @@
   // la que lleva ese nombre); si no, la primera de la búsqueda que se le
   // parezca; y si ninguna se parece, la más larga de las tres primeras, pero
   // sin asegurarlo («Trancos» puede ser Aragorn II: lo dice su texto, no su título)
+  // El nombre en inglés de una página de la wiki en español
+  function enIngles(W, p) {
+    if (!p) return "";
+    if (W.interwiki) { const l = (p.iwlinks || []).find((x) => x.title && x.title !== "Main_Page"); return l ? l.title.replace(/_/g, " ") : ""; }
+    return (p.langlinks && p.langlinks[0] && p.langlinks[0].title) || "";
+  }
   async function traducir(wiki, q) {
     const W = WIKIS[wiki];
     if (!W.es) return null;
-    const en = (p) => p && p.langlinks && p.langlinks[0] && p.langlinks[0].title;
-    let d = await pedir(W.es, { action: "query", titles: mayuscula(q), redirects: "1", prop: "langlinks", lllang: "en" });
+    const en = (p) => enIngles(W, p);
+    const enlaces = W.interwiki ? { prop: "iwlinks", iwprefix: "en", iwlimit: "50" } : { prop: "langlinks", lllang: "en" };
+    let d = await pedir(W.es, Object.assign({ action: "query", titles: mayuscula(q), redirects: "1" }, enlaces));
     let p = ((d.query && d.query.pages) || []).find((x) => !x.missing && en(x)), seguro = true;
     if (!p) {
-      d = await pedir(W.es, { action: "query", generator: "search", gsrsearch: q, gsrlimit: "3", gsrnamespace: "0", prop: "langlinks|info", lllang: "en" });
+      d = await pedir(W.es, Object.assign({ action: "query", generator: "search", gsrsearch: q, gsrlimit: "3", gsrnamespace: "0" }, enlaces, { prop: enlaces.prop + "|info" }));
       const xs = ((d.query && d.query.pages) || []).sort((a, b) => a.index - b.index).filter(en);
+      // Encontrada buscando: solo es segura si se llama justo así
       p = xs.find((x) => contiene(x.title, q));
-      if (!p && xs.length) { p = xs.slice().sort((a, b) => (b.length || 0) - (a.length || 0))[0]; seguro = false; }
+      if (p) seguro = mismo(p.title, q);
+      else if (xs.length) { p = xs.slice().sort((a, b) => (b.length || 0) - (a.length || 0))[0]; seguro = false; }
     }
     return p ? { wiki, es: p.title, en: en(p), seguro, url: urlDe(W.esWeb, p.title) } : null;
   }
@@ -182,7 +201,11 @@
     // Una traducción sin asegurar solo vale si la propia wiki, buscando lo
     // escrito tal cual, también saca esa página (si no, «Pikachu» acabaría
     // siendo un periódico de la Harry Potter Wiki)
-    const traducciones = trad.filter((t) => t && !mismo(t.en, q) && (t.seguro || (resultados[t.wiki] || []).slice(0, 8).some((r) => mismo(r.titulo, t.en))));
+    // Si algún mundo lo traduce seguro, las suposiciones de los demás sobran
+    // («Estrella de la Muerte» es Death Star, no Pandora en Avatar)
+    // Y si algún mundo tiene una página que se llama justo así («Pikachu»), también
+    const haySegura = trad.some((t) => t && t.seguro && !mismo(t.en, q)) || Object.values(resultados).some((xs) => xs.some((r) => mismo(r.titulo, q)));
+    const traducciones = trad.filter((t) => t && !mismo(t.en, q) && (t.seguro || (!haySegura && (resultados[t.wiki] || []).slice(0, 8).some((r) => mismo(r.titulo, t.en)))));
     traducciones.forEach((t) => { otros[t.wiki] = t.en; });
     await Promise.all(Object.keys(otros).map(async (w) => {
       const mas = await de(w, otros[w]), vistos = new Set();
@@ -202,8 +225,16 @@
     const f = FK.limpiar.ficha(p.text, wiki, { desambiguacion: cats.some((c) => /^(Disambig|Desambiguaci)/i.test(c)) });
     // Sin imagen en la tabla de datos (WikiDex la pone aparte): la de la página
     if (!f.imagen) { try { f.imagen = (await miniaturas(wiki, [p.title], 400))[p.title] || ""; } catch (e) { f.imagen = ""; } }
-    const es = (p.langlinks || []).find((l) => l.lang === "es");
-    return Object.assign(f, partes(p.title, wiki), { wiki, titulo: p.title, url: urlDe(W.web, p.title), esTitulo: es ? es.title : "" });
+    let es = ((p.langlinks || []).find((l) => l.lang === "es") || {}).title || "";
+    // Sin enlaces entre idiomas (Star Wars): la página en español que enlaza a esta
+    if (!es && W.interwiki && W.es) {
+      try {
+        const b = await pedir(W.es, { action: "query", list: "iwbacklinks", iwblprefix: "en", iwbltitle: p.title.replace(/ /g, "_"), iwbllimit: "5" });
+        const xs = ((b.query && b.query.iwbacklinks) || []).filter((x) => x.ns === 0);
+        es = xs.length ? xs[0].title : "";
+      } catch (e) { es = ""; }
+    }
+    return Object.assign(f, partes(p.title, wiki), { wiki, titulo: p.title, url: urlDe(W.web, p.title), esTitulo: es });
   }
 
   // El resumen en castellano: en Marvel y DC, el de la Wikipedia, a partir del

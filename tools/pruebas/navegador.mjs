@@ -1145,7 +1145,6 @@ async function main() {
     return true;
   });
 
-  // ── Biogeópolis ──
   // ── Polilingo ──
   const Po = await dispositivo();
   await Po.abrir(URL_SUITE);
@@ -1185,41 +1184,24 @@ async function main() {
     return !!b.salt && !/saludos|palabras/.test(r);
   });
 
-  const Bg = await dispositivo();
-  // Como si estuviera delante: en una ventana tapada el navegador no pinta, y aquí se mira el lienzo
-  await cdp("Emulation.setFocusEmulationEnabled", { enabled: true }, Bg.sesion);
-  await Bg.abrir(URL_SUITE);
-  await prueba("Biogeópolis: se entra sin token, se pinta la ciudad con su gente y se vuelve a SweetSuite", () => Bg.js(`
+  // ── Una app que no guarda datos (Friki) ──
+  const Sd = await dispositivo();
+  await Sd.abrir(URL_SUITE);
+  await prueba("una app sin datos (Friki) se abre sin token, y no se le pide ni token ni repositorio", () => Sd.js(`
     await entrar("vega", "vega-12345");
     await hasta(() => $("#b-nueva")); $("#b-nueva").click();
     await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "vega-12345"; c.requestSubmit();
     await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
-    const tarjeta = await hasta(() => $('.app-tarjeta[data-app="biogeopolis"]'));
-    const estado = await hasta(() => $('[data-estado-app="biogeopolis"]').textContent);
+    const tarjeta = await hasta(() => $('.app-tarjeta[data-app="friki"]'));
+    const estado = await hasta(() => $('[data-estado-app="friki"]').textContent);
     tarjeta.click();
-    const W = await hasta(() => { const w = marco("biogeopolis"); return w && w.BG && w; }, 30000), d = W.document;
-    // La ciudad: del color del fondo (aún sin teselas) a muchos colores
-    const x = d.querySelector("#c").getContext("2d");
-    const colores = () => { const s = new Set(), p = x.getImageData(0, 0, 900, 600).data; for (let i = 0; i < p.length; i += 4 * 97) s.add(p[i] + "," + p[i + 1] + "," + p[i + 2]); return s.size; };
-    await hasta(() => colores() > 200, 30000);
-    const gente = W.BG.people.length, antes = JSON.stringify(W.BG.people.map((p) => p.x));
-    await hasta(() => JSON.stringify(W.BG.people.map((p) => p.x)) !== antes, 10000);
-    const z = W.BG.cam.z; d.querySelector("#zin").click(); const cerca = W.BG.cam.z > z * 1.5;
-    // Por mucho que se aleje, el mapa llena la pantalla
-    for (let i = 0; i < 12; i++) d.querySelector("#zout").click(); const [aw, ah] = W.BIO.niveles[0], sinMargen = aw * W.BG.cam.z >= W.innerWidth - 1 && ah * W.BG.cam.z >= W.innerHeight - 1 && W.BG.cam.x >= 0 && W.BG.cam.y >= 0;
-    // El menú lleva a un barrio y, al tocar algo, sale su ficha
-    d.querySelector("#b-barrios").click(); const barrios = d.querySelectorAll("#l-barrios button");
-    const x0 = W.BG.cam.x; barrios[0].click(); await hasta(() => W.BG.cam.x !== x0);
-    const sabio = W.BG.people.find((p) => p.sabio); W.BG.ve(sabio.x, sabio.y, 0.4); await espera(1600);
-    const px = (sabio.x * W.BIO.F - W.BG.cam.x) * W.BG.cam.z, py = ((sabio.y - 32) * W.BIO.F - W.BG.cam.y) * W.BG.cam.z;
-    for (const t of ["pointerdown", "pointerup"]) d.querySelector("#c").dispatchEvent(new W.PointerEvent(t, { clientX: px, clientY: py, pointerId: 1, bubbles: true }));
-    const ficha = !d.querySelector("#ficha").hidden && d.querySelector("#f-titulo").textContent === sabio.sabio.nombre;
-    d.querySelector("#volver").click();
-    await hasta(() => location.hash === "#inicio" && $("#marcos").classList.contains("oculto"));
-    // Ni token ni repositorio por ninguna parte
+    await hasta(() => { const w = marco("friki"); return w && w.FK && w.FK.S && w.FK.S.usuario; }, 30000);
+    location.hash = "#inicio"; await hasta(() => $("#marcos").classList.contains("oculto"));
+    // Ni token ni repositorio por ninguna parte (los de Taberna, sí)
     location.hash = "#cuenta/acerca"; await hasta(() => /taberna-data-dev/.test($("#vista").textContent));
+    const acerca = $("#vista").textContent;
     location.hash = "#cuenta/seguridad"; await hasta(() => /Token de Taberna/.test($("#vista").textContent));
-    return estado === "No guarda datos" && gente > 200 && cerca && barrios.length === 45 && ficha && sinMargen && !/Token de Biogeópolis/.test($("#vista").textContent);`));
+    return estado === "No guarda datos" && !/friki-data/i.test(acerca) && !/Token de Friki/.test($("#vista").textContent);`));
 
   // ── Friki ──
   // Las wikis se sustituyen por respuestas fijas: la prueba no depende de
@@ -1281,7 +1263,7 @@ async function main() {
     const versiones = [...d.querySelectorAll("#ficha .resultado b")].map((b) => b.textContent).join(",");
     const vistas = d.querySelector('[data-tab="vistas"] i').textContent;
     const hosts = [...pedidas].every((h) => ["marvel.fandom.com", "dc.fandom.com", "es.wikipedia.org", "en.wikipedia.org", "www.wikidex.net",
-      "james-camerons-avatar.fandom.com", "harrypotter.fandom.com", "lotr.fandom.com", "esdla.fandom.com"].includes(h));
+      "james-camerons-avatar.fandom.com", "harrypotter.fandom.com", "lotr.fandom.com", "esdla.fandom.com", "starwars.fandom.com"].includes(h));
     const csp = /connect-src https:\\/\\/marvel\\.fandom\\.com/.test(d.querySelector('meta[http-equiv="Content-Security-Policy"]').content);
     const r = { pista: /Wolverine/.test(pista), primeros, limpia, interno, datos, castellano, versiones, vistas, hosts, csp };
     const bien = r.pista && primeros === "Wolverine,James Howlett,James Howlett" && limpia && interno && /Alias actual/.test(datos) && castellano
@@ -1328,6 +1310,35 @@ async function main() {
     const bien = /«Varita de Saúco» es Elder Wand/.test(pista) && /^Harry Potter/.test(primero) && /Marvel/.test(nada)
       && hp.frikada && hp.castellano && hp.enEspanol && hp.ingles && /Dueño/.test(hp.datos)
       && pk.frikada && pk.datos === "Generación,Categoría" && !pk.ingles && /Pokémon/.test(pk.sello) && !pk.castellano;
+    if (!bien) throw new Error(JSON.stringify(r));
+    return true;`));
+
+  await prueba("Friki: «Halcón Milenario» lleva al Millennium Falcon de Wookieepedia por su interwiki, y su ficha trae el resumen de la wiki en español", () => Fk.js(`
+    const W = marco("friki"), d = W.document;
+    const IMG = "https://static.wikia.nocookie.net/starwars/images/a/ab/Falcon.jpg/revision/latest?cb=1";
+    const HALCON = '<div class="mw-parser-output"><aside class="portable-infobox"><figure class="pi-item pi-image"><img src="' + IMG + '"></figure>'
+      + '<div class="pi-item pi-data" data-source="manufacturer"><h3 class="pi-data-label">Manufacturer</h3><div class="pi-data-value">Corellian Engineering Corporation</div></div></aside>'
+      + '<p>The Millennium Falcon was a light freighter.</p><h2>Behind the scenes</h2><p>Its design was derived from a hamburger with an olive beside it.</p></div>';
+    const respuesta = (url) => {
+      const u = new URL(url), p = Object.fromEntries(u.searchParams), es = u.pathname.startsWith("/es/");
+      if (u.host !== "starwars.fandom.com") return {};
+      if (es && p.titles === "Halcón Milenario" && p.prop === "iwlinks") return { query: { pages: [{ title: "Halcón Milenario", iwlinks: [{ prefix: "en", title: "Main_Page" }, { prefix: "en", title: "Millennium_Falcon" }] }] } };
+      if (es && p.list === "iwbacklinks" && p.iwbltitle === "Millennium_Falcon") return { query: { iwbacklinks: [{ ns: 0, title: "Halcón Milenario" }] } };
+      if (es && p.action === "parse") return { parse: { title: "Halcón Milenario", text: "<p>El Halcón Milenario era un carguero ligero corelliano YT-1300.</p>" } };
+      if (p.gsrsearch === "Millennium Falcon") return { query: { pages: [{ title: "Millennium Falcon", index: 1, length: 300000, thumbnail: { source: IMG } }] } };
+      if (p.action === "parse") return { parse: { title: "Millennium Falcon", text: HALCON, categories: [] } };
+      return {};
+    };
+    W.fetch = async (url) => ({ ok: true, status: 200, json: async () => respuesta(url) });
+    W.FK.fuentes._cache.clear();
+    W.location.hash = "#buscar/" + encodeURIComponent("Halcón Milenario");
+    await hasta(() => d.querySelector("#resultados .resultado"), 10000);
+    const pista = d.querySelector(".pista").textContent.replace(/\\s+/g, " "), primero = d.querySelector("#resultados > .seccion-cab").textContent;
+    W.location.hash = "#ficha/starwars/" + encodeURIComponent("Millennium Falcon");
+    await hasta(() => d.querySelector("#ficha .frikadas") && d.querySelector(".castellano"), 10000);
+    const r = { pista, primero, frikada: d.querySelector(".frikadas").textContent.includes("hamburger"), castellano: d.querySelector(".castellano").textContent.includes("carguero ligero"),
+      datos: [...d.querySelectorAll("#ficha .datos dt")].map((x) => x.textContent).join(",") };
+    const bien = /«Halcón Milenario» es Millennium Falcon/.test(pista) && /^Star Wars/.test(primero) && r.frikada && r.castellano && r.datos === "Fabricante";
     if (!bien) throw new Error(JSON.stringify(r));
     return true;`));
 

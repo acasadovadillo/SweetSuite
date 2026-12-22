@@ -46,6 +46,9 @@
     "portrayal in adaptations": "En las adaptaciones", "in the films": "En las películas", "in the books": "En los libros", culture: "Cultura",
     language: "Idioma", ecology: "Ecología", anatomy: "Anatomía", behavior: "Comportamiento", behaviour: "Comportamiento", "in the anime": "En el anime",
     "in the manga": "En el manga", "game locations": "Dónde encontrarlo",
+    // Star Wars
+    "society and culture": "Sociedad y cultura", society: "Sociedad", "non-canon history": "Historia fuera del canon", features: "Características",
+    "technical specifications": "Datos técnicos", "known variants": "Variantes", "variants": "Variantes", "uses": "Usos", "construction": "Construcción",
   };
   // Las frikadas tienen otros nombres según la wiki
   const FRIKADAS = new Set(["trivia", "behind the scenes", "curiosidades", "datos curiosos"]);
@@ -78,12 +81,24 @@
     type: "Tipo", owner: "Dueño", owners: "Dueños", maker: "Hecho por", made: "Hecho en", manufacturer: "Fabricante", creator: "Creado por",
     rule: "Gobierno", language: "Idioma", aliases: "Otros nombres", other: "Otros nombres", wood: "Madera", core: "Núcleo", length: "Longitud",
     founded: "Fundado", founder: "Fundador", leader: "Líder", members: "Miembros", headquarters: "Sede", purpose: "Para qué",
+    // Star Wars
+    homeworld: "Planeta natal", mass: "Peso", cyber: "Implantes", families: "Familia", masters: "Maestros", apprentices: "Aprendices",
+    pronouns: "Pronombres", model: "Modelo", class: "Clase", era: "Era", eras: "Eras", designer: "Diseñador", modifier: "Modificado por",
+    line: "Línea", "max speed": "Velocidad máxima", hyperdrive: "Hiperimpulsor", role: "Función", captains: "Capitanes", registry: "Matrícula",
+    coordinates: "Cuadrícula", lengthday: "Duración del día", lengthyear: "Duración del año", diameter: "Diámetro", atmosphere: "Atmósfera",
+    water: "Agua en superficie", interest: "Lugares de interés", flora: "Flora", fauna: "Fauna", demonym: "Gentilicio", cities: "Ciudades",
+    headofstate: "Jefe del Estado", headofgov: "Jefe del Gobierno", commander: "Al mando", currency: "Moneda", established: "Fundado",
+    value: "Valor", shape: "Forma", size: "Tamaño", material: "Material",
+    cost: "Precio", width: "Anchura", armament: "Armamento", crew: "Tripulación", passengers: "Pasajeros", capacity: "Capacidad",
+    affiliationowner: "Dueños", region: "Región", sector: "Sector", system: "Sistema", suns: "Soles", moons: "Lunas", climate: "Clima",
+    terrain: "Terreno", population: "Población", capital: "Capital", government: "Gobierno", formed: "Fundado", dissolved: "Disuelto",
   };
   // Los primeros que se ven; el resto, al abrir «Todos los datos»
   const PRINCIPALES = ["RealName", "Name", "OfficialName", "CurrentAlias", "MainAlias", "Alignment", "Affiliation", "Reality", "Universe", "Origin",
     "Species", "PlaceOfBirth", "Identity", "Status", "Creators", "First", "Leaders",
     "othernames", "alias", "title", "born", "birth", "died", "death", "species", "race", "culture", "house", "blood", "occupation", "job", "loyalty",
-    "affiliations", "portrayed", "actor", "type", "owner", "maker", "first"];
+    "affiliations", "portrayed", "actor", "type", "owner", "maker", "first",
+    "homeworld", "affiliation", "masters", "apprentices", "manufacturer", "model", "class", "region", "terrain"];
 
   const limpio = (s) => String(s || "").replace(/\s+/g, " ").trim();
 

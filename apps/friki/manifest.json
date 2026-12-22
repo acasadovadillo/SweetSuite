@@ -1,7 +1,7 @@
 {
   "name": "Friki",
   "short_name": "Friki",
-  "description": "Frikadas de Marvel, DC, Pokémon, Avatar, Harry Potter y Tolkien, de sus wikis. Dentro de SweetSuite.",
+  "description": "Frikadas de Marvel, DC, Star Wars, Pokémon, Avatar, Harry Potter y Tolkien, de sus wikis. Dentro de SweetSuite.",
   "lang": "es",
   "start_url": "../../?app=friki",
   "scope": "../../",

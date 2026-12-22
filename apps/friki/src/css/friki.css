@@ -65,6 +65,7 @@
 .sello-avatar { --ed: #1fb5c9; }
 .sello-harrypotter { --ed: #c9a227; }
 .sello-tolkien { --ed: #5f9e4a; }
+.sello-starwars { --ed: #ffe81f; }
 .pista .sello-ed { margin-left: 4px; vertical-align: 1px; }
 .pista p + p { margin-top: 6px; }
 .nada-en { font-size: 13px; color: var(--suave); }

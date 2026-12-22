@@ -436,12 +436,13 @@ await prueba("la realidad sale del título y en castellano", () => {
 await prueba("en los otros mundos el paréntesis se queda tal cual, y no hay «realidad» de desambiguación", () => {
   const v = (t, w) => { const p = FKF.partes(t, w); return p.nombre + "|" + p.realidad; };
   return v("Boromir (disambiguation)", "tolkien") === "Boromir|" && v("Aragorn II", "tolkien") === "Aragorn II|"
-    && v("Pikachu (Pokémon)", "pokemon") === "Pikachu|Pokémon" && v("Neytiri", "avatar") === "Neytiri|";
+    && v("Pikachu (Pokémon)", "pokemon") === "Pikachu|Pokémon" && v("Neytiri", "avatar") === "Neytiri|"
+    && v("Luke Skywalker/Legends", "starwars") === "Luke Skywalker|Leyendas" && v("Millennium Falcon (novel)/Legends", "starwars") === "Millennium Falcon|novel · Leyendas";
 });
-await prueba("los seis mundos, cada uno con su wiki, su sello y su web", () => {
+await prueba("los siete mundos, cada uno con su wiki, su sello y su web", () => {
   const malos = FKF.ORDEN.filter((w) => { const W = FKF.WIKIS[w]; return !W.sello || !W.nombre || !/^https:\/\//.test(W.api) || !/^https:\/\//.test(W.web) || !/^(es|en)$/.test(W.idioma); });
   if (malos.length) throw new Error(malos.join(", "));
-  return FKF.ORDEN.join(",") === "marvel,dc,pokemon,avatar,harrypotter,tolkien";
+  return FKF.ORDEN.join(",") === "marvel,dc,starwars,pokemon,avatar,harrypotter,tolkien";
 });
 await prueba("la política de seguridad deja hablar con todas las wikis, y con nada más", () => {
   const csp = leer("apps/friki/index.html").match(/connect-src ([^;]+)/)[1].split(/\s+/);

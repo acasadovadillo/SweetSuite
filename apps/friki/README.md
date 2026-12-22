@@ -1,6 +1,6 @@
 # Friki
 
-Frikadas de **Marvel, DC, Pokémon, Avatar, Harry Potter y Tolkien**, sacadas
+Frikadas de **Marvel, DC, Star Wars, Pokémon, Avatar, Harry Potter y Tolkien**, sacadas
 de la wiki de referencia de cada mundo. Vive dentro de SweetSuite
 (`?app=friki`), solo para Alberto, y **no guarda nada**: ni token ni
 repositorio (`sinDatos` en `cuentas.json`). Lo visto se olvida al cerrar.
@@ -11,6 +11,7 @@ repositorio (`sinDatos` en `cuentas.json`). Lo visto se olvida al cerrar.
 |---|---|---|
 | Marvel | [Marvel Database](https://marvel.fandom.com) | La más completa de la editorial |
 | DC | [DC Database](https://dc.fandom.com) | Igual, para DC |
+| Star Wars | [Wookieepedia](https://starwars.fandom.com) | La enciclopedia de Star Wars: el canon y, aparte, las Leyendas («/Legends»). Sus frikadas van en *Behind the scenes* |
 | Pokémon | [WikiDex](https://www.wikidex.net) | La gran wiki en castellano. Bulbapedia, la de referencia en inglés, no deja consultarla desde una web (elegido con Alberto, 22/12/2026) |
 | Avatar | [Avatar Wiki](https://james-camerons-avatar.fandom.com) | La de Pandora, la de James Cameron |
 | Harry Potter | [Harry Potter Wiki](https://harrypotter.fandom.com) | La más completa del mundo mágico. Sus frikadas van en *Behind the scenes* |
@@ -21,6 +22,12 @@ Para los nombres de aquí: en Marvel y DC, la Wikipedia en español
 Harry Potter y Tolkien, sus hermanas en español (la Avatar Wiki y la Harry
 Potter Wiki en español, y El Señor de los Anillos Wiki), por sus enlaces entre
 idiomas («Varita de Saúco» → Elder Wand). WikiDex ya está en castellano.
+Star Wars no tiene enlaces entre idiomas: cada página de la Star Wars Wiki en
+español enlaza a su gemela de Wookieepedia con un interwiki `en:`, que se lee
+con `iwlinks` (de español a inglés) e `iwbacklinks` (de inglés a español).
+
+Las suposiciones («Trancos» *puede ser* Aragorn II) solo salen si ningún
+mundo tiene una traducción segura ni una página que se llame justo así.
 
 Si una wiki nueva no es Fandom, mira antes desde un navegador que su API
 conteste con CORS (`origin=*`) y que deje buscar: no todas lo hacen.

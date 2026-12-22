@@ -17,7 +17,7 @@
   const S = (FK.S = FK.S || { q: "", filtro: "todo", busqueda: null, buscando: null, vistas: [] });
   const $ = (s) => document.querySelector(s);
 
-  const SUGERENCIAS = ["Lobezno", "Ojo de Halcón", "Bat-Shark Repellent", "Mjolnir", "Pikachu", "Mewtwo", "Neytiri", "Toruk Makto",
+  const SUGERENCIAS = ["Lobezno", "Ojo de Halcón", "Bat-Shark Repellent", "Mjolnir", "Halcón Milenario", "Darth Vader", "Pikachu", "Mewtwo", "Neytiri", "Toruk Makto",
     "Varita de Saúco", "Dobby", "Trancos", "Gollum"];
   const FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
   const editorial = (w) => `<span class="sello-ed sello-${w}">${esc(F.WIKIS[w].sello)}</span>`;
@@ -35,7 +35,7 @@
   // ── Buscar ──
   function cabezaBuscar() {
     return `<section class="cabeza"><h1>Buscar</h1>
-        <p>Personajes, criaturas, lugares, objetos y frikadas de Marvel, DC, Pokémon, Avatar, Harry Potter y Tolkien, sacados de la wiki de referencia de cada mundo. Vale el nombre de aquí: «Lobezno», «Trancos», «Varita de Saúco».</p></section>
+        <p>Personajes, criaturas, lugares, objetos y frikadas de Marvel, DC, Star Wars, Pokémon, Avatar, Harry Potter y Tolkien, sacados de la wiki de referencia de cada mundo. Vale el nombre de aquí: «Lobezno», «Trancos», «Varita de Saúco».</p></section>
       <form class="busca-wiki" id="f-buscar" role="search">
         <label class="campo-buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="search" name="q" value="${esc(S.q)}" placeholder="¿Qué buscas?" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Qué buscas" enterkeyhint="search"></label>
@@ -76,7 +76,7 @@
     let h = "";
     // Los nombres de aquí: lo que dice la Wikipedia (Marvel y DC) y las wikis en español
     const pistas = [];
-    if (b.es && wikis.some((w) => F.WIKIS[w].comic)) pistas.push(b.es.en && b.es.en.toLowerCase() !== b.q.toLowerCase()
+    if (b.es && fuertes.some((w) => F.WIKIS[w].comic)) pistas.push(b.es.en && b.es.en.toLowerCase() !== b.q.toLowerCase()
       ? `<p>«${esc(b.q)}» es <b>${esc(b.es.en)}</b> en los cómics originales.</p><p class="suave">${esc(b.es.extracto)}</p><a class="enlace-fuera" href="${esc(b.es.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ${FLECHA}</a>`
       : `<p><b>${esc(b.es.titulo)}</b>, según la Wikipedia:</p><p class="suave">${esc(b.es.extracto)}</p><a class="enlace-fuera" href="${esc(b.es.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ${FLECHA}</a>`);
     b.traducciones.filter((t) => wikis.includes(t.wiki) && (!t.seguro || t.es.toLowerCase() !== t.en.toLowerCase())).forEach((t) => pistas.push(t.seguro

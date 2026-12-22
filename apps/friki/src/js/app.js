@@ -12,7 +12,7 @@
   "use strict";
   const FK = (window.FK = window.FK || {});
   const U = FK.u, esc = U.esc, $ = FK.ui.$, S = FK.S;
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   S.pasos = 0;
 
   // ── Pintar ──
@@ -88,6 +88,7 @@
     fuentes: () => `<div class="tarjeta filas">
         ${fila("Marvel · Marvel Database", "La wiki de Marvel en Fandom: personajes, equipos, objetos y cómics de todas sus realidades.", fuera("https://marvel.fandom.com/", "Abrir"))}
         ${fila("DC · DC Database", "La de DC, igual de completa.", fuera("https://dc.fandom.com/", "Abrir"))}
+        ${fila("Star Wars · Wookieepedia", "La enciclopedia de Star Wars en Fandom: el canon y, aparte, las Leyendas (lo de antes de Disney). Sus frikadas van en «Behind the scenes».", fuera("https://starwars.fandom.com/", "Abrir"))}
         ${fila("Pokémon · WikiDex", "La gran wiki de Pokémon en castellano. Bulbapedia, la de referencia en inglés, no deja consultarla desde una web.", fuera("https://www.wikidex.net/", "Abrir"))}
         ${fila("Avatar · Avatar Wiki", "La wiki de Pandora, la de James Cameron, en Fandom.", fuera("https://james-camerons-avatar.fandom.com/", "Abrir"))}
         ${fila("Harry Potter · Harry Potter Wiki", "La más completa del mundo mágico, en Fandom. Sus frikadas van en «Behind the scenes».", fuera("https://harrypotter.fandom.com/", "Abrir"))}
@@ -96,7 +97,7 @@
       <h2>Para los nombres de aquí</h2>
       <div class="tarjeta filas">
         ${fila("Wikipedia en español", "En Marvel y DC: «Lobezno» es Wolverine, y el resumen «En castellano».", fuera("https://es.wikipedia.org/", "Abrir"))}
-        ${fila("Las wikis en español", "En Avatar, Harry Potter y Tolkien, sus hermanas en castellano: «Trancos» es Aragorn, «Varita de Saúco» es la Elder Wand.", "")}
+        ${fila("Las wikis en español", "En Star Wars, Avatar, Harry Potter y Tolkien, sus hermanas en castellano: «Halcón Milenario» es el Millennium Falcon, «Varita de Saúco» es la Elder Wand.", "")}
       </div>
       <p class="nota">Las fichas salen como en cada wiki: en inglés, salvo las de Pokémon. Las escriben sus lectores, con fuentes citadas, y su texto tiene licencia CC BY-SA: cada ficha enlaza su original.</p>`,
     privacidad: () => `<div class="tarjeta filas">
@@ -190,7 +191,6 @@
     $("#marca-lateral").insertAdjacentHTML("afterbegin", LOGO);
     $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].filter((a) => a.dataset.tab !== "ajustes").map((a) => a.outerHTML).join("");
     const ICONOS = { taberna: '<path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9L12 2.5Z"/><circle cx="9.5" cy="9.5" r="1.1"/><circle cx="14.5" cy="9.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="9.5" cy="14.5" r="1.1"/><circle cx="14.5" cy="14.5" r="1.1"/>',
-      biogeopolis: '<path d="m12 12.5 8.5 4-8.5 4-8.5-4Z"/><path d="M12 16.5V9"/><path d="M12 9.5c0-3.6 2.2-5.7 6-6.2.2 3.8-1.9 6.2-6 6.2Z"/><path d="M12 12.5c0-2.5-1.6-4.2-4.5-4.6 0 2.8 1.6 4.6 4.5 4.6Z"/>',
       ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
       agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>',
       polilingo: '<path d="M5.5 20.5v-11a6 6 0 0 1 6-6h2a6 6 0 0 1 0 12h-8"/><path d="M9.4 9.5h.01M12.5 9.5h.01M15.6 9.5h.01"/>' };
