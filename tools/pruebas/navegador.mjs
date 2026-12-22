@@ -35,7 +35,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const fallos = [];
 let bien = 0;
+// SOLO=Taberna pasa solo las pruebas cuyo nombre lo lleva (para ir rápido al arreglar)
+const SOLO = process.env.SOLO || "";
 async function prueba(nombre, fn) {
+  if (SOLO && !nombre.includes(SOLO)) return null;
   try {
     const r = await fn();
     if (r === false) throw new Error("no se cumple");
@@ -63,6 +66,10 @@ const perfil = mkdtempSync(join(tmpdir(), "sweetsuite-navegador-"));
 const navegador = spawn(NAV, [
   "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${perfil}`, "--no-first-run",
   "--no-default-browser-check", "--disable-extensions", "--disable-background-timer-throttling",
+  // Sin ventana, las páginas se tapan unas a otras y Chrome las da por ocultas:
+  // les frena los temporizadores y no les da fotogramas (el dado de Taberna no
+  // acababa de caer). Con esto, todas cuentan como visibles.
+  "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
   // Las invitaciones de Taberna (WebRTC entre dos perfiles de este mismo
   // navegador): por la propia máquina, que un cortafuegos que bloquee lo que
   // entra por la red local no tumbe la prueba. Chrome solo usa esa vía si la
