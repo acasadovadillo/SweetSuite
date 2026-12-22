@@ -1,11 +1,15 @@
-# SweetSuite — Todas las pruebas en cada subida. Si algo falla, GitHub lo marca
-# con una ✗ junto al commit y te avisa por correo.
+# SweetSuite — Todas las pruebas en cada subida, y la web solo se publica si
+# pasan. Si algo falla, GitHub lo marca con una ✗ junto al commit, te avisa por
+# correo y la web se queda como estaba.
 name: Pruebas
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   pruebas:
@@ -20,3 +24,28 @@ jobs:
         env:
           NAVEGADOR: /usr/bin/google-chrome
         run: node tools/pruebas/todo.mjs
+
+  # La web (GitHub Pages), solo desde main y solo con las pruebas en verde
+  publicar:
+    needs: pruebas
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    # Una publicación cada vez; la que llega después espera, no corta la otra
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: despliegue
+        uses: actions/deploy-pages@v4

@@ -91,12 +91,12 @@ node tools/pruebas/todo.mjs --rapidas   # solo las piezas (unos segundos)
 - **Piezas** (`tools/pruebas/piezas.mjs`, sin navegador): el llavero (contraseña, clave de recuperación, empresas con las dos contraseñas, la llave de una app solo para algunos, dos llaveros que se juntan), la mezcla de Ironrack, las pruebas de Solvento (`apps/solvento/tools/pruebas/humo.js`, con precios fijos de `precios-ejemplo.json`) y las de Agora (`apps/agora/tests/`).
 - **Uso real** (`tools/pruebas/navegador.mjs`): abre Chrome, Brave, Edge o Chromium sin ventana contra el servidor de desarrollo, con datos propios (no toca `dev-data/`). Entra, abre las apps, guarda, prueba dos dispositivos a la vez, una empresa (con Agora: dos representantes a la vez, los cargos, la copia de antes; y Solvento solo para Tesorería: su llave, la entrega y la rotación), el bloqueo, la política de contenido y el móvil. Otro navegador: `NAVEGADOR=/ruta`.
 - **Antes de publicar:** `git push` pasa solo las rápidas (`.githooks/pre-push`) y no sube nada si alguna falla. En un clon nuevo se activa con `git config core.hooksPath .githooks`.
-- **En GitHub:** todas, en cada subida (`.github/workflows/pruebas.yml`). Si falla algo, sale una ✗ junto al commit y llega un correo.
+- **En GitHub:** todas, en cada subida (`.github/workflows/pruebas.yml`), y **la web solo se publica si pasan**: el mismo flujo la sube a GitHub Pages después de las pruebas. Si falla algo, sale una ✗ junto al commit, llega un correo y la web se queda como estaba.
 
 ## Publicar una versión
 
 1. Sube el número en los tres sitios: `VERSION` en `src/js/suite.js`, `VERSION` en `sw.js` y `version.json`. Si cambia Solvento, sube también su `?v=pNNN` en `apps/solvento/index.html`.
-2. `git push`: GitHub Pages publica en uno o dos minutos.
+2. `git push`: GitHub pasa las pruebas (unos 6 minutos) y, si pasan, publica en GitHub Pages.
 3. Quien tenga SweetSuite abierta ve «Hay una versión nueva · Actualizar» (se mira cada media hora y al volver a la app). Al actualizar, cada app sube lo pendiente y hay que volver a entrar.
 
 ## Estética
