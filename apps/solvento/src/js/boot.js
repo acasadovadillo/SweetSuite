@@ -177,11 +177,13 @@
       return;
     }
     const boton = (id, nombre) => `<button class="sn-item" data-ir-app="${esc(id)}">${ICONO_SUITE}${ICONOS_APPS[id] || ICONOS_APPS.inicio}</svg><span>${esc(nombre)}</span></button>`;
-    caja.innerHTML = boton("inicio", "Inicio") + SS.apps().filter((a) => a.id !== "solvento").map((a) => boton(a.id, a.nombre)).join("");
-    caja.querySelectorAll("[data-ir-app]").forEach((b) => b.addEventListener("click", () => {
+    // Una sola entrada, que abre el cambiador de apps de SweetSuite (también con ⌘K)
+    caja.innerHTML = boton("inicio", "Cambiar de app");
+    caja.querySelector("[data-ir-app]").title = "Ir a otra app (⌘K)";
+    caja.querySelector("[data-ir-app]").addEventListener("click", () => {
       if (window.v2Sidebar) window.v2Sidebar(false);
-      SS.abrir(b.dataset.irApp === "inicio" ? null : b.dataset.irApp);
-    }));
+      SS.elegirApp();
+    });
   }
 
   // ── Valores liquidativos subidos ───────────────────────────────────────────

@@ -18,4 +18,8 @@
     return;
   }
   window.SolventoSuite = ss;
+  // ⌘K (Ctrl+K), también con la app delante: el cambiador de apps de SweetSuite
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && String(ev.key).toLowerCase() === "k" && !ss.suelta) { ev.preventDefault(); ss.elegirApp(); }
+  });
 })();

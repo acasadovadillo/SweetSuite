@@ -448,7 +448,7 @@ async function main() {
   // ── En tamaño de móvil ──
   const M = await dispositivo({ movil: true });
   await M.abrir(URL_SUITE);
-  await prueba("en el móvil: pestañas abajo, cajón y «Ir a…» desde una app", () => M.js(`
+  await prueba("en el móvil: la lanzadera en rejilla, como el iPhone, y el cambiador desde una app", () => M.js(`
     await entrar("ana-no-existe", "x"); await hasta(() => $(".entrada-error").textContent.includes("incorrectos"));
     await entrar("paula", "paula-1234");
     await hasta(() => $("#b-nueva")); $("#b-nueva").click();
@@ -456,11 +456,11 @@ async function main() {
     await hasta(() => $("#c-guardada"), 30000); $("#c-guardada").click(); $("#b-seguir").click();
     const W = await hasta(() => { const w = marco("solvento"); return w && w.SolventoDB && w.document.getElementById("boot-overlay").style.display === "none" && w; }, 30000);
     location.hash = "#inicio"; await espera(300);
-    const pestañas = getComputedStyle($(".tabs")).display === "grid" && getComputedStyle($(".hamburguesa")).display !== "none";
+    const rejilla = getComputedStyle($(".lz-apps")).display === "grid" && getComputedStyle($(".lz-reloj")).display === "none";
     location.hash = "#app/solvento"; await espera(300);
     W.SolventoBoot.elegirApp();
     const ir = await hasta(() => !$("#dialogo").hidden && $("#dialogo").querySelectorAll("[data-ir]").length);
-    return pestañas && ir === 3;`));
+    return rejilla && ir === 3 && $("#dialogo").classList.contains("cambiador");`));
   await prueba("en un iPhone, Solvento deja sitio a la hora y a la cámara: la barra, el contenido y el cajón", async () => {
     await cdp("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, bottom: 34, left: 0, right: 0 } }, M.sesion);
     const r = await M.js(`
@@ -1195,13 +1195,33 @@ async function main() {
     const tarjeta = await hasta(() => $('.app-tarjeta[data-app="friki"]'));
     const estado = await hasta(() => $('[data-estado-app="friki"]').textContent);
     tarjeta.click();
-    await hasta(() => { const w = marco("friki"); return w && w.FK && w.FK.S && w.FK.S.usuario; }, 30000);
+    const F = await hasta(() => { const w = marco("friki"); return w && w.FK && w.FK.S && w.FK.S.usuario && w; }, 30000);
     location.hash = "#inicio"; await hasta(() => $("#marcos").classList.contains("oculto"));
     // Ni token ni repositorio por ninguna parte (los de Taberna, sí)
     location.hash = "#cuenta/acerca"; await hasta(() => /taberna-data-dev/.test($("#vista").textContent));
     const acerca = $("#vista").textContent;
     location.hash = "#cuenta/seguridad"; await hasta(() => /Token de Taberna/.test($("#vista").textContent));
     return estado === "No guarda datos" && !/friki-data/i.test(acerca) && !/Token de Friki/.test($("#vista").textContent);`));
+
+  await prueba("la lanzadera busca entre tus apps (Friki sin datos), y ⌘K abre el cambiador también desde dentro de una app", () => Sd.js(`
+    // El buscador del inicio: «fri» deja solo Friki, y Enter la abre
+    location.hash = "#inicio";
+    const t = await hasta(() => $("#lz-texto")); t.value = "fri"; t.dispatchEvent(new Event("input"));
+    const vistas = [...document.querySelectorAll(".lz-apps .app-tarjeta")].filter((b) => !b.hidden).map((b) => b.dataset.app).join();
+    t.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await hasta(() => location.hash === "#app/friki" && !$("#marcos").classList.contains("oculto") && marco("friki").FK);
+    // ⌘K dentro de Friki: el cambiador, con Friki marcada
+    const F = marco("friki");
+    F.document.dispatchEvent(new F.KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
+    const d = await hasta(() => !$("#dialogo").hidden && $("#dialogo").classList.contains("cambiador") && $("#dialogo"));
+    const marcada = d.querySelector('[aria-current="true"]').textContent.trim();
+    // «tab» y Enter: a Taberna
+    const c = d.querySelector("#cz-texto"); c.value = "tab"; c.dispatchEvent(new Event("input"));
+    const quedan = [...d.querySelectorAll(".cz-item")].filter((b) => !b.hidden).length;
+    c.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await hasta(() => location.hash === "#app/taberna" && $("#dialogo").hidden);
+    location.hash = "#inicio"; await hasta(() => $("#marcos").classList.contains("oculto"));
+    return vistas === "friki" && marcada === "Friki" && quedan === 1;`));
 
   // ── Friki ──
   // Las wikis se sustituyen por respuestas fijas: la prueba no depende de
@@ -1357,7 +1377,7 @@ async function main() {
     const W = await hasta(() => { const w = marco("ironrack"); return w && w.IR && w.IR.almacen && w.IR.almacen.S.doc && w; }, 40000);
     await espera(300);
     return entrada && window.SweetSuite.suelta === "ironrack" && window.SweetSuite.apps().map((a) => a.id).join() === "ironrack" &&
-      document.title === "Ironrack" && !marco("solvento") && $("#nav-principal").innerHTML === "" && W.document.getElementById("nav-suite").hidden;`));
+      document.title === "Ironrack" && !marco("solvento") && $("#b-ir").hidden && $("#marca").getAttribute("href") === "#app/ironrack" && W.document.getElementById("nav-suite").hidden;`));
 
   await prueba("ninguna página ha dado errores de JavaScript", () => {
     if (errores.length) throw new Error(errores.length + ": " + errores[0].split("\n")[0]);

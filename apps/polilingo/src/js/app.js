@@ -13,7 +13,7 @@
   const PL = (window.PL = window.PL || {});
   const U = PL.u, A = PL.almacen, esc = U.esc, $ = PL.ui.$;
   const S = A.S;
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -371,12 +371,8 @@
     // del móvil, más los idiomas (que en el móvil están arriba en cada página)
     $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].map((a) => a.outerHTML).join("") +
       '<a href="#idiomas" data-tab="idiomas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z"/></svg>Idiomas</a>';
-    // El inicio de SweetSuite y las demás apps de la cuenta
-    const ICONOS = { friki: '<path d="M12 2.5l2.3 4.4 4.6-2.1-.6 5 4.4 2-4 3 2.4 4.4-5-.6-.9 5-3.2-3.4-3.2 3.4-.9-5-5 .6 2.4-4.4-4-3 4.4-2-.6-5 4.6 2.1Z"/><path d="m12.8 8.5-3.6 4.6h3l-1 3.6 3.6-4.6h-3Z"/>', taberna: '<path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9L12 2.5Z"/><circle cx="9.5" cy="9.5" r="1.1"/><circle cx="14.5" cy="9.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="9.5" cy="14.5" r="1.1"/><circle cx="14.5" cy="14.5" r="1.1"/>', ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
-      agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>' };
-    $("#nav-suite").innerHTML = `<a href="#" data-a="volverSuite"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Inicio</a>` +
-      PL.suite.apps().filter((a) => a.id !== "polilingo").map((a) =>
-        `<a href="#" data-a="irApp" data-app="${esc(a.id)}"><svg viewBox="0 0 24 24">${ICONOS[a.id] || '<use href="#i-suite"/>'}</svg>${esc(a.nombre)}</a>`).join("");
+    // SweetSuite: una sola entrada, que abre su cambiador de apps (también con ⌘K)
+    $("#nav-suite").innerHTML = `<a href="#" data-a="elegirApp" title="Ir a otra app (⌘K)"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Cambiar de app</a>`;
     // Suelta (abierta desde apps/polilingo/) no hay inicio ni otras apps
     if (PL.suite.suelta) {
       $("#nav-suite").hidden = $("#nav-suite").previousElementSibling.hidden = true;

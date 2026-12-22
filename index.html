@@ -28,45 +28,31 @@
   <div id="entrada" class="entrada-fondo" hidden></div>
 
   <div id="suite" hidden>
-    <aside class="lateral" id="lateral" aria-label="Menú">
-      <div class="lateral-cab">
-        <a href="#inicio" class="lateral-marca" id="marca-lateral"><span>SweetSuite</span></a>
-        <button type="button" class="lateral-cerrar" data-a="cerrarLateral" aria-label="Cerrar el menú" title="Cerrar">
-          <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-        </button>
-      </div>
-      <div class="lateral-titulo">Tus apps</div>
-      <button type="button" class="lateral-cuenta" data-a="menuCuenta" aria-haspopup="true">
-        <span class="avatar" id="avatar" aria-hidden="true"></span>
-        <span class="lateral-cuenta-nombre" id="nombre-usuario"></span>
-        <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <nav class="lateral-nav" id="nav-principal"></nav>
-      <div class="lateral-seccion">Apps</div>
-      <nav class="lateral-nav" id="nav-apps"></nav>
-      <div class="lateral-seccion">Cuenta</div>
-      <nav class="lateral-nav">
-        <a href="#cuenta" data-vista="cuenta"><svg viewBox="0 0 24 24"><use href="#i-ajustes"/></svg>Ajustes de la cuenta</a>
-        <a href="#" data-a="bloquear"><svg viewBox="0 0 24 24"><use href="#i-candado"/></svg>Bloquear</a>
-        <a href="#" data-a="cerrarSesion"><svg viewBox="0 0 24 24"><use href="#i-salir"/></svg>Cerrar sesión</a>
-      </nav>
-      <div class="lateral-pie">
-        <span id="estado-lateral" class="estado-texto"></span>
-        <span class="version mono" id="version"></span>
-      </div>
-    </aside>
-    <div class="lateral-velo" id="lateral-velo" data-a="cerrarLateral" hidden></div>
-
-    <header class="barra-sup">
-      <button type="button" class="hamburguesa" data-a="abrirLateral" aria-label="Abrir el menú" aria-controls="lateral" aria-expanded="false">
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
+    <!-- Arriba: el logo, que lleva al inicio, y a la derecha lo de la cuenta.
+         El inicio es una lanzadera: tus apps como iconos y un buscador. -->
+    <header class="barra">
       <a href="#inicio" class="marca" id="marca"><span id="marca-nombre">SweetSuite</span></a>
+      <button type="button" class="boton-icono" id="b-ir" data-a="cambiador" aria-label="Ir a otra app (⌘K)" title="Ir a… (⌘K)">
+        <svg viewBox="0 0 24 24"><use href="#i-buscar"/></svg>
+      </button>
+      <button type="button" class="boton-icono" data-a="bloquear" aria-label="Bloquear" title="Bloquear">
+        <svg viewBox="0 0 24 24"><use href="#i-candado"/></svg>
+      </button>
+      <a href="#cuenta" class="boton-icono" data-vista="cuenta" aria-label="Ajustes de la cuenta" title="Ajustes de la cuenta">
+        <svg viewBox="0 0 24 24"><use href="#i-ajustes"/></svg>
+      </a>
+      <button type="button" class="barra-cuenta" data-a="menuCuenta" aria-haspopup="true" aria-label="Tu cuenta">
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <span class="solo-lector" id="nombre-usuario"></span>
+      </button>
     </header>
 
     <main id="vista"></main>
 
-    <nav class="tabs" id="tabs"></nav>
+    <footer class="pie">
+      <span id="estado-general" class="estado-texto"></span>
+      <span class="version mono" id="version"></span>
+    </footer>
   </div>
 
   <!-- Las apps, cada una en su marco y a pantalla completa. Se quedan abiertas
@@ -77,6 +63,7 @@
     <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
     <symbol id="i-salir" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
     <symbol id="i-inicio" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
     <symbol id="i-solvento" viewBox="0 0 24 24"><circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/></symbol>
     <symbol id="i-admin" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>

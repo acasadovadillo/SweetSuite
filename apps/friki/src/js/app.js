@@ -12,7 +12,7 @@
   "use strict";
   const FK = (window.FK = window.FK || {});
   const U = FK.u, esc = U.esc, $ = FK.ui.$, S = FK.S;
-  const VERSION = "1.2.0";
+  const VERSION = "1.2.1";
   S.pasos = 0;
 
   // ── Pintar ──
@@ -190,13 +190,8 @@
     $("#marca").insertAdjacentHTML("afterbegin", LOGO);
     $("#marca-lateral").insertAdjacentHTML("afterbegin", LOGO);
     $("#nav-lateral").innerHTML = [...document.querySelectorAll(".tabs a")].filter((a) => a.dataset.tab !== "ajustes").map((a) => a.outerHTML).join("");
-    const ICONOS = { taberna: '<path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9L12 2.5Z"/><circle cx="9.5" cy="9.5" r="1.1"/><circle cx="14.5" cy="9.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="9.5" cy="14.5" r="1.1"/><circle cx="14.5" cy="14.5" r="1.1"/>',
-      ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
-      agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>',
-      polilingo: '<path d="M5.5 20.5v-11a6 6 0 0 1 6-6h2a6 6 0 0 1 0 12h-8"/><path d="M9.4 9.5h.01M12.5 9.5h.01M15.6 9.5h.01"/>' };
-    $("#nav-suite").innerHTML = `<a href="#" data-a="volverSuite"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Inicio</a>` +
-      FK.suite.apps().filter((a) => a.id !== "friki").map((a) =>
-        `<a href="#" data-a="irApp" data-app="${esc(a.id)}"><svg viewBox="0 0 24 24">${ICONOS[a.id] || '<use href="#i-suite"/>'}</svg>${esc(a.nombre)}</a>`).join("");
+    // SweetSuite: una sola entrada, que abre su cambiador de apps (también con ⌘K)
+    $("#nav-suite").innerHTML = `<a href="#" data-a="elegirApp" title="Ir a otra app (⌘K)"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Cambiar de app</a>`;
     if (FK.suite.suelta) {
       $("#nav-suite").hidden = $("#nav-suite").previousElementSibling.hidden = true;
       document.querySelectorAll('[data-a="elegirApp"]').forEach((b) => { b.hidden = true; });

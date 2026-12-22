@@ -25,7 +25,7 @@
 (function () {
   "use strict";
   const E = window.SweetEntorno, L = window.SweetLlavero, T = window.SweetTema;
-  const VERSION = "1.29.0";
+  const VERSION = "1.30.0";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
@@ -521,7 +521,6 @@
     if (caducan.length) setTimeout(() => aviso(caducan.map((a) => a.nombre + ": " + avisoToken(a.id).toLowerCase()).join(" · "), "pendiente"), 600);
     $("#avatar").textContent = iniciales(cuenta.nombre);
     $("#nombre-usuario").textContent = cuenta.nombre + (S.representante ? " · " + S.representante.nombre : "");
-    $("#marca-nombre").textContent = cuenta.nombre;
     pintarMenus();
     if (esAdmin(cuenta)) S.admin = window.SweetAdmin.crearVista(ctxAdmin);
     const apps = misApps();
@@ -550,7 +549,6 @@
     Object.assign(S, SIN_SESION, { apis: {}, estados: {}, anteriores: [], prefs: {} });
     history.replaceState(null, "", location.pathname + location.search);   // (la app suelta sigue siéndolo)
     document.title = SOLA ? SOLA.nombre : "SweetSuite";
-    cerrarLateral();
     mostrarEntrada(olvidarUsuario ? "" : usuario);
   }
 
@@ -588,7 +586,6 @@
     $("#suite").inert = true;
     S.abierta = id;
     document.title = SOLA ? app.nombre : app.nombre + " · SweetSuite";
-    cerrarLateral();
     try { f.contentWindow.focus(); } catch (e) { /* aún cargando */ }
   }
 
@@ -922,24 +919,17 @@
   // ── Pintar ──
   const ICONO = (id) => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
   function pintarMenus() {
-    const apps = misApps(), admin = esAdmin(S.cuenta);
-    // Suelta no hay inicio: solo la app y la cuenta
-    $("#nav-principal").innerHTML = SOLA ? "" : admin
-      ? `<a href="#inicio" data-vista="inicio">${ICONO("admin")}Administración</a>`
-      : `<a href="#inicio" data-vista="inicio">${ICONO("inicio")}Inicio</a>`;
-    $(".lateral-titulo").textContent = SOLA ? SOLA.nombre : "Tus apps";
-    $("#nav-apps").previousElementSibling.hidden = !apps.length;   // la etiqueta «Apps»
-    $("#nav-apps").innerHTML = apps.map((a) => `<a href="#app/${a.id}" data-app="${a.id}">${ICONO(a.id)}${esc(a.nombre)}<i class="punto" data-punto="${a.id}"></i></a>`).join("");
-    $("#tabs").innerHTML = (SOLA ? "" : admin ? `<a href="#inicio" data-vista="inicio">${ICONO("admin")}Administración</a>` : `<a href="#inicio" data-vista="inicio">${ICONO("inicio")}Inicio</a>`) +
-      apps.map((a) => `<a href="#app/${a.id}" data-app="${a.id}">${ICONO(a.id)}${esc(a.nombre)}</a>`).join("") +
-      `<a href="#cuenta" data-vista="cuenta">${ICONO("ajustes")}Cuenta</a>`;
-    $("#version").textContent = VERSION;
+    // La barra de arriba: el logo (que lleva al inicio, o a la app suelta),
+    // y a la derecha «Ir a…», Bloquear, los Ajustes y la cuenta
     const logo = SOLA && SOLA.icono ? `<img class="logo" src="${esc(SOLA.icono)}" alt="">` : LOGO.replace('aria-hidden="true"', 'aria-hidden="true" class="logo"');
-    $("#marca-lateral span").textContent = SOLA ? SOLA.nombre : "SweetSuite";
-    $("#marca").querySelectorAll("svg, img").forEach((s) => s.remove());
-    $("#marca-lateral").querySelectorAll("svg, img").forEach((s) => s.remove());
-    $("#marca").insertAdjacentHTML("afterbegin", logo);
-    $("#marca-lateral").insertAdjacentHTML("afterbegin", logo);
+    const marca = $("#marca");
+    marca.querySelectorAll("svg, img").forEach((x) => x.remove());
+    marca.insertAdjacentHTML("afterbegin", logo);
+    $("#marca-nombre").textContent = SOLA ? SOLA.nombre : "SweetSuite";
+    marca.setAttribute("href", SOLA ? "#app/" + SOLA.id : "#inicio");
+    // Suelta no hay otras apps a las que ir; la Administración no tiene apps
+    $("#b-ir").hidden = !!SOLA || esAdmin(S.cuenta);
+    $("#version").textContent = VERSION;
   }
 
   // ── El resumen de cada app en el inicio ──
@@ -965,21 +955,59 @@
     tResumen = setTimeout(async () => { ls.set(clave, JSON.stringify(await L.cifrarDato(maestra, datos))); }, 400);
   }
 
-  // ── Pasar de una app a otra sin volver al inicio ──
-  // Desde el botón de apps de cada una (arriba en el móvil) o su barra lateral
+  // ── El cambiador: pasar de una app a otra sin volver al inicio ──
+  // Como Spotlight: ⌘K (desde cualquier sitio, también dentro de una app) o el
+  // botón de apps de cada una. Arriba se escribe; debajo, el inicio y las apps
+  // como iconos, y lo de la cuenta. Con las flechas y Enter, o tocando.
+  const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const icono = (id, color, clase) => `<span class="ico ${clase || ""}" style="--c:${esc(color)}" aria-hidden="true">${ICONO(id)}</span>`;
+  const COLOR_GRIS = "#6b7080";
   function elegirApp() {
+    if (!S.cuenta || SOLA) return;
+    if (!$("#dialogo").hidden && $("#dialogo").classList.contains("cambiador")) { cerrarDialogo(); return; }
     const apps = misApps();
-    const d = dialogo(`<h3>Ir a…</h3>
-      <div class="lista-apps">
-        <button type="button" data-ir="#inicio"><span class="app-icono">${ICONO("inicio")}</span><span><b>Inicio de SweetSuite</b><small>Todas tus apps</small></span></button>
-        ${apps.map((a) => `<button type="button" data-ir="#app/${a.id}" ${a.id === S.abierta ? 'aria-current="true"' : ""}>
-          <span class="app-icono">${ICONO(a.id)}</span><span><b>${esc(a.nombre)}</b><small>${a.id === S.abierta ? "Aquí estás" : esc(a.descripcion)}</small></span></button>`).join("")}
-        <button type="button" data-ir="#cuenta"><span class="app-icono">${ICONO("ajustes")}</span><span><b>Ajustes de la cuenta</b><small>Contraseña, seguridad, apariencia</small></span></button>
-      </div>`);
-    d.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => {
+    const d = dialogo(`<h3 class="solo-lector">Ir a…</h3>
+      <label class="cz-buscar">${ICONO("buscar")}<input type="search" id="cz-texto" placeholder="Ir a…" autocomplete="off" aria-label="Ir a una app o a los ajustes" enterkeyhint="go"><kbd>esc</kbd></label>
+      <div class="cz-apps">
+        <button type="button" class="cz-item" data-ir="#inicio" data-buscar="inicio sweetsuite todas">${icono("inicio", COLOR_GRIS)}<b>Inicio</b></button>
+        ${apps.map((a) => `<button type="button" class="cz-item" data-ir="#app/${a.id}" data-buscar="${esc(sinAcentos(a.nombre + " " + a.descripcion))}"
+          ${a.id === S.abierta ? 'aria-current="true"' : ""}>${icono(a.id, a.acento)}<b>${esc(a.nombre)}</b></button>`).join("")}
+      </div>
+      <div class="cz-acciones">
+        <button type="button" class="cz-item" data-ir="#cuenta" data-buscar="ajustes cuenta contrasena seguridad apariencia tema">${icono("ajustes", COLOR_GRIS)}Ajustes de la cuenta</button>
+        <button type="button" class="cz-item" data-accion="bloquear" data-buscar="bloquear candado">${icono("candado", COLOR_GRIS)}Bloquear</button>
+        <button type="button" class="cz-item" data-accion="cerrarSesion" data-buscar="cerrar sesion salir">${icono("salir", COLOR_GRIS)}Cerrar sesión</button>
+      </div>
+      <p class="cz-nada" hidden>Nada se llama así.</p>`, () => d.classList.remove("cambiador"));
+    d.classList.add("cambiador");
+    const texto = d.querySelector("#cz-texto");
+    const visibles = () => [...d.querySelectorAll(".cz-item")].filter((b) => !b.hidden);
+    let sel = 0;
+    const marcar = () => visibles().forEach((b, i) => b.classList.toggle("sel", i === sel));
+    const ir = (b) => {
+      if (!b) return;
       cerrarDialogo();
-      if (location.hash !== b.dataset.ir) location.hash = b.dataset.ir;
-    }));
+      if (b.dataset.accion) ACC[b.dataset.accion]();
+      else if (location.hash !== b.dataset.ir) location.hash = b.dataset.ir;
+    };
+    texto.addEventListener("input", () => {
+      const q = sinAcentos(texto.value.trim());
+      d.querySelectorAll(".cz-item").forEach((b) => { b.hidden = !!q && b.dataset.buscar.indexOf(q) < 0 && sinAcentos(b.textContent).indexOf(q) < 0; });
+      d.querySelector(".cz-nada").hidden = visibles().length > 0;
+      sel = 0; marcar();
+    });
+    texto.addEventListener("keydown", (ev) => {
+      const v = visibles();
+      if (ev.key === "ArrowDown" || ev.key === "ArrowRight") { sel = Math.min(sel + 1, v.length - 1); marcar(); ev.preventDefault(); }
+      else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") { sel = Math.max(sel - 1, 0); marcar(); ev.preventDefault(); }
+      else if (ev.key === "Enter") { ev.preventDefault(); ir(v[sel]); }
+    });
+    d.querySelectorAll(".cz-item").forEach((b) => b.addEventListener("click", () => ir(b)));
+    // Se empieza en la siguiente a la que estás: ⌘K y Enter cambia de app
+    const enApps = [...d.querySelectorAll(".cz-apps .cz-item")];
+    const actual = enApps.findIndex((b) => b.getAttribute("aria-current") === "true");
+    sel = actual >= 0 ? (actual + 1) % enApps.length : 0;
+    marcar();
   }
 
   // ── Versión nueva ──
@@ -1096,26 +1124,35 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarInactividad(); });
 
   function pintarEstados() {
-    const apps = misApps();
+    const apps = misApps(), avisos = [];
     let peor = "ok";
     apps.forEach((a) => {
       const rs = document.querySelector(`[data-resumen-app="${a.id}"]`);
       const lineas = (S.resumenes[a.id] && S.resumenes[a.id].lineas) || [];
-      if (rs) { rs.innerHTML = lineas.map((l) => `<span>${esc(l)}</span>`).join(""); rs.hidden = !lineas.length; }
+      if (rs) {
+        rs.innerHTML = lineas.map((l) => `<span>${esc(l)}</span>`).join("");
+        const caja = rs.closest(".lz-resumen");
+        if (caja) caja.hidden = !lineas.length;
+      }
       const e = estadoDe(a.id);
       const p = document.querySelector(`[data-punto="${a.id}"]`);
       if (p) { p.className = "punto " + (e.estado || ""); p.title = e.texto; }
       const t = document.querySelector(`[data-estado-app="${a.id}"]`);
       const tk = avisoToken(a.id);
-      if (t) t.innerHTML = `<i class="punto ${e.estado || ""}"></i>${esc(e.texto)}` +
-        (tk ? `<span class="aviso-token"><i class="punto ${diasToken(a.id) < 0 ? "error" : "pendiente"}"></i>${esc(tk)}</span>` : "");
+      if (t) t.textContent = e.texto + (tk ? ". " + tk : "");
+      const boton = document.querySelector(`.app-tarjeta[data-app="${a.id}"]`);
+      if (boton) boton.title = e.texto + (tk ? " · " + tk : "");
+      if (tk) avisos.push(`<div class="lz-aviso"><i class="punto ${diasToken(a.id) < 0 ? "error" : "pendiente"}"></i><span><b>${esc(a.nombre)}</b> · ${esc(tk)}</span>
+        <a class="btn" href="#cuenta/seguridad">Apuntar la fecha</a></div>`);
       if (a.sinDatos) return;              // no tiene nada que guardar: no cuenta
       if (e.estado === "error") peor = "error";
       else if (e.estado === "pendiente" && peor !== "error") peor = "pendiente";
       else if (e.estado !== "ok" && peor === "ok") peor = "";
     });
     const textos = { ok: "Todo guardado", pendiente: "Cambios sin subir", error: "Revisa una app", "": "Solo en este dispositivo" };
-    $("#estado-lateral").innerHTML = `<i class="punto ${peor}"></i>${textos[peor]}`;
+    $("#estado-general").innerHTML = `<i class="punto ${peor}"></i>${textos[peor]}`;
+    const caja = $("#lz-avisos");
+    if (caja) caja.innerHTML = avisos.join("");
   }
 
   function vistaInicio() {
@@ -1125,24 +1162,59 @@
     }
     const apps = misApps();
     const provisional = S.llavero.provisional
-      ? `<div class="tarjeta" style="border-color:var(--acento-linea);background:var(--acento-suave)">
+      ? `<div class="tarjeta lz-provisional">
           <b>Tu cuenta aún no está unida a la de GitHub.</b>
           <p class="nota" style="margin-top:4px">Abre una de tus apps y pega su token en Ajustes: SweetSuite traerá tu cuenta y tus datos.</p></div>`
       : "";
-    const cabeza = S.representante
-      ? `<h1>${esc(S.cuenta.nombre)}</h1>
-        <p>Entras como <b>${esc(S.representante.nombre)}</b>, representante de ${esc(S.cuenta.nombre)}. Cada cambio queda registrado con tu nombre.</p>`
-      : `<h1>Hola, ${esc(S.cuenta.nombre)}</h1>
-        <p>Tus apps de SweetSuite. Lo de cada una se guarda aparte, cifrado, en su propio repositorio de GitHub.</p>`;
-    return `<section class="cabeza">${cabeza}</section>
+    const quien = S.representante
+      ? `<div class="lz-saludo">${esc(S.cuenta.nombre)}</div>
+        <p class="lz-fecha">Entras como <b>${esc(S.representante.nombre)}</b>: cada cambio queda registrado con tu nombre.</p>`
+      : `<div class="lz-saludo" data-saludo>${saludo()}, ${esc(S.cuenta.nombre)}</div><p class="lz-fecha" data-fecha>${fechaHoy()}</p>`;
+    return `<section class="lanzadera">
+      <div class="lz-reloj" data-reloj aria-hidden="true">${horaAhora()}</div>
+      ${quien}
+      <label class="lz-buscar">${ICONO("buscar")}<input type="search" id="lz-texto" placeholder="Busca una app…" autocomplete="off" aria-label="Buscar una app" enterkeyhint="go"><kbd>⌘K</kbd></label>
       ${provisional}
-      <h2>${S.representante ? "Sus apps" : "Tus apps"}</h2>
-      <div class="apps">${apps.map((a) => `<button class="app-tarjeta" data-a="abrir" data-app="${a.id}">
-          <span class="app-icono">${ICONO(a.id)}</span>
-          <span class="app-texto"><b>${esc(a.nombre)}</b><span class="desc">${esc(a.descripcion)}</span>
-            <span class="app-resumen" data-resumen-app="${a.id}"></span>
-            <span class="estado-texto" data-estado-app="${a.id}"></span></span>
-        </button>`).join("")}</div>`;
+      <div class="lz-apps" role="list">${apps.map((a) => `<button class="app-tarjeta" role="listitem" data-a="abrir" data-app="${a.id}" data-buscar="${esc(sinAcentos(a.nombre + " " + a.descripcion))}">
+          <span class="ico" style="--c:${esc(a.acento)}" aria-hidden="true">${ICONO(a.id)}<i class="punto" data-punto="${a.id}"></i></span>
+          <b>${esc(a.nombre)}</b><span class="solo-lector" data-estado-app="${a.id}"></span></button>`).join("")}</div>
+      <p class="lz-nada" hidden>Ninguna de tus apps se llama así.</p>
+      <div class="lz-hoy">${apps.map((a) => `<button class="lz-resumen" data-a="abrir" data-app="${a.id}" hidden>
+          <span class="ico" style="--c:${esc(a.acento)}" aria-hidden="true">${ICONO(a.id)}</span>
+          <span class="lz-resumen-texto"><small>${esc(a.nombre)}</small><span class="app-resumen" data-resumen-app="${a.id}"></span></span></button>`).join("")}</div>
+      <div class="lz-avisos" id="lz-avisos"></div>
+    </section>`;
+  }
+  // La hora, el saludo y la fecha de la lanzadera, que se mueven solos
+  const horaAhora = () => new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  const fechaHoy = () => { const f = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }); return f[0].toUpperCase() + f.slice(1); };
+  function saludo() {
+    const h = new Date().getHours();
+    return h >= 6 && h < 14 ? "Buenos días" : h >= 14 && h < 21 ? "Buenas tardes" : "Buenas noches";
+  }
+  setInterval(() => {
+    const r = document.querySelector("[data-reloj]");
+    if (!r || !S.cuenta) return;
+    r.textContent = horaAhora();
+    const sl = document.querySelector("[data-saludo]"), fc = document.querySelector("[data-fecha]");
+    if (sl) sl.textContent = saludo() + ", " + S.cuenta.nombre;
+    if (fc) fc.textContent = fechaHoy();
+  }, 15000);
+  // El buscador de la lanzadera: filtra las apps; Enter abre la primera
+  function enchufarBuscador() {
+    const t = $("#lz-texto");
+    if (!t) return;
+    const visibles = () => [...document.querySelectorAll(".lz-apps .app-tarjeta")].filter((b) => !b.hidden);
+    t.addEventListener("input", () => {
+      const q = sinAcentos(t.value.trim());
+      document.querySelectorAll(".lz-apps .app-tarjeta").forEach((b) => { b.hidden = !!q && b.dataset.buscar.indexOf(q) < 0; });
+      $(".lz-nada").hidden = visibles().length > 0;
+      $(".lz-hoy").hidden = !!q;
+    });
+    t.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { const b = visibles()[0]; if (b) { ev.preventDefault(); location.hash = "#app/" + b.dataset.app; } }
+      if (ev.key === "Escape" && t.value) { t.value = ""; t.dispatchEvent(new Event("input")); }
+    });
   }
 
   // Ajustes de la cuenta: la estructura de Ironrack y Solvento
@@ -1242,8 +1314,10 @@
     $("#vista").innerHTML = vistaActual === "cuenta" ? vistaCuenta(argActual) : vistaInicio();
     document.body.className = document.body.className.replace(/\bvista-\S+/g, "").trim();
     document.body.classList.add("vista-" + vistaActual);
+    // La lanzadera es el inicio de quien tiene apps (la Administración tiene el suyo)
+    document.body.classList.toggle("lanzadera-activa", vistaActual === "inicio" && !S.admin);
     document.querySelectorAll("#suite [data-vista]").forEach((a) => a.classList.toggle("activo", a.dataset.vista === vistaActual));
-    document.querySelectorAll("#suite [data-app]").forEach((a) => a.classList.remove("activo"));
+    enchufarBuscador();
     const propio = $("#acento-propio");
     if (propio) {
       propio.addEventListener("input", () => T.aplicarAcento(propio.value));
@@ -1264,19 +1338,6 @@
   }
   window.addEventListener("hashchange", ruta);
 
-  // ── El cajón del móvil ──
-  function abrirLateral() {
-    $("#lateral").classList.add("abierta");
-    $("#lateral-velo").hidden = false;
-    $(".hamburguesa").setAttribute("aria-expanded", "true");
-  }
-  function cerrarLateral() {
-    if (!$("#lateral").classList.contains("abierta")) return;
-    $("#lateral").classList.remove("abierta");
-    $("#lateral-velo").hidden = true;
-    $(".hamburguesa").setAttribute("aria-expanded", "false");
-  }
-
   function menuCuenta(boton) {
     const viejo = $(".menu-flotante");
     if (viejo) { viejo.remove(); return; }
@@ -1284,10 +1345,10 @@
     const m = document.createElement("div");
     m.className = "menu-flotante";
     m.setAttribute("role", "menu");
-    m.innerHTML = `<button role="menuitem" data-m="cuenta">Ajustes de la cuenta</button><button role="menuitem" data-m="bloquear">Bloquear</button><button role="menuitem" data-m="salir">Cerrar sesión</button>`;
-    m.style.left = r.left + "px";
+    m.innerHTML = `<div class="menu-quien">${esc(S.cuenta.nombre)}${S.representante ? `<small>${esc(S.representante.nombre)}</small>` : ""}</div><button role="menuitem" data-m="cuenta">Ajustes de la cuenta</button><button role="menuitem" data-m="bloquear">Bloquear</button><button role="menuitem" data-m="salir">Cerrar sesión</button>`;
+    // Debajo del botón, pegado a su borde derecho
+    m.style.right = Math.max(8, innerWidth - r.right) + "px";
     m.style.top = r.bottom + 6 + "px";
-    m.style.width = Math.max(r.width, 220) + "px";
     document.body.appendChild(m);
     m.querySelector("button").focus();
     m.addEventListener("click", (ev) => {
@@ -1311,7 +1372,7 @@
 
   // ── Acciones ──
   const ACC = {
-    abrirLateral, cerrarLateral,
+    cambiador: () => elegirApp(),
     menuCuenta: (el) => menuCuenta(el),
     bloquear: () => salir(false),
     cerrarSesion: () => salir(true),
@@ -1385,7 +1446,13 @@
     ev.preventDefault();
     ACC[el.dataset.a](el);
   });
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") cerrarLateral(); });
+  // ⌘K (Ctrl+K): en la lanzadera, a su buscador; en lo demás, el cambiador
+  document.addEventListener("keydown", (ev) => {
+    if (!(ev.metaKey || ev.ctrlKey) || ev.altKey || String(ev.key).toLowerCase() !== "k" || !S.cuenta) return;
+    ev.preventDefault();
+    const t = $("#lz-texto");
+    if (t && !S.abierta && $("#dialogo").hidden) { t.focus(); t.select(); } else elegirApp();
+  });
   const CAMBIOS = {
     bloqueo: async (el) => { await guardarPrefs({ bloqueo: Number(el.value) }); aviso(Number(el.value) ? "Se bloqueará tras " + el.value + " minutos sin usarla" : "No se bloqueará sola", "ok"); },
     caducidad: (el) => ponerCaducidad(el.dataset.app, el.value),

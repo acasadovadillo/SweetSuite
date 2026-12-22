@@ -17,4 +17,8 @@
     return;
   }
   (raiz.WA = raiz.WA || {}).Suite = ss;
+  // ⌘K (Ctrl+K), también con la app delante: el cambiador de apps de SweetSuite
+  raiz.addEventListener("keydown", function (ev) {
+    if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && String(ev.key).toLowerCase() === "k" && !ss.suelta) { ev.preventDefault(); ss.elegirApp(); }
+  });
 })(typeof self !== "undefined" ? self : this);

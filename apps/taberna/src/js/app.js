@@ -13,7 +13,7 @@
   const TB = (window.TB = window.TB || {});
   const U = TB.u, A = TB.almacen, esc = U.esc, $ = TB.ui.$;
   const S = A.S;
-  const VERSION = "1.4.1";
+  const VERSION = "1.4.2";
 
   // ── Pintar ──
   // Si estás escribiendo en una casilla, no se repinta debajo de ti (te
@@ -354,12 +354,8 @@
     tabs.splice(1, 0, '<a href="#mapa" data-tab="mapa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Mapa</a>');
     $("#nav-lateral").innerHTML = tabs.join("") +
       '<a href="#partidas" data-tab="partidas"><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16V4.5Z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Partidas</a>';
-    // El inicio de SweetSuite y las demás apps de la cuenta
-    const ICONOS = { friki: '<path d="M12 2.5l2.3 4.4 4.6-2.1-.6 5 4.4 2-4 3 2.4 4.4-5-.6-.9 5-3.2-3.4-3.2 3.4-.9-5-5 .6 2.4-4.4-4-3 4.4-2-.6-5 4.6 2.1Z"/><path d="m12.8 8.5-3.6 4.6h3l-1 3.6 3.6-4.6h-3Z"/>', polilingo: '<path d="M5.5 20.5v-11a6 6 0 0 1 6-6h2a6 6 0 0 1 0 12h-8"/><path d="M9.4 9.5h.01M12.5 9.5h.01M15.6 9.5h.01"/>', ironrack: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', solvento: '<circle cx="9" cy="9" r="5.5"/><path d="M14.6 9.6a5.5 5.5 0 1 1-5 6.8"/><path d="M9 6.8v4.4M7.2 9h3.6"/>',
-      agora: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5"/>' };
-    $("#nav-suite").innerHTML = `<a href="#" data-a="volverSuite"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Inicio</a>` +
-      TB.suite.apps().filter((a) => a.id !== "taberna").map((a) =>
-        `<a href="#" data-a="irApp" data-app="${esc(a.id)}"><svg viewBox="0 0 24 24">${ICONOS[a.id] || '<use href="#i-suite"/>'}</svg>${esc(a.nombre)}</a>`).join("");
+    // SweetSuite: una sola entrada, que abre su cambiador de apps (también con ⌘K)
+    $("#nav-suite").innerHTML = `<a href="#" data-a="elegirApp" title="Ir a otra app (⌘K)"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>Cambiar de app</a>`;
     // Suelta (abierta desde apps/taberna/) no hay inicio ni otras apps
     if (TB.suite.suelta) {
       $("#nav-suite").hidden = $("#nav-suite").previousElementSibling.hidden = true;
