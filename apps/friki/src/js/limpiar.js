@@ -30,11 +30,30 @@
     abilities: "Habilidades", weaknesses: "Debilidades", paraphernalia: "Equipo", equipment: "Equipo", weapons: "Armas",
     transportation: "Transporte", capabilities: "Capacidades", relationships: "Relaciones", "creation and development": "Creación",
     "in other media": "En otros medios", "alternate realities": "Otras realidades", "alternate versions": "Otras versiones",
-    members: "Miembros", "behind the scenes": "Entre bastidores",
+    members: "Miembros",
     properties: "Propiedades", "other versions": "Otras versiones", "onboard equipment": "Equipo a bordo", origin: "Origen",
     "powers and weaknesses": "Poderes y debilidades", "known users": "Quién lo ha usado", destruction: "Destrucción",
+    // Pokémon (Fandom), Avatar, Harry Potter y Tolkien
+    biology: "Biología", evolution: "Evolución", etymology: "Etimología", description: "Descripción", appearance: "Aspecto",
+    "physical appearance": "Aspecto", "personality and traits": "Personalidad", "magical abilities and skills": "Magia y habilidades",
+    skills: "Habilidades", characteristics: "Rasgos", attire: "Ropa", "in other versions": "Otras versiones", "in adaptations": "En las adaptaciones",
+    "in adaptions": "En las adaptaciones", development: "Creación", "memorable quotes": "Frases para recordar", "in the games": "En los videojuegos",
+    "reception and criticism": "Acogida", age: "Edad", geography: "Geografía", "plants and lifeforms": "Flora y fauna", power: "Poder",
+    "symbolism and meaning": "Simbolismo", symbolism: "Simbolismo", "ringbearers": "Portadores", "ring bearers": "Portadores", "voice actors": "Voces",
+    media: "En el cine y otros medios", "in popular culture": "En la cultura popular", "known masters of the elder wand": "Sus dueños",
+    character: "Carácter", pronunciation: "Pronunciación", commercials: "Anuncios", "other elder wands": "Otras varitas de saúco",
+    "names and titles": "Nombres y títulos", names: "Nombres", "family tree": "Árbol familiar", inspiration: "Inspiración", legacy: "Legado",
+    "portrayal in adaptations": "En las adaptaciones", "in the films": "En las películas", "in the books": "En los libros", culture: "Cultura",
+    language: "Idioma", ecology: "Ecología", anatomy: "Anatomía", behavior: "Comportamiento", behaviour: "Comportamiento", "in the anime": "En el anime",
+    "in the manga": "En el manga", "game locations": "Dónde encontrarlo",
   };
-  const SOBRAN = /^(see also|links and references|references|recommended reading|footnotes|gallery|external links|related|appearances|links|navigation)$/i;
+  // Las frikadas tienen otros nombres según la wiki
+  const FRIKADAS = new Set(["trivia", "behind the scenes", "curiosidades", "datos curiosos"]);
+  const SOBRAN = new RegExp("^(see also|links and references|references|recommended reading|footnotes|gallery|external links|related|appearances|links|" +
+    "navigation|sources|notes and references|translations|translations around the world|names in other languages|merchandise|profiles|game data|" +
+    "game data by generation|véase también|vease tambien|referencias|enlaces externos|imágenes|imagenes|galería|galeria|sprites|iconos|" +
+    "capturas del modelo 3d|grito|en otros idiomas|anotaciones|movimientos|localización|localizacion|debilidades y resistencias|" +
+    "características de combate|caracteristicas de combate|descripción pokédex|descripcion pokedex|world map|day-night cycle|índice)$", "i");
 
   // Las etiquetas de la tabla de datos, por la clave de la wiki (data-source)
   const ETIQUETAS = {
@@ -48,10 +67,23 @@
     Species: "Especie", Powers: "Poderes", VehicleType: "Tipo", CurrentOwner: "Dueño", Dimensions: "Medidas", Location: "Lugar", Population: "Población",
     Galaxy: "Galaxia", StarSystem: "Sistema", Planet: "Planeta", Country: "País", Type: "Tipo", Model: "Modelo", Version: "Versión", Creator: "Creador",
     Owner: "Dueño", Users: "Usuarios", Material: "Material", Publisher: "Editorial", Writer: "Guion", Penciler: "Dibujo", ReleaseDate: "Publicado",
+    // Avatar, Harry Potter y Tolkien (claves en minúscula)
+    name: "Nombre", born: "Nacimiento", birth: "Nacimiento", died: "Muerte", death: "Muerte", nationality: "Nacionalidad", species: "Especie",
+    race: "Raza", gender: "Género", height: "Altura", eyes: "Ojos", eye: "Ojos", skin: "Piel", hair: "Pelo", boggart: "Boggart", job: "Oficio",
+    occupation: "Ocupación", loyalty: "Lealtad", othernames: "Otros nombres", alias: "Alias", title: "Título", titles: "Títulos", culture: "Cultura",
+    actor: "Actor", voice: "Voz", portrayed: "Lo interpreta", age: "Edad", status: "Estado", lives: "Vive en", parent: "Padres", parents: "Padres",
+    sibling: "Hermanos", mate: "Pareja", spouse: "Pareja", child: "Hijos", children: "Hijos", extended: "Familia", family: "Familia",
+    affiliations: "Afiliación", affiliation: "Afiliación", bond: "Vínculo", first: "Primera aparición", last: "Última aparición", blood: "Sangre",
+    house: "Casa", wand: "Varita", patronus: "Patronus", marital: "Estado civil", weapon: "Arma", weapons: "Armas", realms: "Reinos", location: "Lugar",
+    type: "Tipo", owner: "Dueño", owners: "Dueños", maker: "Hecho por", made: "Hecho en", manufacturer: "Fabricante", creator: "Creado por",
+    rule: "Gobierno", language: "Idioma", aliases: "Otros nombres", other: "Otros nombres", wood: "Madera", core: "Núcleo", length: "Longitud",
+    founded: "Fundado", founder: "Fundador", leader: "Líder", members: "Miembros", headquarters: "Sede", purpose: "Para qué",
   };
   // Los primeros que se ven; el resto, al abrir «Todos los datos»
   const PRINCIPALES = ["RealName", "Name", "OfficialName", "CurrentAlias", "MainAlias", "Alignment", "Affiliation", "Reality", "Universe", "Origin",
-    "Species", "PlaceOfBirth", "Identity", "Status", "Creators", "First", "Leaders"];
+    "Species", "PlaceOfBirth", "Identity", "Status", "Creators", "First", "Leaders",
+    "othernames", "alias", "title", "born", "birth", "died", "death", "species", "race", "culture", "house", "blood", "occupation", "job", "loyalty",
+    "affiliations", "portrayed", "actor", "type", "owner", "maker", "first"];
 
   const limpio = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
@@ -61,7 +93,7 @@
     if (!m) return null;
     let t;
     try { t = decodeURIComponent(m[1]).replace(/_/g, " "); } catch (e) { return null; }
-    if (/^(File|Image|Category|Special|Template|Help|User|User talk|Talk|Marvel Database|DC Database|MediaWiki|Forum|Board|Message Wall|Thread|Blog|Module|Media|Archivo|Categoría):/i.test(t)) return null;
+    if (/^(File|Image|Category|Special|Template|Help|User|User talk|Talk|MediaWiki|Forum|Board|Message Wall|Thread|Blog|Module|Media|Portal|Archivo|Imagen|Categoría|Especial|Plantilla|Ayuda|Usuario|Usuaria|Discusión|Foro|Muro|Módulo|[^:]*(Wiki|Database|WikiDex|Wikipedia)):/i.test(t)) return null;
     return t.slice(0, 200);
   }
   const enlace = (wiki, t, texto) => `<a href="#ficha/${wiki}/${encodeURIComponent(t)}">${texto}</a>`;
@@ -104,7 +136,26 @@
     return n.tagName === "BLOCKQUOTE" ? `<blockquote>${t}</blockquote>` : `<p>${t}</p>`;
   }
 
-  function claveSeccion(t) { return limpio(t).toLowerCase().replace(/[^a-z ]/g, "").trim(); }
+  function claveSeccion(t) {
+    const k = limpio(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+    return FRIKADAS.has(k) ? "trivia" : k;
+  }
+
+  // La tabla de datos de WikiDex: filas con la etiqueta (th) y el valor (td)
+  function datosDeTabla(tabla, wiki) {
+    const datos = [];
+    if (!tabla) return { imagen: "", datos };
+    tabla.querySelectorAll(":scope > tbody > tr, :scope > tr").forEach((tr) => {
+      const th = tr.querySelector(":scope > th"), td = tr.querySelector(":scope > td");
+      if (!th || !td) return;
+      td.querySelectorAll(FUERA).forEach((x) => x.remove());
+      const etiqueta = limpio(th.textContent), texto = limpio(td.textContent);
+      if (!etiqueta || !texto) return;
+      const html = enLinea(td, wiki).replace(/(<br>\s*){2,}/g, "<br>").replace(/^(\s|<br>)+|(\s|<br>)+$/g, "");
+      datos.push({ clave: etiqueta.toLowerCase(), etiqueta, html, texto, principal: datos.length < 8 });
+    });
+    return { imagen: "", datos };
+  }
 
   // La tabla de datos (el «portable infobox» de Fandom)
   function datosDe(aside, wiki) {
@@ -130,7 +181,8 @@
   function ficha(html, wiki, { desambiguacion } = {}) {
     const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
     const raiz = doc.querySelector(".mw-parser-output") || doc.body;
-    const { imagen, datos } = datosDe(raiz.querySelector("aside.portable-infobox"), wiki);
+    const caja = raiz.querySelector("aside.portable-infobox");
+    const { imagen, datos } = caja ? datosDe(caja, wiki) : datosDeTabla(raiz.querySelector("table.datos"), wiki);
 
     // El artículo de la Wikipedia en inglés del propio personaje: el que va en
     // la sección final de enlaces («Links»), no los que salen en el texto (una
@@ -153,7 +205,7 @@
         const t = a && tituloDe(a.getAttribute("href"));
         if (!t || t.includes("/") || vistos.has(t) || enlaces.length >= 80) return;
         vistos.add(t);
-        enlaces.push(Object.assign({ titulo: t, texto: limpio(a.textContent) || t }, FK.fuentes.partes(t)));
+        enlaces.push(Object.assign({ titulo: t, texto: limpio(a.textContent) || t }, FK.fuentes.partes(t, wiki)));
       });
     }
 
@@ -180,8 +232,14 @@
     andar(raiz);
     cerrar();
     // Sin subtítulos vacíos (los que van seguidos de otro o al final)
-    const limpias = secciones.filter((s) => s.clave).map((s) => ({ clave: s.clave, titulo: s.titulo, html: s.html.replace(/<h4>[^<]*<\/h4>(?=\s*(<h4>|$))/g, "") }))
-      .filter((s) => s.html.trim());
+    const limpias = [];
+    secciones.filter((s) => s.clave).forEach((s) => {
+      const html = s.html.replace(/<h4>[^<]*<\/h4>(?=\s*(<h4>|$))/g, "");
+      if (!html.trim()) return;
+      // Las secciones con la misma clave se juntan (dos de frikadas, por ejemplo)
+      const ya = limpias.find((x) => x.clave === s.clave);
+      if (ya) ya.html += html; else limpias.push({ clave: s.clave, titulo: s.titulo, html });
+    });
     // De una desambiguación solo se queda la entradilla (lo demás es la lista)
     if (desambiguacion) return { imagen, datos: datos.slice(0, 6), secciones: limpias.slice(0, 1).filter((x) => x.clave === "intro"), enlaces, wikipediaEn, desambiguacion: true };
     return { imagen, datos, secciones: limpias, enlaces, wikipediaEn, desambiguacion: false };

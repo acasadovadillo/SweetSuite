@@ -15,7 +15,10 @@
 .campo-buscar input[type=search] { flex: 1; box-shadow: none; border-radius: 0; min-height: 0; min-width: 0; height: 100%; font: inherit; font-size: 16px; color: var(--texto); background: none; border: 0; outline: none; padding: 0; }
 .campo-buscar input[type=search]::-webkit-search-cancel-button { filter: grayscale(1); }
 .busca-wiki .btn { height: 46px; padding: 0 18px; }
-.filtro { margin: 14px 0 4px; }
+/* Los mundos: si no caben, se deslizan de lado */
+.filtro { margin: 14px 0 4px; display: flex; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.filtro::-webkit-scrollbar { display: none; }
+.filtro button { flex: none; white-space: nowrap; }
 .segmentado button[aria-pressed="true"] { background: var(--control); color: var(--texto); font-weight: 600; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -58,6 +61,16 @@
 .sello-ed::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ed); }
 .sello-marvel { --ed: #ec1d24; }
 .sello-dc { --ed: #2f80ed; }
+.sello-pokemon { --ed: #ffcb05; }
+.sello-avatar { --ed: #1fb5c9; }
+.sello-harrypotter { --ed: #c9a227; }
+.sello-tolkien { --ed: #5f9e4a; }
+.pista .sello-ed { margin-left: 4px; vertical-align: 1px; }
+.pista p + p { margin-top: 6px; }
+.nada-en { font-size: 13px; color: var(--suave); }
+.otros-mundos { margin-top: 26px; }
+.otros-mundos > summary { cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--acento-tinta); padding: 6px 0; }
+.otros-mundos[open] > summary { margin-bottom: -10px; }
 
 /* ── La ficha ── */
 .ficha-cab { display: flex; gap: 22px; align-items: flex-start; margin: 0 0 22px; }

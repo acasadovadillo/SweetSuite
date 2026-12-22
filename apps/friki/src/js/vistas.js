@@ -1,9 +1,9 @@
 /*
  * Friki — Las vistas: buscar, la ficha, al azar y las vistas de hoy.
  *
- * #buscar/<texto>         busca en las dos wikis (y en la Wikipedia en español)
+ * #buscar/<texto>         busca en las wikis de todos los mundos (o en la elegida)
  * #ficha/<wiki>/<título>  una página de la wiki, limpia
- * #azar                   una ficha cualquiera de las realidades principales
+ * #azar                   una ficha cualquiera (del mundo elegido, si hay uno)
  * #vistas                 las fichas abiertas desde que se abrió Friki
  *
  * Nada de esto se guarda: vive en memoria (FK.S) y se pierde al salir.
@@ -17,9 +17,11 @@
   const S = (FK.S = FK.S || { q: "", filtro: "todo", busqueda: null, buscando: null, vistas: [] });
   const $ = (s) => document.querySelector(s);
 
-  const SUGERENCIAS = ["Lobezno", "Krypto", "Howard the Duck", "Ojo de Halcón", "Bat-Shark Repellent", "Jarvis", "Mjolnir", "Kilowog", "Ego the Living Planet", "Aquaman"];
+  const SUGERENCIAS = ["Lobezno", "Ojo de Halcón", "Bat-Shark Repellent", "Mjolnir", "Pikachu", "Mewtwo", "Neytiri", "Toruk Makto",
+    "Varita de Saúco", "Dobby", "Trancos", "Gollum"];
   const FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
-  const editorial = (w) => `<span class="sello-ed sello-${w}">${esc(F.WIKIS[w].editorial)}</span>`;
+  const editorial = (w) => `<span class="sello-ed sello-${w}">${esc(F.WIKIS[w].sello)}</span>`;
+  const FILTROS = [["todo", "Todos"]].concat(F.ORDEN.map((w) => [w, F.WIKIS[w].sello]));
 
   // Una tarjeta de resultado (también en «Vistas» y en las desambiguaciones)
   function tarjeta(r) {
@@ -33,13 +35,13 @@
   // ── Buscar ──
   function cabezaBuscar() {
     return `<section class="cabeza"><h1>Buscar</h1>
-        <p>Personajes, equipos, objetos y frikadas de la Marvel Database y la DC Database. Vale el nombre de aquí: «Lobezno», «Ojo de Halcón».</p></section>
+        <p>Personajes, criaturas, lugares, objetos y frikadas de Marvel, DC, Pokémon, Avatar, Harry Potter y Tolkien, sacados de la wiki de referencia de cada mundo. Vale el nombre de aquí: «Lobezno», «Trancos», «Varita de Saúco».</p></section>
       <form class="busca-wiki" id="f-buscar" role="search">
         <label class="campo-buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="search" name="q" value="${esc(S.q)}" placeholder="¿Qué buscas?" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Qué buscas" enterkeyhint="search"></label>
         <button class="btn primario">Buscar</button>
       </form>
-      <div class="segmentado filtro" role="group" aria-label="Dónde">${[["todo", "Las dos"], ["marvel", "Marvel"], ["dc", "DC"]].map(([k, t]) =>
+      <div class="segmentado filtro" role="group" aria-label="Dónde">${FILTROS.map(([k, t]) =>
         `<button type="button" data-a="filtro" data-k="${k}" aria-pressed="${S.filtro === k}" class="${S.filtro === k ? "activo" : ""}">${t}</button>`).join("")}</div>
       <div id="resultados" aria-live="polite"></div>`;
   }
@@ -52,19 +54,46 @@
       caja.innerHTML = `<div class="seccion-cab"><span>Por ejemplo</span></div>
         <div class="chips">${SUGERENCIAS.map((s) => `<a class="chip" href="#buscar/${encodeURIComponent(s)}">${esc(s)}</a>`).join("")}</div>
         <a class="tarjeta azar-grande" href="#azar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-azar"/></svg>
-          <span><b>Sorpréndeme</b><small>Una ficha al azar de Tierra-616, Tierra Prima o Nueva Tierra</small></span></a>`;
+          <span><b>Sorpréndeme</b><small>${S.filtro === "todo" ? "Una ficha al azar de cualquiera de tus mundos" : "Una ficha al azar de " + esc(F.WIKIS[S.filtro].sello)}</small></span></a>`;
       return;
     }
-    const wikis = S.filtro === "todo" ? ["marvel", "dc"] : [S.filtro];
+    // Con «Todos», delante los mundos donde encaja lo buscado: una página que
+    // se llama así (o como su nombre de allí) y que es de las grandes. Marvel y
+    // DC tienen una paginita para casi todo («Pikachu», de un cruce): esas, con
+    // los demás resultados, quedan plegadas debajo. Los vacíos, en una línea.
+    const fuerza = (w) => {
+      const xs = b.resultados[w] || [], t = b.traducciones.find((x) => x.wiki === w);
+      const nombres = [b.q, t && t.en, F.WIKIS[w].comic && b.es && b.es.en].filter(Boolean).map((x) => x.toLowerCase());
+      const traducido = t || (F.WIKIS[w].comic && b.es && b.es.en);
+      const encajan = xs.filter((r, i) => nombres.includes(r.titulo.toLowerCase()) || nombres.includes(r.nombre.toLowerCase()) || (traducido && i < 3));
+      // La Wikipedia dice de qué editorial es («… publicados por Marvel Comics»)
+      const editorialEs = F.WIKIS[w].comic && b.es && new RegExp("\\b" + F.WIKIS[w].sello + "\\b").test(b.es.extracto);
+      return (t && t.seguro ? 1e9 : t ? 5e8 : 0) + (editorialEs ? 1e9 : 0) + Math.max(0, ...encajan.map((r) => r.largo || 0)) + (xs.length ? 1 : 0);
+    };
+    const wikis = (S.filtro === "todo" ? F.ORDEN.filter((w) => b.resultados[w]) : [S.filtro]).slice().sort((x, y) => fuerza(y) - fuerza(x));
+    const vacias = S.filtro === "todo" ? wikis.filter((w) => !(b.resultados[w] || []).length) : [];
+    const fuertes = S.filtro === "todo" ? wikis.filter((w) => fuerza(w) >= 30000) : wikis;
     let h = "";
-    if (b.es) h += `<div class="tarjeta pista"><p>${b.es.en && b.es.en.toLowerCase() !== b.q.toLowerCase()
-        ? `«${esc(b.q)}» es <b>${esc(b.es.en)}</b> en los cómics originales.` : `<b>${esc(b.es.titulo)}</b>, según la Wikipedia:`}</p>
-      <p class="suave">${esc(b.es.extracto)}</p><a class="enlace-fuera" href="${esc(b.es.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ${FLECHA}</a></div>`;
-    for (const w of wikis) {
+    // Los nombres de aquí: lo que dice la Wikipedia (Marvel y DC) y las wikis en español
+    const pistas = [];
+    if (b.es && wikis.some((w) => F.WIKIS[w].comic)) pistas.push(b.es.en && b.es.en.toLowerCase() !== b.q.toLowerCase()
+      ? `<p>«${esc(b.q)}» es <b>${esc(b.es.en)}</b> en los cómics originales.</p><p class="suave">${esc(b.es.extracto)}</p><a class="enlace-fuera" href="${esc(b.es.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ${FLECHA}</a>`
+      : `<p><b>${esc(b.es.titulo)}</b>, según la Wikipedia:</p><p class="suave">${esc(b.es.extracto)}</p><a class="enlace-fuera" href="${esc(b.es.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ${FLECHA}</a>`);
+    b.traducciones.filter((t) => wikis.includes(t.wiki) && (!t.seguro || t.es.toLowerCase() !== t.en.toLowerCase())).forEach((t) => pistas.push(t.seguro
+      ? `<p>«${esc(t.es)}» es <b>${esc(t.en)}</b> en la ${esc(F.WIKIS[t.wiki].nombre)} ${editorial(t.wiki)}</p>`
+      : `<p>«${esc(b.q)}» puede ser <b>${esc(t.en)}</b>${t.es.toLowerCase() !== t.en.toLowerCase() ? ` («${esc(t.es)}»)` : ""} en la ${esc(F.WIKIS[t.wiki].nombre)} ${editorial(t.wiki)}</p>`));
+    if (pistas.length) h += `<div class="tarjeta pista">${pistas.join("")}</div>`;
+    const bloqueDe = (w) => {
       const xs = b.resultados[w] || [];
-      h += `<div class="seccion-cab"><span>${esc(F.WIKIS[w].nombre)}</span><span>${xs.length ? num(xs.length) : ""}</span></div>`;
-      h += xs.length ? `<div class="resultados">${xs.map(tarjeta).join("")}</div>` : `<p class="vacio">Nada en la ${esc(F.WIKIS[w].nombre)}.</p>`;
-    }
+      return `<div class="seccion-cab"><span>${esc(F.WIKIS[w].sello)} · ${esc(F.WIKIS[w].nombre)}</span><span>${xs.length ? num(xs.length) : ""}</span></div>` +
+        (xs.length ? `<div class="resultados">${xs.map(tarjeta).join("")}</div>` : `<p class="vacio">Nada en la ${esc(F.WIKIS[w].nombre)}.</p>`);
+    };
+    const debiles = wikis.filter((w) => !fuertes.includes(w) && (b.resultados[w] || []).length);
+    if (fuertes.length) {
+      h += fuertes.map(bloqueDe).join("");
+      if (debiles.length) h += `<details class="otros-mundos"><summary>Más resultados en ${debiles.map((w) => esc(F.WIKIS[w].sello)).join(", ")}</summary>${debiles.map(bloqueDe).join("")}</details>`;
+    } else h += debiles.map(bloqueDe).join("");
+    if (vacias.length) h += `<p class="vacio nada-en">Nada en ${vacias.map((w) => esc(F.WIKIS[w].sello)).join(", ")}.</p>`;
     if (b.errores.length) h += `<p class="error-fuente">${b.errores.map(esc).join("<br>")}</p>`;
     caja.innerHTML = h;
   }
@@ -72,13 +101,13 @@
     q = String(q || "").trim().slice(0, 120);
     S.q = q;
     if (!q) { S.busqueda = null; pintarResultados(); return; }
-    if (S.busqueda && S.busqueda.q === q && !S.busqueda.errores.length) { pintarResultados(); return; }
+    if (S.busqueda && S.busqueda.q === q && S.busqueda.filtro === S.filtro && !S.busqueda.errores.length) { pintarResultados(); return; }
     S.buscando = q;
     pintarResultados();
-    const r = await F.buscar(q);
+    const r = await F.buscar(q, S.filtro === "todo" ? null : [S.filtro]);
     if (S.buscando !== q) return;               // ya se busca otra cosa
     S.buscando = null;
-    S.busqueda = Object.assign({ q }, r);
+    S.busqueda = Object.assign({ q, filtro: S.filtro }, r);
     pintarResultados();
   }
   FK.vistas.buscar = {
@@ -95,22 +124,26 @@
       if (!q && window.matchMedia("(min-width: 1024px)").matches) $("#f-buscar").q.focus();
     },
   };
+  // Cambiar de mundo vuelve a buscar solo en ese (o en todos)
   FK.acc.filtro = (el) => {
     S.filtro = el.dataset.k;
     document.querySelectorAll('[data-a="filtro"]').forEach((b) => { const si = b.dataset.k === S.filtro; b.classList.toggle("activo", si); b.setAttribute("aria-pressed", si); });
-    pintarResultados();
+    if (S.q) buscar(S.q); else pintarResultados();
   };
   FK.buscar = (q) => { location.hash = q ? "#buscar/" + encodeURIComponent(q) : "#buscar"; };
 
   // ── La ficha ──
-  const ORDEN = ["trivia", "notes", "overview", "intro", "history", "historytext", "biography", "personality", "powers and abilities", "attributes",
-    "powers", "abilities", "weaknesses", "paraphernalia", "equipment", "weapons", "transportation"];
+  const ORDEN = ["trivia", "notes", "overview", "intro", "etymology", "etimologia", "description", "biology", "biologia", "history", "historytext", "biography",
+    "historia", "personality", "personality and traits", "powers and abilities", "attributes", "powers", "abilities", "weaknesses", "paraphernalia",
+    "equipment", "weapons", "transportation", "otros datos", "evolucion", "evolution"];
   const peso = (k) => { const i = ORDEN.indexOf(k); return i < 0 ? 50 : i; };
   const ABIERTAS = new Set(["trivia", "notes", "overview", "intro"]);
 
   function htmlFicha(f) {
     const alias = f.datos.find((d) => d.clave === "CurrentAlias" || d.clave === "MainAlias");
-    const principales = f.datos.filter((d) => d.principal), resto = f.datos.filter((d) => !d.principal);
+    // Los principales primero; si la wiki no tiene ninguno conocido, los ocho primeros
+    let principales = f.datos.filter((d) => d.principal), resto = f.datos.filter((d) => !d.principal);
+    if (!principales.length) { principales = f.datos.slice(0, 8); resto = f.datos.slice(8); }
     const dl = (xs) => `<dl class="datos">${xs.map((d) => `<div><dt>${esc(d.etiqueta)}</dt><dd><span class="valor${d.texto.length > 220 ? " largo" : ""}">${d.html}</span>${
       d.texto.length > 220 ? '<button type="button" class="enlace mas" data-a="verValor">Ver todo</button>' : ""}</dd></div>`).join("")}</dl>`;
     const secciones = f.secciones.slice().sort((a, b) => peso(a.clave) - peso(b.clave));
@@ -133,23 +166,23 @@
         <div class="resultados">${f.enlaces.map((e) => tarjeta(Object.assign({ wiki: f.wiki }, e))).join("")}</div>`;
     } else {
       h += friki.map((s) => `<section class="tarjeta frikadas"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rayo"/></svg>Frikadas</h2><div class="texto">${s.html}</div></section>`).join("");
-      if (f.datos.length) h += `<section class="tarjeta"><h2 class="tarjeta-titulo">Datos</h2>${dl(principales.length ? principales : f.datos.slice(0, 8))}
-        ${principales.length && resto.length ? `<details class="mas-datos"><summary>Todos los datos (${num(resto.length)} más)</summary>${dl(resto)}</details>` : ""}</section>`;
+      if (f.datos.length) h += `<section class="tarjeta"><h2 class="tarjeta-titulo">Datos</h2>${dl(principales)}
+        ${resto.length ? `<details class="mas-datos"><summary>Todos los datos (${num(resto.length)} más)</summary>${dl(resto)}</details>` : ""}</section>`;
       h += otras.map((s) => `<details class="tarjeta seccion" ${ABIERTAS.has(s.clave) ? "open" : ""}><summary><h2>${esc(s.titulo || "Resumen")}</h2></summary><div class="texto">${s.html}</div></details>`).join("");
       if (!friki.length && !otras.length && !f.datos.length) h += `<p class="vacio">Esta página de la wiki no tiene texto que enseñar aquí. Ábrela en la wiki para verla entera.</p>`;
     }
-    h += `<p class="fuente">Fuente: <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(F.WIKIS[f.wiki].nombre)}</a> (Fandom), con licencia CC BY-SA. El texto está en inglés, como en la wiki.</p>`;
+    const W = F.WIKIS[f.wiki];
+    h += `<p class="fuente">Fuente: <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(W.nombre)}</a>${W.casa !== W.nombre ? ` (${esc(W.casa)})` : ""}, con licencia CC BY-SA.${W.idioma === "en" ? " El texto está en inglés, como en la wiki." : ""}</p>`;
     return h;
   }
-  // El resumen de la Wikipedia en castellano, cuando llega
+  // El resumen en castellano (de la Wikipedia o de la wiki en español), cuando llega
   async function pintarCastellano(f) {
-    if (!f.wikipediaEn) return;
     let r = null;
-    try { r = await F.resumen(f.wikipediaEn); } catch (e) { r = null; }
+    try { r = await F.resumen(f); } catch (e) { r = null; }
     const caja = $("#en-castellano");
     if (!r || !caja || caja.dataset.para !== f.titulo) return;
     caja.innerHTML = `<section class="tarjeta castellano"><h2 class="tarjeta-titulo">En castellano</h2><p>${esc(r.texto)}</p>
-      <a class="enlace-fuera" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.titulo)} en la Wikipedia ${FLECHA}</a></section>`;
+      <a class="enlace-fuera" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.titulo)} en ${esc(r.fuente)} ${FLECHA}</a></section>`;
   }
   function apuntarVista(f) {
     S.vistas = [{ wiki: f.wiki, titulo: f.titulo, nombre: f.nombre, realidad: f.realidad, imagen: FK.fuentes.imagen(f.imagen, 160) || f.imagen }]
@@ -200,7 +233,7 @@
 
   // ── Al azar ──
   FK.vistas.azar = {
-    html: () => `<section class="cabeza"><h1>Al azar</h1><p>Una ficha cualquiera de Tierra-616, Tierra Prima o Nueva Tierra.</p></section>
+    html: () => `<section class="cabeza"><h1>Al azar</h1><p>${S.filtro === "todo" ? "Una ficha cualquiera de cualquiera de tus mundos." : "Una ficha cualquiera de " + esc(F.WIKIS[S.filtro].sello) + "."}</p></section>
       <div id="azar"><p class="cargando"><span class="girando" aria-hidden="true"></span>Buscando una frikada…</p></div>`,
     async alPintar() {
       const caja = $("#azar"), marca = String(Date.now());

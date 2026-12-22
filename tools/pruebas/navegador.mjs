@@ -1239,7 +1239,7 @@ async function main() {
     const respuesta = (url) => {
       const u = new URL(url), p = Object.fromEntries(u.searchParams);
       pedidas.add(u.host);
-      if (u.host === "es.wikipedia.org" && p.generator === "search")
+      if (u.host === "es.wikipedia.org" && p.generator === "search" && p.gsrsearch === "Lobezno")
         return { query: { pages: [{ title: "Lobezno", index: 1, extract: "Lobezno es un superhéroe de Marvel Comics.", langlinks: [{ title: "Wolverine (character)" }] }] } };
       if (u.host === "en.wikipedia.org") return { query: { pages: [{ title: p.titles, langlinks: [{ title: "Lobezno" }] }] } };
       if (u.host === "es.wikipedia.org") return { query: { pages: [{ title: "Lobezno", extract: "Lobezno (en inglés Wolverine) es un personaje de Marvel." }] } };
@@ -1273,11 +1273,54 @@ async function main() {
     await hasta(() => d.querySelectorAll("#ficha .resultado img").length === 2, 10000);
     const versiones = [...d.querySelectorAll("#ficha .resultado b")].map((b) => b.textContent).join(",");
     const vistas = d.querySelector('[data-tab="vistas"] i').textContent;
-    const hosts = [...pedidas].every((h) => ["marvel.fandom.com", "dc.fandom.com", "es.wikipedia.org", "en.wikipedia.org"].includes(h));
+    const hosts = [...pedidas].every((h) => ["marvel.fandom.com", "dc.fandom.com", "es.wikipedia.org", "en.wikipedia.org", "www.wikidex.net",
+      "james-camerons-avatar.fandom.com", "harrypotter.fandom.com", "lotr.fandom.com", "esdla.fandom.com"].includes(h));
     const csp = /connect-src https:\\/\\/marvel\\.fandom\\.com/.test(d.querySelector('meta[http-equiv="Content-Security-Policy"]').content);
     const r = { pista: /Wolverine/.test(pista), primeros, limpia, interno, datos, castellano, versiones, vistas, hosts, csp };
     const bien = r.pista && primeros === "Wolverine,James Howlett,James Howlett" && limpia && interno && /Alias actual/.test(datos) && castellano
       && versiones === "Bruce Wayne,Dick Grayson" && vistas === "2" && hosts && csp;
+    if (!bien) throw new Error(JSON.stringify(r));
+    return true;`));
+
+  await prueba("Friki: «Varita de Saúco» lleva a la Elder Wand de la Harry Potter Wiki, y la ficha de Pikachu sale de WikiDex con sus datos y curiosidades", () => Fk.js(`
+    const W = marco("friki"), d = W.document;
+    const IMG = "https://static.wikia.nocookie.net/harrypotter/images/a/ab/Wand.jpg/revision/latest?cb=1";
+    const VARITA = '<div class="mw-parser-output"><aside class="portable-infobox"><figure class="pi-item pi-image"><img src="' + IMG + '"></figure>'
+      + '<div class="pi-item pi-data" data-source="owner"><h3 class="pi-data-label">Owner(s)</h3><div class="pi-data-value">Antioch Peverell</div></div></aside>'
+      + '<p>The Elder Wand was one of the three Deathly Hallows.</p><h2>Behind the scenes</h2><ul><li>Its core is a Thestral tail hair.</li></ul></div>';
+    const PIKACHU = '<div class="mw-parser-output"><table class="datos resalto"><tr><th>Generación</th><td>Primera</td></tr><tr><th>Categoría</th><td>Ratón</td></tr></table>'
+      + '<p>Pikachu es un Pokémon de tipo eléctrico.</p><h2><span class="mw-headline">Curiosidades</span></h2><ul><li>La proteína pikachurina debe su nombre a Pikachu.</li></ul></div>';
+    const respuesta = (url) => {
+      const u = new URL(url), p = Object.fromEntries(u.searchParams), es = u.pathname.startsWith("/es/");
+      if (u.host === "harrypotter.fandom.com" && es && p.titles === "Varita de Saúco") return { query: { pages: [{ title: "Varita de Saúco", langlinks: [{ title: "Elder Wand" }] }] } };
+      if (u.host === "harrypotter.fandom.com" && es && p.action === "parse") return { parse: { title: "Varita de Saúco", text: '<p>La Varita de Saúco es la varita más poderosa que ha existido.</p>' } };
+      if (u.host === "harrypotter.fandom.com" && p.gsrsearch === "Elder Wand") return { query: { pages: [{ title: "Elder Wand", index: 1, length: 90000, thumbnail: { source: IMG } }] } };
+      if (u.host === "harrypotter.fandom.com" && p.action === "parse") return { parse: { title: "Elder Wand", text: VARITA, categories: [], langlinks: [{ lang: "es", title: "Varita de Saúco" }] } };
+      if (u.host === "www.wikidex.net" && p.action === "parse") return { parse: { title: "Pikachu", text: PIKACHU, categories: [] } };
+      if (p.prop === "pageimages" && p.titles) return { query: { pages: p.titles.split("|").map((t) => ({ title: t, thumbnail: { source: IMG } })) } };
+      return {};
+    };
+    W.fetch = async (url) => ({ ok: true, status: 200, json: async () => respuesta(url) });
+    W.FK.fuentes._cache.clear();
+    W.location.hash = "#buscar/" + encodeURIComponent("Varita de Saúco");
+    await hasta(() => d.querySelector("#resultados .resultado"), 10000);
+    const pista = d.querySelector(".pista").textContent.replace(/\\s+/g, " ");
+    const primero = d.querySelector("#resultados > .seccion-cab").textContent;
+    const nada = (d.querySelector(".nada-en") || {}).textContent || "";
+    W.location.hash = "#ficha/harrypotter/" + encodeURIComponent("Elder Wand");
+    await hasta(() => d.querySelector("#ficha .frikadas") && d.querySelector(".castellano"), 10000);
+    const hp = { frikada: d.querySelector(".frikadas").textContent.includes("Thestral"), castellano: d.querySelector(".castellano").textContent.includes("más poderosa"),
+      enEspanol: d.querySelector(".castellano a").textContent.includes("Harry Potter Wiki en español"), ingles: d.querySelector(".fuente").textContent.includes("en inglés"),
+      datos: [...d.querySelectorAll("#ficha .datos dt")].map((x) => x.textContent).join(",") };
+    W.location.hash = "#ficha/pokemon/Pikachu";
+    await hasta(() => d.querySelector("#ficha .frikadas") && d.querySelector("#ficha .datos"), 10000);
+    await espera(300);
+    const pk = { frikada: d.querySelector(".frikadas").textContent.includes("pikachurina"), datos: [...d.querySelectorAll("#ficha .datos dt")].map((x) => x.textContent).join(","),
+      ingles: d.querySelector(".fuente").textContent.includes("en inglés"), sello: d.querySelector(".ficha-sellos").textContent, castellano: !!d.querySelector(".castellano") };
+    const r = { pista, primero, nada, hp, pk };
+    const bien = /«Varita de Saúco» es Elder Wand/.test(pista) && /^Harry Potter/.test(primero) && /Marvel/.test(nada)
+      && hp.frikada && hp.castellano && hp.enEspanol && hp.ingles && /Dueño/.test(hp.datos)
+      && pk.frikada && pk.datos === "Generación,Categoría" && !pk.ingles && /Pokémon/.test(pk.sello) && !pk.castellano;
     if (!bien) throw new Error(JSON.stringify(r));
     return true;`));
 

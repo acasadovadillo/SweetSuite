@@ -433,10 +433,32 @@ await prueba("la realidad sale del título y en castellano", () => {
   return v("James Howlett (Earth-616)") === "James Howlett|Tierra-616" && v("Bruce Wayne (Prime Earth)") === "Bruce Wayne|Tierra Prima"
     && v("Krypto (New Earth)") === "Krypto|Nueva Tierra" && v("Wolverine (Logan) (Earth-90126)") === "Wolverine (Logan)|Tierra-90126" && v("Mjolnir") === "Mjolnir|";
 });
+await prueba("en los otros mundos el paréntesis se queda tal cual, y no hay «realidad» de desambiguación", () => {
+  const v = (t, w) => { const p = FKF.partes(t, w); return p.nombre + "|" + p.realidad; };
+  return v("Boromir (disambiguation)", "tolkien") === "Boromir|" && v("Aragorn II", "tolkien") === "Aragorn II|"
+    && v("Pikachu (Pokémon)", "pokemon") === "Pikachu|Pokémon" && v("Neytiri", "avatar") === "Neytiri|";
+});
+await prueba("los seis mundos, cada uno con su wiki, su sello y su web", () => {
+  const malos = FKF.ORDEN.filter((w) => { const W = FKF.WIKIS[w]; return !W.sello || !W.nombre || !/^https:\/\//.test(W.api) || !/^https:\/\//.test(W.web) || !/^(es|en)$/.test(W.idioma); });
+  if (malos.length) throw new Error(malos.join(", "));
+  return FKF.ORDEN.join(",") === "marvel,dc,pokemon,avatar,harrypotter,tolkien";
+});
+await prueba("la política de seguridad deja hablar con todas las wikis, y con nada más", () => {
+  const csp = leer("apps/friki/index.html").match(/connect-src ([^;]+)/)[1].split(/\s+/);
+  const hosts = new Set();
+  for (const w of FKF.ORDEN) { const W = FKF.WIKIS[w]; for (const u of [W.api, W.es]) if (u) hosts.add(new URL(u).origin); }
+  hosts.add("https://es.wikipedia.org"); hosts.add("https://en.wikipedia.org");
+  const faltan = [...hosts].filter((h) => !csp.includes(h)), sobran = csp.filter((h) => !hosts.has(h));
+  if (faltan.length || sobran.length) throw new Error("faltan " + faltan.join(" ") + " · sobran " + sobran.join(" "));
+  return true;
+});
 await prueba("solo pasan las imágenes de las wikis, y a un tamaño razonable", () => {
   const ok = FKF.imagen("https://static.wikia.nocookie.net/marveldatabase/images/3/35/Wolverine.jpg/revision/latest?cb=2026", 160);
   return ok === "https://static.wikia.nocookie.net/marveldatabase/images/3/35/Wolverine.jpg/revision/latest/scale-to-width-down/160?cb=2026"
     && FKF.imagen("https://upload.wikimedia.org/wikipedia/commons/a/ab/X.png") !== ""
+    && FKF.imagen("https://images.wikidexcdn.net/mwuploads/wikidex/thumb/7/77/latest/20150621181250/Pikachu.png/160px-Pikachu.png", 400)
+      === "https://images.wikidexcdn.net/mwuploads/wikidex/thumb/7/77/latest/20150621181250/Pikachu.png/400px-Pikachu.png"
+    && FKF.imagen("https://images.wikidexcdn.net.malo.com/a.png") === ""
     && ["http://static.wikia.nocookie.net/a.jpg", "https://static.wikia.nocookie.net.malo.com/a.jpg", "https://malo.com/a.jpg", "javascript:alert(1)",
       "https://static.wikia.nocookie.net/a.jpg\"onerror=\"x", "data:image/png;base64,AAAA", "", null].every((x) => FKF.imagen(x) === "");
 });

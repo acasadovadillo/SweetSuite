@@ -60,7 +60,7 @@
     {
       "id": "friki",
       "nombre": "Friki",
-      "descripcion": "Frikadas de Marvel y DC: busca en la Marvel Database y la DC Database.",
+      "descripcion": "Frikadas de Marvel, DC, Pokémon, Avatar, Harry Potter y Tolkien, sacadas de la wiki de referencia de cada mundo.",
       "ruta": "apps/friki/",
       "acento": "#a78bf7",
       "icono": "apps/friki/img/icono.svg",

@@ -12,7 +12,7 @@
   "use strict";
   const FK = (window.FK = window.FK || {});
   const U = FK.u, esc = U.esc, $ = FK.ui.$, S = FK.S;
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   S.pasos = 0;
 
   // ── Pintar ──
@@ -86,13 +86,21 @@
   const fuera = (url, texto) => `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(texto)}</a>`;
   const SECCIONES = {
     fuentes: () => `<div class="tarjeta filas">
-        ${fila("Marvel Database", "La wiki de Marvel en Fandom: personajes, equipos, objetos y cómics de todas sus realidades.", fuera("https://marvel.fandom.com/", "Abrir"))}
-        ${fila("DC Database", "La de DC, igual de completa.", fuera("https://dc.fandom.com/", "Abrir"))}
-        ${fila("Wikipedia en español", "Para buscar con los nombres de aquí y para el resumen «En castellano».", fuera("https://es.wikipedia.org/", "Abrir"))}
+        ${fila("Marvel · Marvel Database", "La wiki de Marvel en Fandom: personajes, equipos, objetos y cómics de todas sus realidades.", fuera("https://marvel.fandom.com/", "Abrir"))}
+        ${fila("DC · DC Database", "La de DC, igual de completa.", fuera("https://dc.fandom.com/", "Abrir"))}
+        ${fila("Pokémon · WikiDex", "La gran wiki de Pokémon en castellano. Bulbapedia, la de referencia en inglés, no deja consultarla desde una web.", fuera("https://www.wikidex.net/", "Abrir"))}
+        ${fila("Avatar · Avatar Wiki", "La wiki de Pandora, la de James Cameron, en Fandom.", fuera("https://james-camerons-avatar.fandom.com/", "Abrir"))}
+        ${fila("Harry Potter · Harry Potter Wiki", "La más completa del mundo mágico, en Fandom. Sus frikadas van en «Behind the scenes».", fuera("https://harrypotter.fandom.com/", "Abrir"))}
+        ${fila("Tolkien · One Wiki to Rule Them All", "La de la Tierra Media en Fandom: libros y películas. Tolkien Gateway, la más fiel a los libros, no deja buscar desde una web.", fuera("https://lotr.fandom.com/", "Abrir"))}
       </div>
-      <p class="nota">Las fichas están en inglés, como en las wikis, que las escriben sus lectores con fuentes citadas. Su texto tiene licencia CC BY-SA: cada ficha enlaza su original.</p>`,
+      <h2>Para los nombres de aquí</h2>
+      <div class="tarjeta filas">
+        ${fila("Wikipedia en español", "En Marvel y DC: «Lobezno» es Wolverine, y el resumen «En castellano».", fuera("https://es.wikipedia.org/", "Abrir"))}
+        ${fila("Las wikis en español", "En Avatar, Harry Potter y Tolkien, sus hermanas en castellano: «Trancos» es Aragorn, «Varita de Saúco» es la Elder Wand.", "")}
+      </div>
+      <p class="nota">Las fichas salen como en cada wiki: en inglés, salvo las de Pokémon. Las escriben sus lectores, con fuentes citadas, y su texto tiene licencia CC BY-SA: cada ficha enlaza su original.</p>`,
     privacidad: () => `<div class="tarjeta filas">
-        ${fila("Lo que buscas", "Va a esas tres wikis, que ven la búsqueda y tu conexión, como al visitarlas. No ven tu cuenta de SweetSuite: no se mandan cookies ni de dónde vienes.", "")}
+        ${fila("Lo que buscas", "Va a esas wikis, que ven la búsqueda y tu conexión, como al visitarlas. No ven tu cuenta de SweetSuite: no se mandan cookies ni de dónde vienes.", "")}
         ${fila("Lo que se guarda", "Nada. Ni búsquedas ni fichas: lo de «Vistas» se olvida al salir de Friki.", "")}
         ${fila("Las imágenes", "Se cargan de los servidores de las wikis.", "")}
       </div>`,
