@@ -525,9 +525,91 @@ await prueba("solo pasan las imágenes de las wikis, y a un tamaño razonable", 
       "https://static.wikia.nocookie.net/a.jpg\"onerror=\"x", "data:image/png;base64,AAAA", "", null].every((x) => FKF.imagen(x) === "");
 });
 
+// ── Ecom: márgenes, beneficio, objetivos, calendario y dos a la vez ────────
+console.log("\nEcom: márgenes, beneficio, objetivos, calendario y dos a la vez");
+const cec = contexto({ EC: {}, setInterval() {}, navigator: { onLine: false },
+  document: { addEventListener() {}, visibilityState: "visible" }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } });
+cec.addEventListener = () => {};
+for (const f of ["util", "modelo", "almacen"]) vm.runInContext(leer("apps/ecom/src/js/" + f + ".js"), cec);
+const ECM = cec.EC.modelo, ECA = cec.EC.almacen, ECU = cec.EC.u;
+cec.EC.app = { render() {}, pintarEstado() {} };
+await prueba("el margen y el ROAS con el que no se pierde", () => {
+  const m = ECM.margen({ coste: 8.4, envio: 3.9, precio: 29.95 });
+  const r = ECM.roasEquilibrio({ coste: 8.4, envio: 3.9, precio: 29.95 });
+  return Math.abs(m.eur - 17.65) < 1e-9 && Math.abs(m.pct - 17.65 / 29.95) < 1e-9 && m.sabe && Math.abs(r - 29.95 / 17.65) < 1e-9
+    && !ECM.margen({ precio: 10 }).sabe && isNaN(ECM.roasEquilibrio({ coste: 20, precio: 10 }))
+    && ECM.euros(1250).replace(/\s/g, " ") === "1250 €" && ECM.euros(12.9).replace(/\s/g, " ") === "12,90 €" && ECM.euros(-3.5).replace(/\s/g, " ") === "-3,50 €";
+});
+const ecDoc = () => Object.assign(ECA.nuevo(), {
+  pedidos: [
+    { id: "a", fecha: "2026-12-02", precio: 50, coste: 20, comision: 2, estado: "entregado", cantidad: 2 },
+    { id: "b", fecha: "2026-12-10", precio: 30, coste: 12, comision: 1, estado: "devuelto", perdida: 5, cantidad: 1 },
+    { id: "c", fecha: "2026-11-30", precio: 99, coste: 10, comision: 0, estado: "entregado" },
+  ],
+  gastos: [
+    { id: "g1", fecha: "2026-12-05", importe: 10, categoria: "anuncios", pagado: "alberto" },
+    { id: "g2", fecha: "2026-12-06", importe: 4, categoria: "muestras", pagado: "hafsa" },
+    { id: "g3", fecha: "2026-11-06", importe: 100, categoria: "anuncios", pagado: "hafsa" },
+  ],
+});
+await prueba("el beneficio del mes: pedidos, devoluciones y gastos", () => {
+  const r = ECM.periodo(ecDoc(), "2026-12-01", "2026-12-31");
+  // 50 cobrados − (20+2) − (12+1+5 de la devolución) − 14 de gastos
+  return r.pedidos === 1 && r.devueltos === 1 && r.unidades === 2 && r.facturacion === 50 && r.costes === 40 && r.gastos === 14 && r.beneficio === -4
+    && r.anuncios === 10 && r.roas === 5;
+});
+await prueba("lo que ha puesto cada uno en gastos", () => {
+  const eq = [{ usuario: "alberto", nombre: "Alberto" }, { usuario: "hafsa", nombre: "Hafsa" }];
+  const mes = ECM.pagadoPor(ecDoc(), eq, "2026-12-01", "2026-12-31"), todo = ECM.pagadoPor(ecDoc(), eq, "", "");
+  return mes.personas[0].total === 10 && mes.personas[1].total === 4 && todo.personas[1].total === 104 && ECM.nombreDe(eq, "todos") === "Los dos";
+});
+await prueba("los objetivos se calculan solos y dicen si vais a tiempo", () => {
+  const d = ecDoc(), h = ECM.hoy();
+  const auto = ECM.avance(d, { tipo: "facturacion", meta: 100, desde: "2026-12-01", hasta: "2026-12-31" });
+  const mano = ECM.avance(d, { tipo: "manual", meta: 10, actual: 10 });
+  // Un plazo que empezó hace 9 días y acaba dentro de 10, sin nada hecho: hay que apretar
+  const lento = ECM.avance(d, { tipo: "pedidos", meta: 10, desde: ECU.masDias(h, -9), hasta: ECU.masDias(h, 10) });
+  return auto.valor === 50 && auto.fraccion === 0.5 && auto.unidad === "€" && mano.conseguido && lento.ritmo === "lento"
+    && ECM.valorObjetivo(1500, "€") === ECM.euros(1500) && ECM.valorObjetivo(7, "pedidos") === "7 pedidos";
+});
+await prueba("el calendario: cada cosa en su día, las fases todos los que duran, y el filtro de quién", () => {
+  const d = Object.assign(ECA.nuevo(), {
+    tareas: [{ id: "t1", titulo: "A", fecha: "2026-12-03", quien: "alberto" }, { id: "t2", titulo: "B", fecha: "2026-12-03", quien: "hafsa" }, { id: "t3", titulo: "C", fecha: "2026-12-04", quien: "todos" }],
+    campanas: [{ id: "c1", titulo: "V", fecha: "2026-12-04", quien: "hafsa" }],
+    fases: [{ id: "f1", nombre: "F", inicio: "2026-11-29", fin: "2026-12-02" }],
+  });
+  const todo = ECM.delRango(d, "2026-12-01", "2026-12-07"), mio = ECM.delRango(d, "2026-12-01", "2026-12-07", { quien: "alberto" });
+  return todo["2026-12-03"].length === 2 && todo["2026-12-04"].length === 2 && todo["2026-12-01"][0].tipo === "fase" && todo["2026-12-02"][0].ultimo
+    && !todo["2026-12-01"][0].primero && !todo["2026-11-30"] && mio["2026-12-03"].length === 1 && mio["2026-12-04"].length === 1;
+});
+await prueba("las fases típicas: seis, en orden, la primera en marcha", () => {
+  const f = ECM.fasesTipicas("2027-01-04");
+  return f.length === 6 && f[0].inicio === "2027-01-04" && f[0].estado === "haciendo" && f.every((x, i) => x.fin >= x.inicio && (!i || x.inicio >= f[i - 1].inicio));
+});
+await prueba("dos a la vez: se junta lo de los dos, gana el último cambio de cada cosa y lo borrado no vuelve", () => {
+  const base = Object.assign(ECA.nuevo(), { tareas: [{ id: "x", titulo: "Común", mod: 1, creado: 1 }, { id: "y", titulo: "Se borra", mod: 1, creado: 1 }] });
+  const alberto = JSON.parse(JSON.stringify(base)), hafsa = JSON.parse(JSON.stringify(base));
+  alberto.tareas.push({ id: "a", titulo: "De Alberto", mod: 5, creado: 5 });
+  alberto.tareas[0] = Object.assign({}, alberto.tareas[0], { titulo: "Cambiada por Alberto", mod: 3 });
+  hafsa.tareas[0] = Object.assign({}, hafsa.tareas[0], { titulo: "Cambiada por Hafsa", mod: 4 });
+  hafsa.productos.push({ id: "p", nombre: "De Hafsa", mod: 6, creado: 6 });
+  hafsa.tareas = hafsa.tareas.filter((t) => t.id !== "y"); hafsa.borrados.y = 7;
+  const j = ECA.fusionar(alberto, hafsa), k = ECA.fusionar(hafsa, alberto);
+  const ver = (d) => d.tareas.map((t) => t.titulo).join("|");
+  return ver(j) === ver(k) && ver(j) === "Cambiada por Hafsa|De Alberto" && j.productos.length === 1 && j.borrados.y === 7;
+});
+await prueba("cada cosa lleva quién la añadió y quién la cambió", () => {
+  Object.assign(ECA.S, { usuario: "tienda", yo: { usuario: "hafsa", nombre: "Hafsa" }, doc: ECA.nuevo(), token: null });
+  const t = ECA.anadir("tareas", { titulo: "Probar" }, { render: false });
+  ECA.S.yo = { usuario: "alberto", nombre: "Alberto" };
+  ECA.cambiarItem("tareas", t.id, (x) => { x.estado = "hecha"; }, { render: false });
+  const x = ECA.S.doc.tareas[0];
+  return !!x.id && x.por === "hafsa" && x.cambio === "alberto" && x.estado === "hecha";
+});
+
 // ── El acento como texto en el tema claro ──────────────────────────────────
 console.log("\nEl acento en el tema claro");
-for (const [app, NS] of [["taberna", "TB"], ["ironrack", "IR"], ["polilingo", "PL"], ["raices", "RZ"]]) {
+for (const [app, NS] of [["taberna", "TB"], ["ironrack", "IR"], ["polilingo", "PL"], ["raices", "RZ"], ["ecom", "EC"]]) {
   await prueba(app + ": cualquier acento se lee a 4,5:1 como texto, también sobre su fondo suave", () => {
     const puesto = {};
     const raiz = { style: { setProperty: (k, v) => { puesto[k] = v; } }, setAttribute() {} };

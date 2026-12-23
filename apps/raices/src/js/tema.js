@@ -21,7 +21,7 @@
     { nombre: "Ámbar", color: "#f6b94b" },
     { nombre: "Menta", color: "#50c99c" },
     { nombre: "Turquesa", color: "#31b9b0" },
-    { nombre: "Azul", color: "#50c99c" },
+    { nombre: "Azul", color: "#599cf3" },
     { nombre: "Lavanda", color: "#a78bf7" },
     { nombre: "Rosa", color: "#f572b4" },
     { nombre: "Pizarra", color: "#8795a7" },

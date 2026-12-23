@@ -1,0 +1,16 @@
+{
+  "name": "Ecom",
+  "short_name": "Ecom",
+  "description": "La tienda de dropshipping, organizada entre los dos: calendario, tareas, objetivos, productos y pedidos. Dentro de SweetSuite.",
+  "lang": "es",
+  "start_url": "../../?app=ecom",
+  "scope": "../../",
+  "display": "standalone",
+  "background_color": "#0e1015",
+  "theme_color": "#0e1015",
+  "icons": [
+    { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

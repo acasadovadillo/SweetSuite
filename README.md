@@ -1,15 +1,15 @@
 # SweetSuite
 
-Las apps de Alberto en un solo sitio: **Solvento** (finanzas), **Ironrack** (gimnasio), **Agora** (la asociación ABIES), **Taberna** (partidas de rol), **Polilingo** (idiomas), **Raíces** (el árbol genealógico) y **Friki** (frikadas de sus wikis), con una sola entrada, una sola contraseña y los datos de cada app guardados aparte.
+Las apps de Alberto en un solo sitio: **Solvento** (finanzas), **Ironrack** (gimnasio), **Agora** (la asociación ABIES), **Taberna** (partidas de rol), **Polilingo** (idiomas), **Raíces** (el árbol genealógico), **Ecom** (la tienda de dropshipping, de Alberto y Hafsa) y **Friki** (frikadas de sus wikis), con una sola entrada, una sola contraseña y los datos de cada app guardados aparte.
 
 Web: <https://acasadovadillo.github.io/SweetSuite/> (se instala en el móvil con «Añadir a pantalla de inicio»).
 
 ## Cómo funciona
 
-- **Apps sueltas.** Cada app tiene su carpeta (`apps/solvento/`, `apps/ironrack/`, `apps/agora/`, `apps/taberna/`, `apps/polilingo/`, `apps/raices/`, `apps/friki/`) y se puede abrir sola: su carpeta lleva a SweetSuite con `?app=<id>`, que pone la entrada con el logo, el nombre y el color de esa app (`"acento"`, `"icono"` e `"iconoApple"` en `cuentas.json`) y, al entrar, abre solo esa app, sin el inicio ni las demás. Misma cuenta, misma contraseña y mismos datos. Cada una tiene su `manifest.json` para instalarla sola en el móvil. Quien no tiene esa app no pasa.
+- **Apps sueltas.** Cada app tiene su carpeta (`apps/solvento/`, `apps/ironrack/`, `apps/agora/`, `apps/taberna/`, `apps/polilingo/`, `apps/raices/`, `apps/ecom/`, `apps/friki/`) y se puede abrir sola: su carpeta lleva a SweetSuite con `?app=<id>`, que pone la entrada con el logo, el nombre y el color de esa app (`"acento"`, `"icono"` e `"iconoApple"` en `cuentas.json`) y, al entrar, abre solo esa app, sin el inicio ni las demás. Misma cuenta, misma contraseña y mismos datos. Cada una tiene su `manifest.json` para instalarla sola en el móvil. Quien no tiene esa app no pasa.
 - **La lanzadera.** El inicio es como la pantalla de inicio del iPhone: la hora, el saludo, un buscador y tus apps como iconos de color (el de cada app, de `"acento"` en `cuentas.json`). Debajo, lo de hoy: las líneas que manda cada app (los entrenos de la semana, el patrimonio…). Arriba, el logo, Bloquear, los Ajustes de la cuenta y tu avatar. No hay barra lateral.
 - **El cambiador (⌘K / Ctrl+K).** Desde cualquier sitio, también con una app delante, abre un «Ir a…» como Spotlight: el inicio, tus apps y lo de la cuenta; se escribe para filtrar y Enter para ir. En la barra lateral de cada app queda una sola entrada, «Cambiar de app», que abre lo mismo.
-- **Una entrada.** Usuario y contraseña. Según la cuenta (`cuentas.json`) se ven unas apps u otras: Alberto y Hafsa, Solvento e Ironrack; ABIES, Solvento y Agora; Paula, solo Solvento (con una sola app se entra directamente en ella).
+- **Una entrada.** Usuario y contraseña. Según la cuenta (`cuentas.json`) se ven unas apps u otras: Alberto y Hafsa, Solvento e Ironrack; ABIES, Solvento y Agora; Ecom (la empresa de Alberto y Hafsa), solo Ecom; Paula, solo Solvento (con una sola app se entra directamente en ella).
 - **Particular o Empresa.** La entrada tiene un selector. Una empresa (ABIES) entra en dos pasos: la empresa y su contraseña, y después el representante con su usuario y su contraseña personales de SweetSuite. **Hacen falta las dos** para abrir sus datos: la clave maestra de la empresa va envuelta una vez por representante, con las dos contraseñas a la vez. Quién es representante lo dice `cuentas.json` (`"representantes"`): la app no da de alta a nadie. Un representante nuevo, o uno que cambió su contraseña personal, entra la primera vez con la clave de recuperación de la empresa («¿Has olvidado una contraseña?»), que crea su entrada. Cada representante usa su propio token (p. ej. «ABIES-Alberto-Solvento») y lo que guarda queda firmado: en el commit (`… · Alberto`) y en Solvento → Ajustes → Registro de cambios.
 - **Una app de la empresa solo para algunos** (`"accesos"` en `cuentas.json`, p. ej. Solvento de ABIES solo para Tesorería). Quien no está en la lista no la ve, y tampoco puede abrir sus datos:
   - la app cifra con **su propia llave**, que no sale de la clave maestra de la empresa;
@@ -30,6 +30,7 @@ Web: <https://acasadovadillo.github.io/SweetSuite/> (se instala en el móvil con
   | Taberna | `Taberna-Data` | `<usuario>-taberna.enc`, `<usuario>.llavero.json` |
   | Polilingo | `Polilingo-Data` | `<usuario>-polilingo.enc`, `<usuario>.llavero.json` |
   | Raíces | `Raices-Data` | `<usuario>-raices.enc`, `adjuntos/<usuario>/<id>.enc`, `<usuario>.llavero.json` |
+  | Ecom | `Ecom-Data` | `<empresa>-ecom.enc`, `<empresa>.llavero.json` (una empresa: cada representante, su token) |
 
   Friki no guarda nada (`"sinDatos": true` en `cuentas.json`): ni repositorio, ni token.
 
@@ -68,6 +69,7 @@ apps/agora/             Agora, antes webkit-asociaciones (con su historial, git 
 apps/taberna/           Taberna: partidas de rol en la mesa
 apps/polilingo/         Polilingo: aprender idiomas desde el español
 apps/raices/            Raíces: el árbol genealógico, con fotos, documentos y lugares
+apps/ecom/              Ecom: la tienda de dropshipping de dos (calendario, tareas, cronograma, objetivos, productos, pedidos)
 apps/friki/             Friki: busca frikadas de Marvel y DC en sus wikis; no guarda nada
 sw.js, manifest.json    la app instalable y sin conexión
 tools/dev/servidor.py   servidor de desarrollo

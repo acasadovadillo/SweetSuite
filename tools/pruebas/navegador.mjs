@@ -893,7 +893,8 @@ async function main() {
     // A mano
     W.location.hash = "#cardio"; (await hasta(() => d.querySelector('[data-a="cardioNuevo"]'))).click();
     const f = await hasta(() => d.querySelector("#f-cardio"));
-    f.tipo.value = "bici"; f.duracion.value = "1:00:00"; f.distancia.value = "30"; f.requestSubmit();
+    // Hoy a las 0:00 (lo que propone, «hace una hora», entre las 0:00 y la 1:00 cae en ayer)
+    f.tipo.value = "bici"; f.cuando.value = W.IR.u.dia() + "T00:00"; f.duracion.value = "1:00:00"; f.distancia.value = "30"; f.requestSubmit();
     await hasta(() => Al.S.doc.cardio.length === 2);
     const bici = Al.S.doc.cardio.find((x) => x.tipo === "bici");
     W.location.hash = "#cardio/" + bici.id; await hasta(() => d.querySelector("#vista").textContent.includes("30,0 km/h"));
@@ -1230,6 +1231,69 @@ async function main() {
       return JSON.stringify({ n: Al.S.doc.personas.length, foto: foto.tipo, doc, img });`);
     const o = JSON.parse(r), doc = JSON.parse(o.doc), img = JSON.parse(o.img);
     return o.n === 16 && o.foto === "image/jpeg" && !!doc.salt && !!img.salt && !/Lucía|Martín|personas/.test(o.doc) && !/JFIF/.test(o.img);
+  });
+
+  // ── Ecom: una tienda de dos (una empresa con dos representantes) ──
+  const Ea = await dispositivo(), Eb = await dispositivo({ movil: true });
+  await Ea.abrir(URL_SUITE);
+  const entrarTienda = (rep, pw) => `
+    $('[data-modo="empresa"]').click();
+    await hasta(() => $("#f-empresa")); let f = $("#f-empresa"); f.empresa.value = "tienda"; f.contrasena.value = "tienda-1234"; f.requestSubmit();
+    await hasta(() => $("#f-rep")); f = $("#f-rep"); f.usuario.value = "${rep}"; f.contrasena.value = "${pw}"; f.requestSubmit();`;
+  await prueba("Ecom: Alberto crea la tienda, le apunta una tarea a Hafsa con el formulario y sube cifrado", () => Ea.js(`
+    ${entrarTienda("alberto", "prueba-1234")}
+    await hasta(() => $("#b-nueva")); $("#b-nueva").click();
+    await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "tienda-1234"; c.requestSubmit();
+    await hasta(() => $("#c-guardada"), 30000);
+    localStorage.setItem("pruebas_rec_tienda", $("#codigo-rec").textContent);
+    $("#c-guardada").click(); $("#b-seguir").click();
+    // Con una sola app, entra directa en ella
+    const W = await hasta(() => { const w = marco("ecom"); return w && w.EC && w.EC.almacen && w.EC.almacen.S.doc && w; }, 30000), d = W.document, Al = W.EC.almacen, Q = (s) => d.querySelector(s);
+    W.location.hash = "#tareas";
+    (await hasta(() => Q('.cabeza [data-a="nuevo"][data-col="tareas"]'))).click();
+    const fo = await hasta(() => Q("#hoja:not([hidden]) #f-ec"));
+    fo.titulo.value = "Pedir muestras del humidificador"; fo.querySelector('[name="quien"][value="hafsa"]').checked = true; fo.fecha.value = W.EC.u.dia();
+    fo.requestSubmit(); await hasta(() => Q("#hoja").hidden);
+    const t = Al.S.doc.tareas[0];
+    W.location.hash = "#ajustes/sincronizacion"; (await hasta(() => Q('[data-a="ajToken"]'))).click();
+    const ft = await hasta(() => Q("#f-token")); ft.token.value = "token-de-prueba"; ft.requestSubmit();
+    await hasta(() => Al.S.estado === "ok" && !Al.pendiente(), 30000);
+    await sinDialogo();
+    const r = await fetch("/__dev/api/repos/dev/ecom-data-dev/contents/tienda-ecom.enc", { headers: { Authorization: "Bearer token-de-prueba" } });
+    const txt = atob((await r.json()).content.replace(/\\s/g, ""));
+    W.location.hash = "#inicio"; await hasta(() => /Lo de Hafsa/.test(d.body.textContent));
+    return t.quien === "hafsa" && t.por === "alberto" && !!JSON.parse(txt).salt && !/humidificador|Hafsa|tareas/i.test(txt)
+      && /Pedir muestras/.test(d.querySelector(".dos-col").textContent) && $("#nombre-usuario").textContent === "Tienda de prueba · Alberto";`));
+  const recTienda = await Ea.js(`return localStorage.getItem("pruebas_rec_tienda");`);
+  await prueba("Ecom: Hafsa entra desde su móvil, ve la tarea de Alberto y lo que apunta le llega a él", async () => {
+    await Eb.abrir(URL_SUITE);
+    const deHafsa = await Eb.js(`
+      // La primera vez en su móvil: «la tienda ya usa SweetSuite en otro dispositivo»,
+      // y al pegar su token, la clave de recuperación de la tienda la deja entrar
+      ${entrarTienda("hafsa", "hafsa-1234")}
+      await hasta(() => $("#b-yalauso")); $("#b-yalauso").click();
+      const W = await hasta(() => { const w = marco("ecom"); return w && w.EC && w.EC.almacen && w.EC.almacen.S.doc && w; }, 30000), Al = W.EC.almacen;
+      const va = Al.cambiarToken("token-de-prueba");
+      const fc = await hasta(() => !$("#dialogo").hidden && $("#f-clave"), 30000);
+      fc.clave.value = ${JSON.stringify(recTienda)}; fc.requestSubmit();
+      await va; await sinDialogo();
+      await hasta(() => Al.S.doc.tareas.some((t) => t.titulo === "Pedir muestras del humidificador"), 30000);
+      // Lo suyo, en su inicio: «Lo tuyo esta semana»
+      W.location.hash = "#inicio"; await hasta(() => /Lo tuyo esta semana/.test(W.document.body.textContent));
+      const mio = /Pedir muestras/.test(W.document.querySelector(".col-inicio").textContent);
+      // Apunta un pedido y lo marca hecho
+      Al.anadir("pedidos", { fecha: W.EC.u.dia(), precio: 29.95, coste: 12.3, comision: 1.12, cantidad: 1, estado: "pendiente", numero: "#1001" });
+      W.EC.acc.marcarTarea({ dataset: { id: Al.S.doc.tareas[0].id }, checked: true });
+      await Al.subirAhora();
+      await hasta(() => Al.S.estado === "ok" && !Al.pendiente(), 30000);
+      return mio && Al.S.yo.usuario === "hafsa";`);
+    const deAlberto = await Ea.js(`
+      const W = marco("ecom"), Al = W.EC.almacen;
+      await Al.sincronizar({ forzar: true });
+      await hasta(() => Al.S.doc.pedidos.length === 1, 30000);
+      const t = Al.S.doc.tareas[0], p = Al.S.doc.pedidos[0];
+      return t.estado === "hecha" && t.cambio === "hafsa" && t.por === "alberto" && p.por === "hafsa" && W.EC.modelo.periodo(Al.S.doc, "", "").pedidos === 1;`);
+    return deHafsa && deAlberto;
   });
 
   // ── Una app que no guarda datos (Friki) ──

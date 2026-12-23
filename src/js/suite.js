@@ -25,7 +25,7 @@
 (function () {
   "use strict";
   const E = window.SweetEntorno, L = window.SweetLlavero, T = window.SweetTema;
-  const VERSION = "1.31.0";
+  const VERSION = "1.32.0";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
@@ -112,6 +112,8 @@
     taberna: { pendiente: (u) => "sweetsuite_taberna_pendiente_" + u, token: (u) => "sweetsuite_taberna_token_" + u },
     polilingo: { pendiente: (u) => "sweetsuite_polilingo_pendiente_" + u, token: (u) => "sweetsuite_polilingo_token_" + u },
     raices: { pendiente: (u) => "sweetsuite_raices_pendiente_" + u, token: (u) => "sweetsuite_raices_token_" + u },
+    // Ecom es de una empresa: un token por representante
+    ecom: { pendiente: (u) => "sweetsuite_ecom_pendiente_" + u, token: () => "sweetsuite_ecom_token_" + usuarioToken() },
   };
   function estadoDe(id) {
     if (S.estados[id]) return S.estados[id];
@@ -1441,6 +1443,7 @@
             (k.indexOf("sweetsuite_taberna_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_polilingo_") === 0 && k.endsWith("_" + u)) ||
             (k.indexOf("sweetsuite_raices_") === 0 && k.endsWith("_" + u)) ||
+            (k.indexOf("sweetsuite_ecom_") === 0 && (k.endsWith("_" + u) || k.indexOf("_" + u + "@") > 0)) ||
             (k.indexOf("sweetsuite_agora_") === 0 && (k.endsWith(":" + u) || k.indexOf(":" + u + "@") > 0))) borrar.push(k);
       }
       borrar.push("sweetsuite_ironrack_descanso");
@@ -1514,6 +1517,8 @@
         usuario: S.cuenta.usuario, nombre: S.cuenta.nombre, tipo: S.cuenta.tipo || "persona",
         // En una empresa, quién la representa: firma los cambios y lleva su propio token
         representante: S.representante ? { usuario: S.representante.usuario, nombre: S.representante.nombre } : null,
+        // Y quiénes son todos (Ecom reparte las tareas entre ellos)
+        representantes: S.representante ? (S.cuenta.representantes || []).map((r) => ({ usuario: r, nombre: (cuentaDe(r) || {}).nombre || r })) : [],
         // Su cargo en la asociación (Agora), que pone la Administración en cuentas.json
         cargo: S.representante && S.cuenta.cargos ? S.cuenta.cargos[S.representante.usuario] || "" : "",
         secreto, anteriores,

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Solo se habla con este sitio y con GitHub: si algún día se colara un
+       script ajeno, no podría mandar tus datos a ningún otro sitio. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; frame-src 'none'">
+  <title>Ecom</title>
+  <meta name="description" content="La tienda de dropshipping, organizada entre los dos: calendario, tareas, objetivos, productos y pedidos, cifrado.">
+  <meta name="theme-color" content="#0e1015">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <!-- Albert Sans, como en Solvento: la usa la pantalla de entrada -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="src/css/app.css">
+  <link rel="stylesheet" href="src/css/ecom.css">
+</head>
+<body>
+  <div id="login" hidden></div>
+
+  <div id="app" hidden>
+    <!-- La barra lateral, con la misma estructura que la de Solvento: marca,
+         título, cuenta, buscador, secciones y, abajo, el estado y la versión.
+         En el ordenador está siempre; en el móvil es un cajón que se abre con
+         la hamburguesa. Sus secciones se copian de las pestañas (app.js). -->
+    <aside class="lateral" id="lateral" aria-label="Menú">
+      <div class="lateral-cab">
+        <a href="#inicio" class="lateral-marca" id="marca-lateral"><span>Ecom</span></a>
+        <button type="button" class="lateral-cerrar" data-a="cerrarLateral" aria-label="Cerrar el menú" title="Cerrar">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+        </button>
+      </div>
+      <div class="lateral-titulo">Vuestra tienda</div>
+      <button type="button" class="lateral-cuenta" data-a="menuCuenta" aria-haspopup="true">
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <span class="lateral-cuenta-nombre" id="nombre-usuario"></span>
+        <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <label class="lateral-buscar">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="buscar-lateral" placeholder="Buscar…" autocomplete="off" aria-label="Buscar en Ecom" data-on="buscarLateral">
+      </label>
+      <nav class="lateral-nav" id="nav-lateral"></nav>
+      <!-- El inicio de SweetSuite y las demás apps de la cuenta (app.js) -->
+      <div class="lateral-seccion">SweetSuite</div>
+      <nav class="lateral-nav" id="nav-suite"></nav>
+      <div class="lateral-seccion">Cuenta</div>
+      <nav class="lateral-nav">
+        <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24"><use href="#i-ajustes"/></svg>Ajustes</a>
+        <a href="#" data-a="bloquear"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Bloquear</a>
+      </nav>
+      <div class="lateral-pie">
+        <button type="button" id="estado-lateral" class="estado-texto" data-a="irSincronizacion"></button>
+        <span class="version mono" id="version"></span>
+      </div>
+    </aside>
+    <div class="lateral-velo" id="lateral-velo" data-a="cerrarLateral" hidden></div>
+
+    <!-- Arriba en el móvil, como en Solvento: hamburguesa, logo y la cuenta -->
+    <header class="barra-sup">
+      <button type="button" class="hamburguesa" data-a="abrirLateral" aria-label="Abrir el menú" aria-controls="lateral" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a href="#inicio" class="marca" id="marca"><span id="marca-nombre">Ecom</span></a>
+      <button type="button" class="hamburguesa" data-a="elegirApp" aria-label="Ir a otra app" title="Ir a otra app">
+        <svg viewBox="0 0 24 24"><use href="#i-suite"/></svg>
+      </button>
+    </header>
+
+    <main id="vista"></main>
+
+    <!-- Las cinco de cada día; las pone app.js -->
+    <nav class="tabs" aria-label="Secciones"></nav>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-suite" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  </svg>
+
+  <div id="velo" class="velo" hidden data-a="_cerrarVelo"></div>
+  <div id="hoja" class="hoja" role="dialog" aria-modal="true" hidden></div>
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <script src="src/js/suite-puente.js"></script>
+  <script src="src/js/util.js"></script>
+  <script src="src/js/tema.js"></script>
+  <script src="src/js/cripto.js"></script>
+  <script src="src/js/github.js"></script>
+  <script src="src/js/almacen.js"></script>
+  <script src="src/js/ui.js"></script>
+  <script src="src/js/modelo.js"></script>
+  <script src="src/js/piezas.js"></script>
+  <script src="src/js/formularios.js"></script>
+  <script src="src/js/planificar.js"></script>
+  <script src="src/js/negocio.js"></script>
+  <script src="src/js/inicio.js"></script>
+  <script src="src/js/app.js"></script>
+</body>
+</html>

@@ -56,6 +56,15 @@
       "iconoApple": "apps/raices/img/icono-180.png"
     },
     {
+      "id": "ecom",
+      "nombre": "Ecom",
+      "descripcion": "La tienda de dropshipping, entre los dos: calendario, tareas, cronograma, campañas, objetivos, productos, pedidos y gastos.",
+      "ruta": "apps/ecom/",
+      "acento": "#ff8067",
+      "icono": "apps/ecom/img/icono.svg",
+      "iconoApple": "apps/ecom/img/icono-180.png"
+    },
+    {
       "id": "friki",
       "nombre": "Friki",
       "descripcion": "Frikadas de Marvel, DC, Star Wars, Pokémon, Avatar, Harry Potter y Tolkien, sacadas de la wiki de referencia de cada mundo.",
@@ -76,6 +85,7 @@
     { "usuario": "rosa", "nombre": "Rosa", "tipo": "persona", "apps": ["raices"] },
     { "usuario": "vega", "nombre": "Vega", "tipo": "persona", "apps": ["taberna", "friki"] },
     { "usuario": "tony", "nombre": "Tony", "tipo": "persona", "apps": ["friki"] },
+    { "usuario": "tienda", "nombre": "Tienda de prueba", "tipo": "organizacion", "apps": ["ecom"], "representantes": ["alberto", "hafsa"] },
     { "usuario": "paula", "nombre": "Paula", "tipo": "persona", "apps": ["solvento"] },
     { "usuario": "admin", "nombre": "Admin", "tipo": "admin", "apps": [] }
   ]
