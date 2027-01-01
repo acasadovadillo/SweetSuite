@@ -51,6 +51,47 @@
   // Una rama de lado a lado (la de una pareja), algo arqueada; «alto», cuánto sube
   const cruzar = (ramas, x0, x1, y, alto = 12) => ramas.push([x0, y, x0 + (x1 - x0) / 3, y - alto, x0 + (2 * (x1 - x0)) / 3, y - alto, x1, y]);
 
+  // Una rama de un pariente que queda lejos: baja hasta el hueco entre las dos
+  // filas («yHueco»), va por él de lado a lado y baja hasta (x1, y1). Así no
+  // atraviesa los medallones de la fila de arriba.
+  function bajarLejos(ramas, x0, y0, x1, y1, yHueco) {
+    if (Math.abs(x1 - x0) < W * 1.2) {
+      // Cerca: si sale de entre una pareja, primero recta hasta debajo de sus cintas
+      const yp = Math.min(yHueco, y1) - 14;
+      if (Math.abs(x1 - x0) > 4 && yp > y0 + 16) {
+        ramas.push([x0, y0, x0 + 3, y0 + (yp - y0) * 0.35, x0 - 3, y0 + (yp - y0) * 0.7, x0, yp]);
+        return bajar(ramas, x0, yp, x1, y1);
+      }
+      return bajar(ramas, x0, y0, x1, y1);
+    }
+    const s = x1 > x0 ? 1 : -1, yh = Math.min(yHueco, y1), c = 30;
+    // Primero recta hacia abajo (entre las cintas de la fila de arriba), luego la curva
+    const yr = Math.max(y0, yh - 22);
+    if (yr > y0 + 1) ramas.push([x0, y0, x0 + 4, y0 + (yr - y0) * 0.35, x0 - 4, y0 + (yr - y0) * 0.7, x0, yr]);
+    ramas.push([x0, yr, x0, yh - 6, x0 + s * c * 0.3, yh, x0 + s * c, yh]);
+    if (yh >= y1 - 1) { ramas.push([x0 + s * c, yh, x0 + (x1 - x0) / 3, yh + 3, x0 + (2 * (x1 - x0)) / 3, yh + 3, x1, y1]); return; }
+    ramas.push([x0 + s * c, yh, x0 + (x1 - x0) / 3, yh + 3, x0 + (2 * (x1 - x0)) / 3, yh + 3, x1 - s * c, yh]);
+    ramas.push([x1 - s * c, yh, x1 - s * c * 0.3, yh, x1, yh + (y1 - yh) * 0.25, x1, y1]);
+  }
+  // Dos de la misma fila (hermanos sin padres a la vista, o pareja que no está
+  // al lado): una rama por el hueco de encima que baja a cada uno
+  function unirEnFila(ramas, nudos, xa, xb, yFila, pareja) {
+    const yh = yFila - GY / 2 - 4;
+    bus(ramas, [xa, xb], yh, yFila);
+    if (pareja) nudos.push([(xa + xb) / 2, yh - 3]);
+  }
+
+  // Hermanos sin padres a la vista: una rama por encima de todos («yb»), de la
+  // que baja una a cada uno (en xs), hasta la fila en y = 0 (o «yFila»)
+  function bus(ramas, xs, yb, yFila = 0) {
+    const a = Math.min(...xs), b = Math.max(...xs), c = 26;
+    if (b - a < 1) return bajar(ramas, a, yb, a, yFila);
+    ramas.push([a, yFila, a, yb + 12, a + c * 0.3, yb, a + c, yb]);
+    ramas.push([a + c, yb, a + (b - a) / 3, yb - 3, a + (2 * (b - a)) / 3, yb - 3, b - c, yb]);
+    ramas.push([b - c, yb, b - c * 0.3, yb, b, yb + 12, b, yFila]);
+    xs.filter((x) => x > a + 1 && x < b - 1).forEach((x) => bajar(ramas, x, yb - 2, x, yFila));
+  }
+
   // Dónde ocupa cada fila un grupo de tarjetas: y → [x mínima, x máxima]
   function perfil(ts) {
     const m = new Map();
@@ -61,28 +102,32 @@
     g.tarjetas.forEach((t) => { t.x += dx; t.y += dy; });
     g.ramas.forEach((r) => { for (let i = 0; i < 8; i += 2) { r[i] += dx; r[i + 1] += dy; } });
     g.nudos.forEach((n) => { n[0] += dx; n[1] += dy; });
-    if (g.enlace) { g.enlace.x += dx; g.enlace.y += dy; }
+    if (g.enlace) { g.enlace.x0 += dx; g.enlace.x1 += dx; g.enlace.y += dy; }
   }
   // Junta el grupo «g» con lo ya puesto («a»), a la izquierda (lado < 0) o a la
   // derecha: lo más cerca posible de dx0 sin pisar nada en ninguna fila
-  function pegar(a, g, lado, dx0) {
+  function hueco(a, g, lado, dx0) {
     const pa = perfil(a.tarjetas);
     let dx = dx0;
     perfil(g.tarjetas).forEach(([x0, x1], y) => {
       const e = pa.get(y);
       if (e) dx = lado < 0 ? Math.min(dx, e[0] - GX - x1) : Math.max(dx, e[1] + GX - x0);
     });
-    if (!isFinite(dx)) dx = 0;
+    return isFinite(dx) ? dx : 0;
+  }
+  function pegar(a, g, lado, dx0) {
+    const dx = hueco(a, g, lado, dx0);
     mover(g, dx);
     a.tarjetas.push(...g.tarjetas); a.ramas.push(...g.ramas); a.nudos.push(...g.nudos);
     return dx;
   }
   // De dónde sale la rama de los hijos de la familia «f»: del nudo de la
-  // pareja si están los dos juntos, o de debajo del padre o la madre que esté
+  // pareja si están los dos, o de debajo del padre o la madre que esté
   function salida(f, ts) {
     const cs = f.conyuges.map((c) => c && ts.find((t) => t.id === c)).filter(Boolean);
     if (!cs.length) return null;
-    if (cs.length === 2 && cs[0].y === cs[1].y && Math.abs(cs[0].x - cs[1].x) <= W + GX + 1) return [(cs[0].x + cs[1].x) / 2 + W / 2, cs[0].y + H / 2 - 9];
+    // (una pareja en la misma fila está siempre unida por su rama, con el nudo en medio)
+    if (cs.length === 2 && cs[0].y === cs[1].y) return [(cs[0].x + cs[1].x) / 2 + W / 2, cs[0].y + H / 2 - 9];
     return [cs[0].x + W / 2, cs[0].y + H - 4];
   }
 
@@ -121,13 +166,15 @@
         const [a, b] = cxsPadres, xBaja = (a + b) / 2;
         cruzar(ramas, a + W / 2 - 4, b - W / 2 + 4, medio);
         nudos.push([xBaja, medio - 9]);
-        cxsHijos.forEach((x) => bajar(ramas, xBaja, medio - 9, x, yHijos));
-      } else cxsHijos.forEach((x) => bajar(ramas, cxsPadres[0], yPadres + H - 4, x, yHijos));
+        cxsHijos.forEach((x) => bajarLejos(ramas, xBaja, medio - 9, x, yHijos, yHijos - GY / 2));
+      } else cxsHijos.forEach((x) => bajarLejos(ramas, cxsPadres[0], yPadres + H - 4, x, yHijos, yHijos - GY / 2));
     }
 
     // Descendientes: cada persona con sus parejas al lado y sus hijos debajo
     function bloque(id, nivel, vistos) {
-      const fams = M.familiasComoConyuge(d, id);
+      // Primero los hijos que tuvo sola (van debajo de ella) y luego los de cada
+      // pareja, en el orden en que están las parejas a su derecha: así no se cruzan
+      const fams = M.familiasComoConyuge(d, id).slice().sort((a, b) => (M.otro(a, id) ? 1 : 0) - (M.otro(b, id) ? 1 : 0));
       const parejas = fams.map((f) => M.otro(f, id));
       const anchoFila = W * (1 + parejas.filter(Boolean).length) + GX * parejas.filter(Boolean).length;
       const grupos = nivel < abajo ? fams.map((f) => M.hijosDe(d, f).filter((h) => !vistos.has(h)).map((h) => { vistos.add(h); return bloque(h, nivel + 1, vistos); })) : fams.map(() => []);
@@ -162,7 +209,7 @@
         const xp = xsPareja[i];
         const xBaja = xp != null ? xp - W / 2 - GX / 2 : xP;
         const yBaja = xp != null ? y + H / 2 - 9 : y + H - 4;
-        cxs.forEach((c) => bajar(ramas, xBaja, yBaja, c, (nivel + 1) * FILA));
+        cxs.forEach((c) => bajarLejos(ramas, xBaja, yBaja, c, (nivel + 1) * FILA, (nivel + 1) * FILA - GY / 2));
       });
     }
 
@@ -202,11 +249,11 @@
       if (rm) { cxs.push(x + rm.ancho / 2); colocarRama(rm, x + rm.ancho / 2, 1); }
       unirPadres(cxs, -FILA, cxsHermanos, 0);
     } else if (hermanos.length) {
-      // Hermanos sin padres a la vista: nacen de una misma rama
-      const xm = (Math.min(...cxsHermanos) + Math.max(...cxsHermanos)) / 2;
-      cxsHermanos.forEach((x) => bajar(ramas, xm, -GY + 8, x, 0));
-      enlace = { x: xm, y: -GY + 8 };
-    } else enlace = { x: W / 2, y: 0 };
+      // Hermanos sin padres a la vista: cuelgan de una misma rama
+      const yb = -GY / 2 - 4;
+      bus(ramas, cxsHermanos, yb);
+      enlace = { x0: Math.min(...cxsHermanos), x1: Math.max(...cxsHermanos), y: yb };
+    } else enlace = { x0: W / 2, x1: W / 2, y: 0 };
     return { tarjetas, ramas, nudos, enlace };
   }
 
@@ -241,20 +288,26 @@
         const g = grupoDe(p.id, new Set(quedan.map((x) => x.id)));
         mover(g, 0, an.fila);
         const yoT = g.tarjetas.find((t) => t.id === p.id);
-        const lado = an.de.x + W / 2 < centro ? -1 : 1;
-        pegar(a, g, lado, an.de.x - yoT.x);
-        // La rama hasta su pariente
+        // A qué lado va: el de la rama de la que cuelga. Los hijos de una
+        // pareja, por donde está la pareja (los tíos de la rama del padre, a
+        // la izquierda; los de la madre, a la derecha)
+        const sal = an.tipo === "hijo" ? salida(an.f, a.tarjetas) : null;
+        const ref = sal ? sal[0] : an.de.x + W / 2;
+        // Una pareja o un hermano en la misma fila (o si no hay lado claro): donde quede más cerca
+        const dx0 = an.de.x - yoT.x;
+        const cerca = () => (Math.abs(hueco(a, g, -1, dx0) - dx0) < Math.abs(hueco(a, g, 1, dx0) - dx0) ? -1 : 1);
+        const lado = an.tipo === "pareja" || an.tipo === "hermano" || Math.abs(ref - centro) <= 1 ? cerca() : ref < centro ? -1 : 1;
+        pegar(a, g, lado, dx0);
+        // La rama hasta su pariente, por el hueco entre las filas
         if (an.tipo === "hijo") {
-          const [x0, y0] = salida(an.f, a.tarjetas);
-          bajar(a.ramas, x0, y0, g.enlace.x, g.enlace.y);
+          // Hasta la rama de los hermanos (el punto de ella más cercano) o hasta él
+          const e = g.enlace, x1 = Math.min(e.x1, Math.max(e.x0, sal[0]));
+          bajarLejos(a.ramas, sal[0], sal[1], x1, e.y, e.y < an.fila ? e.y : an.fila - GY / 2);
         } else if (an.tipo === "padre") {
           const [x0, y0] = salida(an.f, g.tarjetas);
-          bajar(a.ramas, x0, y0, an.de.x + W / 2, an.de.y);
+          bajarLejos(a.ramas, x0, y0, an.de.x + W / 2, an.de.y, an.de.y - GY / 2);
         } else {
-          // Pareja o hermano en la misma fila: una rama en arco por encima
-          const x0 = an.de.x + W / 2, x1 = yoT.x + W / 2, y = yoT.y + 4;
-          cruzar(a.ramas, Math.min(x0, x1), Math.max(x0, x1), y, 40);
-          if (an.tipo === "pareja") a.nudos.push([(x0 + x1) / 2, y - 30]);
+          unirEnFila(a.ramas, a.nudos, an.de.x + W / 2, yoT.x + W / 2, yoT.y, an.tipo === "pareja");
         }
         g.tarjetas.forEach((t) => puestos.add(t.id));
       }
@@ -284,7 +337,8 @@
     }
     const { tarjetas, ramas, nudos } = a;
     if (!tarjetas.length) return { tarjetas, ramas, nudos, sueltos, caja: { x0: 0, y0: 0, x1: W, y1: H } };
-    const xs = tarjetas.map((t) => t.x), ys = tarjetas.map((t) => t.y);
+    // (lo más alto cuenta también las ramas: el lema va por encima de ellas)
+    const xs = tarjetas.map((t) => t.x), ys = tarjetas.map((t) => t.y).concat(ramas.map((r) => Math.min(r[1], r[3], r[5], r[7]) - 8));
     // La cinta de los sueltos es más ancha que un medallón: también cuenta
     const xa = sueltos ? [sueltos.x - 170, sueltos.x + 170] : [];
     return { tarjetas, ramas, nudos, sueltos, caja: { x0: Math.min(...xs, ...xa), y0: Math.min(...ys), x1: Math.max(...xs.map((x) => x + W), ...xa), y1: Math.max(...ys) + H } };

@@ -517,6 +517,38 @@ await prueba("el árbol con todos: salen tíos, primos, parejas de los hermanos 
     RM.parentesco(d, por("Lucía"), por("Marcos")) === "Tu primo hermano";
 });
 
+await prueba("el árbol: ninguna rama pasa por encima de un medallón ni de su nombre (tíos por su lado, hermanos sin padres, hijos de dos parejas)", () => {
+  const RM = crz.RZ.modelo, Wd = crz.RZ.arbol.W;
+  // Una familia como la de Alberto: los tíos de la rama del padre, la hermana de la abuela, primos
+  const d = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
+  const np = (nombre, sexo) => RM.nuevaPersona(d, { nombre, apellidos: "", sexo }).id;
+  const yo = np("Alberto", "h"); d.ajustes.yo = yo;
+  const pa = np("Laurentino", "h"), ma = np("María José", "m"); RM.ponerPadre(d, yo, pa); RM.ponerPadre(d, yo, ma);
+  const ab = np("Abuelo", "h"), aba = np("Isabel", "m"); RM.ponerPadre(d, pa, ab); RM.ponerPadre(d, pa, aba);
+  const tia = np("María del Carmen", "m"); RM.ponerHermano(d, aba, tia); RM.ponerPareja(d, tia, np("Carlos", "h"));
+  const gu = np("Guadalupe", "m"); RM.ponerHijo(d, ab, gu); RM.ponerPareja(d, gu, np("José", "h"));
+  RM.ponerHijo(d, gu, np("Mario", "h")); RM.ponerHijo(d, gu, np("Paula", "m"));
+  const ic = np("Isabel C.", "m"); RM.ponerHijo(d, ab, ic); RM.ponerPareja(d, ic, np("Francisco José", "h")); RM.ponerHijo(d, ic, np("Miguel", "h"));
+  RM.ponerHijo(d, ab, np("Francisco", "h"));
+  // Y uno con hijos de dos parejas: uno solo y otro con su mujer
+  const lu = np("Luis", "h"); RM.ponerHijo(d, ab, lu); const ro = np("Rosario", "m"); RM.ponerPareja(d, lu, ro);
+  RM.ponerHijo(d, lu, np("Marcos", "h")); const to = np("Tomás", "h"); RM.ponerPadre(d, to, lu);
+  const d2 = RZG.leer(leer("tools/pruebas/ejemplo-raices.ged"));
+  for (const [doc, raiz] of [[d, yo], [d2, d2.personas.find((p) => p.nombre === "Lucía").id]]) {
+    const r = crz.RZ.arbol.disponer(doc, raiz, { todos: true });
+    if (r.tarjetas.length !== doc.personas.length) throw new Error("falta alguien");
+    const punto = (q, t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * q[k] + 3 * u * u * t * q[2 + k] + 3 * u * t * t * q[4 + k] + t * t * t * q[6 + k]); };
+    for (const q of r.ramas) for (let t = 0.1; t <= 0.9; t += 0.05) {
+      const [x, y] = punto(q, t);
+      const pisa = r.tarjetas.find((c) => (Math.abs(x - (c.x + Wd / 2)) < 30 && y > c.y + 6 && y < c.y + 70) || (x > c.x + 30 && x < c.x + Wd - 30 && y > c.y + 74 && y < c.y + 106));
+      if (pisa) throw new Error("una rama pasa por encima de " + doc.personas.find((p) => p.id === pisa.id).nombre + " en " + Math.round(x) + "," + Math.round(y));
+    }
+    // Los tíos de la rama del padre, a la izquierda de él
+    if (doc === d) { const x = (id) => r.tarjetas.find((c) => c.id === id).x; if (!(x(gu) < x(pa) && x(ic) < x(pa))) throw new Error("los tíos no están del lado del padre"); }
+  }
+  return true;
+});
+
 // ── Friki: los nombres y las imágenes ──────────────────────────────────────
 console.log("\nFriki: los nombres de las wikis y las imágenes que se dejan pasar");
 const cfk = contexto({ FK: {}, URLSearchParams, AbortController });
