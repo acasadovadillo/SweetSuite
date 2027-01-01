@@ -1,9 +1,9 @@
 /*
- * Raíces — Las vistas: el árbol, el abanico, las personas y la ficha de cada
+ * Raíces — Las vistas: el árbol, las personas y la ficha de cada
  * una, los lugares y los documentos.
  *
  * Cada vista es { html(arg), alPintar(arg) } y se elige por el hash
- * (#arbol/<id>, #abanico/<id>, #personas, #persona/<id>, #lugares,
+ * (#arbol/<id>, #personas, #persona/<id>, #lugares,
  * #documentos, #documento/<id>). Lo que se toca dispara una acción de RZ.acc
  * (data-a); los formularios están en editar.js.
  */
@@ -16,7 +16,6 @@
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const I = {
     arbol: svg('<path d="M8 15a3.5 3.5 0 0 1-2-6.4 3 3 0 0 1 3-4.1 3 3 0 0 1 6 0 3 3 0 0 1 3 4.1 3.5 3.5 0 0 1-2 6.4Z"/><path d="M12 15v7M12 19.5 9 22M12 19.5l3 2.5"/>'),
-    abanico: svg('<path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M7.5 17a4.5 4.5 0 0 1 9 0"/><path d="M12 8.5V4M6 11 3.2 8.2M18 11l2.8-2.8"/>'),
     personas: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.6 3.3-5.5 6.5-5.5s5.8 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.3 14.8c1.7.8 2.8 2.5 3.2 5.2"/>'),
     lugares: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/>'),
     documentos: svg('<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10L14 3.5Z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/>'),
@@ -24,6 +23,7 @@
     menos: svg('<path d="M5 12h14"/>'),
     centrar: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>'),
     editar: svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>'),
+    ojo: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'),
     buscar: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
     mas3: svg('<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'),
     clip: svg('<path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l8-8"/>'),
@@ -52,8 +52,6 @@
     return id || null;
   }
   const ajuste = (k, def) => (S.doc.ajustes[k] != null ? S.doc.ajustes[k] : def);
-  // En el teléfono el abanico empieza con 4 generaciones: con 5 no se leen los nombres
-  const ABANICO = () => (matchMedia("(max-width: 640px)").matches ? 4 : 5);
 
   // ── Vacío: el primer paso ──
   const bienvenida = () => `${cabeza("Tu árbol", "Empieza por ti y ve subiendo: tus padres, tus abuelos, sus padres…")}
@@ -66,7 +64,10 @@
     </div>`;
 
   // ── El árbol ──
-  let vistaArbol = null;
+  // Dos modos: «ver» (la vista previa: tocar a alguien lo pone en el centro)
+  // y «editar» (tocar a alguien lo elige y salen los botones para editarlo o
+  // añadirle familia). El modo y la persona elegida duran lo que la sesión.
+  let vistaArbol = null, modoArbol = "ver", elegidoArbol = null, claveArbol = "";
   RZ.vistas.arbol = {
     html(arg) {
       const d = S.doc, id = foco(arg);
@@ -79,35 +80,28 @@
       const rel = M.parentesco(d, d.ajustes.yo, id);
       return `<div class="arbol-cab">
           <button type="button" class="arbol-quien" data-a="elegirPersona" data-ir="arbol">${foto(p)}<span><b>${esc(M.nombre(p))}</b><small>${esc([rel, M.anos(p)].filter(Boolean).join(" · ") || "Toca para buscar a otra persona")}</small></span>${I.buscar}</button>
-          <div class="arbol-controles">${paso("arriba", arriba, 0, 6, "Arriba")}${paso("abajo", abajo, 0, 4, "Abajo")}
+          <div class="arbol-controles">
+            <div class="segmentado modo-arbol" role="radiogroup" aria-label="Modo del árbol">${[["ver", I.ojo + "Vista previa"], ["editar", I.editar + "Editar"]].map(([k, t]) =>
+              `<button type="button" class="${modoArbol === k ? "activo" : ""}" data-a="modoArbol" data-v="${k}" role="radio" aria-checked="${modoArbol === k}">${t}</button>`).join("")}</div>
+            ${paso("arriba", arriba, 0, 6, "Arriba")}${paso("abajo", abajo, 0, 4, "Abajo")}
             <button type="button" class="icono" data-a="centrarArbol" aria-label="Verlo entero" title="Verlo entero">${I.centrar}</button>
             <a class="btn" href="#persona/${esc(id)}">Ficha</a></div>
         </div>
         <div class="arbol-caja" id="arbol-caja" tabindex="0" aria-label="Árbol de ${esc(M.nombre(p))}. Arrastra para moverte; con la rueda o pellizcando, acercas y alejas."></div>
         <div class="arbol-zoom"><button type="button" class="icono" data-a="zoomArbol" data-f="1.2" aria-label="Acercar">${I.mas}</button><button type="button" class="icono" data-a="zoomArbol" data-f="0.83" aria-label="Alejar">${I.menos}</button></div>
-        <p class="nota arbol-ayuda">Toca a alguien para ponerlo en el centro; tócalo otra vez para ver su ficha. El <b>+</b> de una tarjeta dice que hay más por ese lado.</p>`;
+        <p class="nota arbol-ayuda">${modoArbol === "editar"
+          ? "Toca a alguien para elegirlo: a su alrededor salen los botones para añadirle padre, madre, pareja, hermanos o hijos, y el lápiz para editarlo."
+          : "Toca a alguien para ponerlo en el centro; tócalo otra vez para ver su ficha. El <b>+</b> de un medallón dice que hay más por ese lado. Para añadir o cambiar a alguien, pasa a <b>Editar</b>."}</p>`;
     },
     alPintar(arg) {
       const id = foco(arg), caja = $("#arbol-caja");
       if (!id || !caja) return;
-      vistaArbol = RZ.arbol.montar(caja, S.doc, id, { arriba: ajuste("arriba", 3), abajo: ajuste("abajo", 2), estilo: ajuste("estiloArbol", "tapiz") });
-    },
-  };
-
-  // ── El abanico ──
-  RZ.vistas.abanico = {
-    html(arg) {
-      const d = S.doc, id = foco(arg);
-      if (!id) return bienvenida();
-      const p = M.persona(d, id), g = ajuste("abanico", ABANICO()), c = RZ.abanico.cuenta(d, id, g);
-      return `${cabeza("Abanico", `Los antepasados de <b>${esc(M.nombre(p))}</b>: ${c.conocidos} de ${c.posibles} hasta la ${g}.ª generación.`,
-          `<button type="button" class="btn" data-a="elegirPersona" data-ir="abanico">${I.buscar}Otra persona</button>`)}
-        <div class="abanico-barra"><span class="paso" role="group" aria-label="Generaciones"><small>Generaciones</small>
-          <button type="button" class="icono" data-a="generaciones" data-k="abanico" data-d="-1" ${g <= 2 ? "disabled" : ""} aria-label="Menos">${I.menos}</button><b>${g}</b>
-          <button type="button" class="icono" data-a="generaciones" data-k="abanico" data-d="1" ${g >= 7 ? "disabled" : ""} aria-label="Más">${I.mas}</button></span>
-          <span class="leyenda"><i class="paterna"></i>Rama paterna<i class="materna"></i>Rama materna<i class="hueco"></i>Por descubrir</span></div>
-        <div class="abanico">${RZ.abanico.svg(d, id, g)}</div>
-        <p class="nota">Toca a un antepasado para ponerlo en el centro, o un hueco punteado para añadirlo.</p>`;
+      const arriba = ajuste("arriba", 3), abajo = ajuste("abajo", 2);
+      // Si se vuelve a pintar lo mismo (al añadir a alguien, al sincronizar), la vista no se mueve
+      const clave = [id, arriba, abajo, modoArbol].join("|"), vista = clave === claveArbol && vistaArbol ? vistaArbol.estado() : null;
+      if (elegidoArbol && !M.persona(S.doc, elegidoArbol)) elegidoArbol = null;
+      vistaArbol = RZ.arbol.montar(caja, S.doc, id, { arriba, abajo, modo: modoArbol, elegido: elegidoArbol || id, vista });
+      claveArbol = clave;
     },
   };
 
@@ -174,7 +168,7 @@
           <div class="ficha-titulo"><h1>${esc(M.nombre(p))}</h1>
             <p>${[rel && `<span class="chip activo">${esc(rel)}</span>`, esc(M.anos(p)), edad && esc(edad), p.ocupacion && esc(p.ocupacion)].filter(Boolean).join(" <span class='sep'>·</span> ")}</p>
             <div class="botones"><button class="btn primario" data-a="editarPersona" data-id="${esc(p.id)}">${I.editar}Editar</button>
-              <a class="btn" href="#arbol/${esc(p.id)}">${I.arbol}Árbol</a><a class="btn" href="#abanico/${esc(p.id)}">${I.abanico}Abanico</a>
+              <a class="btn" href="#arbol/${esc(p.id)}">${I.arbol}Árbol</a>
               <button class="btn icono-btn" data-a="menuPersona" data-id="${esc(p.id)}" aria-label="Más opciones">${I.mas3}</button></div>
           </div>
         </section>
@@ -296,11 +290,12 @@
   Object.assign(RZ.acc, {
     centrarArbol: () => vistaArbol && vistaArbol.encajar(),
     zoomArbol: (el) => vistaArbol && vistaArbol.zoom(+el.dataset.f),
-    enfocar: (el) => { location.hash = "#arbol/" + el.dataset.id; },
-    enfocarAbanico: (el) => { location.hash = "#abanico/" + el.dataset.id; },
+    enfocar: (el) => { elegidoArbol = el.dataset.id; location.hash = "#arbol/" + el.dataset.id; },
+    modoArbol: (el) => { modoArbol = el.dataset.v === "editar" ? "editar" : "ver"; elegidoArbol = null; RZ.app.render(true); },
+    elegirEnArbol: (el) => { elegidoArbol = el.dataset.id; if (vistaArbol) vistaArbol.elegir(elegidoArbol); },
     verFicha: (el) => { location.hash = "#persona/" + el.dataset.id; },
     generaciones: (el) => A.cambiarAjustes((a) => {
-      const k = el.dataset.k, lim = { arriba: [0, 6, 3], abajo: [0, 4, 2], abanico: [2, 7, ABANICO()] }[k];
+      const k = el.dataset.k, lim = { arriba: [0, 6, 3], abajo: [0, 4, 2] }[k];
       a[k] = Math.max(lim[0], Math.min(lim[1], (a[k] != null ? a[k] : lim[2]) + +el.dataset.d));
     }),
     buscarPersonas: (el) => {

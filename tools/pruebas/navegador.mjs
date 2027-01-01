@@ -1188,7 +1188,7 @@ async function main() {
   // ── Raíces ──
   const Rz = await dispositivo();
   await Rz.abrir(URL_SUITE);
-  await prueba("Raíces: se empieza por uno mismo, se añade la madre con el formulario y sale en el árbol", () => Rz.js(`
+  await prueba("Raíces: se empieza por uno mismo y, en el árbol en modo Editar, se añade la madre con sus botones", () => Rz.js(`
     await entrar("rosa", "rosa-12345");
     await hasta(() => $("#b-nueva")); $("#b-nueva").click();
     await hasta(() => $("#f-crear")); const c = $("#f-crear"); c.repetir.value = "rosa-12345"; c.requestSubmit();
@@ -1202,15 +1202,23 @@ async function main() {
     (await hasta(() => Q('[data-a="nuevaPersona"][data-yo="1"]'))).click();
     await rellenar({ nombre: "Rosa", apellidos: "Prieto Gil", sexo: "m", nac_fecha: "12 de marzo de 1990" });
     const yo = Al.S.doc.personas[0];
-    W.location.hash = "#persona/" + yo.id;
-    (await hasta(() => Q('[data-a="anadirPariente"][data-rel="madre"]'))).click();
+    W.location.hash = "#arbol/" + yo.id;
+    // En la vista previa no hay botones de editar; en Editar salen alrededor de la persona elegida
+    await hasta(() => Q("#arbol-caja .medallon.foco"));
+    const previa = !Q("#arbol-caja .editor") && Q("#arbol-caja .medallon.foco").dataset.a === "verFicha";
+    (await hasta(() => Q('[data-a="modoArbol"][data-v="editar"]'))).click();
+    (await hasta(() => Q('#arbol-caja .editor [data-a="anadirPariente"][data-rel="madre"]'))).click();
     const ap = (await hasta(() => Q('#hoja form [name="apellidos"]'))).value;
     await rellenar({ nombre: "Pilar", apellidos: "Gil Sanz", nac_fecha: "hacia 1960" });
     const madre = Al.S.doc.personas.find((p) => p.nombre === "Pilar");
-    W.location.hash = "#arbol/" + yo.id;
-    await hasta(() => d.querySelectorAll("#arbol-caja .ficha").length === 2);
-    return Al.S.doc.ajustes.yo === yo.id && yo.nacimiento.fecha === "1990-03-12" && madre.sexo === "m" && madre.nacimiento.fecha === "~1960" && ap === "Gil" &&
-      W.RZ.modelo.parentesco(Al.S.doc, yo.id, madre.id) === "Tu madre" && /Tú/.test(Q("#arbol-caja .ficha.foco").textContent);`));
+    await hasta(() => d.querySelectorAll("#arbol-caja .medallon").length === 2);
+    // Sigue en Editar; al tocar a la madre, el lápiz es el suyo
+    Q('#arbol-caja .medallon[data-id="' + madre.id + '"]').click();
+    const lapiz = await hasta(() => Q('#arbol-caja .editor [data-a="editarPersona"][data-id="' + madre.id + '"]'));
+    const sinMadre = !Q('#arbol-caja .editor [data-rel="madre"]') || Q('#arbol-caja .editor [data-rel="madre"]').dataset.de === madre.id;
+    return previa && !!lapiz && sinMadre && Q("#arbol-caja").classList.contains("editando") &&
+      Al.S.doc.ajustes.yo === yo.id && yo.nacimiento.fecha === "1990-03-12" && madre.sexo === "m" && madre.nacimiento.fecha === "~1960" && ap === "Gil" &&
+      W.RZ.modelo.parentesco(Al.S.doc, yo.id, madre.id) === "Tu madre" && /Tú/.test(Q("#arbol-caja .medallon.foco").textContent);`));
   await prueba("Raíces: se importa un GEDCOM y el árbol, las fotos y los documentos suben cifrados", async () => {
     const r = await Rz.js(`
       const W = marco("raices"), Al = W.RZ.almacen, d = W.document, Q = (s) => d.querySelector(s);
@@ -1227,7 +1235,7 @@ async function main() {
       await hasta(() => Al.S.estado === "ok" && !Al.pendiente() && !W.RZ.adjuntos.hayPendientes(), 30000);
       const api = (r) => fetch("/__dev/api/repos/dev/raices-data-dev/contents/" + r, { headers: { Authorization: "Bearer token-de-prueba" } }).then((x) => x.json());
       const doc = atob((await api("rosa-raices.enc")).content.replace(/\\s/g, "")), img = atob((await api("adjuntos/rosa/" + foto.id + ".enc")).content.replace(/\\s/g, ""));
-      W.location.hash = "#abanico/" + lucia.id; await hasta(() => d.querySelectorAll(".abanico-svg .seg").length >= 9);
+      W.location.hash = "#arbol/" + lucia.id; await hasta(() => d.querySelectorAll("#arbol-caja .medallon").length >= 12);
       return JSON.stringify({ n: Al.S.doc.personas.length, foto: foto.tipo, doc, img });`);
     const o = JSON.parse(r), doc = JSON.parse(o.doc), img = JSON.parse(o.img);
     return o.n === 16 && o.foto === "image/jpeg" && !!doc.salt && !!img.salt && !/Lucía|Martín|personas/.test(o.doc) && !/JFIF/.test(o.img);

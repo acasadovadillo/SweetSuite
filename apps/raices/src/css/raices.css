@@ -1,17 +1,15 @@
 /*
- * Raíces — Lo propio de la app: el árbol, el abanico, las fichas, las listas
+ * Raíces — Lo propio de la app: el árbol, las fichas, las listas
  * de personas, lugares y documentos, y el mapa. Lo común (barra lateral,
  * tarjetas, botones, hojas, ajustes) está en app.css, como en las demás apps.
  */
 :root {
   --hombre: #599cf3;
   --mujer: #f572b4;
-  --linea: #3a3d48;
 }
-:root[data-tema="claro"] { --linea: #c4c6cd; }
 
 /* Más ancho para lo que lo necesita */
-body.vista-arbol main, body.vista-abanico main { max-width: none; }
+body.vista-arbol main { max-width: none; }
 body.vista-persona main, body.vista-documento main, body.vista-lugares main { max-width: 1040px; }
 .cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cabeza .btn svg, .botones .btn svg, .btn svg { width: 17px; height: 17px; margin-right: 6px; flex: none; }
@@ -57,35 +55,18 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .lienzo { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .lienzo.animado { transition: transform .3s ease; }
 .lineas { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.lineas path { fill: none; stroke: var(--linea); stroke-width: 1.6; stroke-linejoin: round; }
 .tarjetas { position: absolute; left: 0; top: 0; }
-.ficha { position: absolute; width: 172px; height: 66px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px;
-  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; color: var(--texto); font: inherit; text-align: left; cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .15); transition: border-color .15s, box-shadow .15s; }
-.ficha::before { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--icono); }
-.ficha.sexo-h::before { background: var(--hombre); }
-.ficha.sexo-m::before { background: var(--mujer); }
-.ficha:hover { border-color: var(--acento-linea); }
-.ficha:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-.ficha.foco { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave), 0 6px 20px rgba(0, 0, 0, .25); }
-.ficha.fallecida .foto { filter: grayscale(.6); }
-.ficha.hermano, .ficha.pareja { background: color-mix(in srgb, var(--tarjeta) 80%, var(--fondo)); }
-.ficha-texto { display: flex; flex-direction: column; min-width: 0; }
-.ficha-texto b { font-size: 13.5px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ficha-texto small { font-size: 12px; color: var(--suave); font-variant-numeric: tabular-nums; }
-.ficha-mas { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
-  font-style: normal; font-size: 13px; font-weight: 700; line-height: 1; background: var(--acento); color: var(--acento-texto); }
-/* ── El árbol como tapiz ──
+/* ── El árbol, como un tapiz ──
    Como los árboles genealógicos bordados de antes: el fondo, un paño verde
    tejido; las ramas, hilo crema con hojas; cada persona, un retrato en un
    medallón con su nombre en una cinta de pergamino. Es igual en los dos temas. */
-.arbol-caja.tapiz {
+.arbol-caja {
   --paño: #16281e; --hilo: #d9cba3; --hilo-luz: #f1e8cc; --hilo-oscuro: #9c8c62; --oro: #c9a55a; --oro-luz: #e6c97f;
   --pergamino: #e8dab5; --pergamino-2: #d4c193; --tinta-tapiz: #36230f; --tinta-suave: #6a4d2b;
   --letra-tapiz: "IM Fell English SC", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   background: var(--paño); border-color: #0b150f; }
 /* El marco: un borde de hilo de oro por dentro y las esquinas en sombra */
-.arbol-caja.tapiz::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 1;
+.arbol-caja::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 1;
   box-shadow: inset 0 0 0 5px #0f1d15, inset 0 0 0 6px rgba(201, 165, 90, .55), inset 0 0 0 9px #0f1d15, inset 0 0 0 10px rgba(201, 165, 90, .3);
   background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, .42)); }
 /* El paño: trama y urdimbre finas, y manchas de tinte desigual */
@@ -110,10 +91,8 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .tapiz .lineas .fondo-hojas use { fill: #1f3828; stroke: none; }
 
 /* Cada persona: el medallón arriba y la cinta debajo */
-.ficha.medallon { width: 150px; height: 112px; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; padding: 0;
-  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--tinta-tapiz); }
-.ficha.medallon::before { display: none; }
-.ficha.medallon:hover, .ficha.medallon.foco { border: 0; box-shadow: none; }
+.ficha.medallon { position: absolute; width: 150px; height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; padding: 0;
+  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--tinta-tapiz); font: inherit; text-align: center; cursor: pointer; }
 .ficha.medallon:focus-visible { outline: 2px solid var(--oro-luz); outline-offset: 4px; border-radius: 10px; }
 .medallon .marco { position: relative; z-index: 1; width: 64px; height: 74px; border-radius: 50%; padding: 4px; flex: none;
   background: linear-gradient(160deg, var(--oro-luz), var(--oro) 45%, #8a6a2c);
@@ -144,7 +123,8 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .medallon.foco .marco { transform: scale(1.1); background: linear-gradient(160deg, #f6dd98, var(--oro-luz) 45%, #a88133);
   box-shadow: 0 0 0 1.5px #2a1f0c, 0 0 0 5px rgba(230, 201, 127, .25), 0 0 26px rgba(230, 201, 127, .5), 0 3px 8px rgba(0, 0, 0, .55); }
 .medallon.foco .cinta b { font-size: 14.5px; }
-.medallon .ficha-mas { top: -10px; z-index: 2; background: var(--oro-luz); color: var(--tinta-tapiz); box-shadow: 0 0 0 1.5px #2a1f0c; font-family: Georgia, serif; }
+.medallon .ficha-mas { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 13px; font-weight: 700; line-height: 1; background: var(--oro-luz); color: var(--tinta-tapiz); box-shadow: 0 0 0 1.5px #2a1f0c; font-family: Georgia, serif; }
 /* El lema de arriba, en una cinta grande */
 .tapiz-lema { position: absolute; transform: translateX(-50%); pointer-events: none; }
 .tapiz-lema span { display: block; padding: 14px 58px 12px; white-space: nowrap; font-family: var(--letra-tapiz); font-size: 30px; letter-spacing: .06em; color: var(--tinta-tapiz);
@@ -156,40 +136,45 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .tapiz-lema::before { right: 100%; margin-right: 8px; }
 .tapiz-lema::after { left: 100%; margin-left: 8px; }
 /* Los botones de acercar, del mismo paño */
-.arbol-caja.tapiz + .arbol-zoom > .icono { background: #13231a; border-color: rgba(201, 165, 90, .45); color: var(--oro-luz, #e6c97f); }
-.arbol-caja.tapiz + .arbol-zoom > .icono svg { stroke: #e6c97f; }
+.arbol-caja + .arbol-zoom > .icono { background: #13231a; border-color: rgba(201, 165, 90, .45); color: #e6c97f; }
+.arbol-caja + .arbol-zoom > .icono svg { stroke: #e6c97f; }
+
+/* ── Editar desde el árbol ──
+   La persona elegida lleva un anillo de oro a trazos; a su alrededor, los
+   botones (sobre el lienzo, a su tamaño aunque el árbol esté alejado). */
+.modo-arbol button { display: inline-flex; align-items: center; gap: 6px; }
+.modo-arbol svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.arbol-caja.editando { border-color: rgba(230, 201, 127, .6); }
+.medallon.elegido .marco { outline: 2px dashed var(--oro-luz); outline-offset: 6px; }
+/* Los demás, algo apagados: así se ve a quién se edita y qué botones son suyos */
+.editando .medallon:not(.elegido) { opacity: .5; transition: opacity .15s; }
+.editando .medallon:not(.elegido):hover { opacity: .85; }
+.ed-aviso { position: absolute; left: 16px; top: 14px; z-index: 2; margin: 0; padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  background: rgba(10, 20, 14, .82); border: 1px solid rgba(230, 201, 127, .45); color: #efe2bd; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.editor { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.editor.animado > * { transition: left .3s ease, top .3s ease; }
+.editor > *, .ed-grupo > * { pointer-events: auto; }
+.ed-grupo { position: absolute; display: flex; gap: 6px; pointer-events: none; }
+.ed-arriba { transform: translate(-50%, -100%); }
+.ed-abajo { transform: translate(-50%, 0); }
+.ed-mas { position: absolute; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 8px; border-radius: 999px; white-space: nowrap;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: #f3e9cc; background: #14251b; border: 1.5px solid var(--oro);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .5); transition: background .15s, transform .15s; }
+.ed-grupo .ed-mas { position: static; }
+.ed-mas svg, .ed-icono svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ed-mas:hover { background: #1f3a2a; }
+.ed-mas:focus-visible, .ed-icono:focus-visible { outline: 2px solid var(--oro-luz); outline-offset: 2px; }
+.ed-izq { transform: translate(-100%, -50%); }
+.ed-der { transform: translate(0, -50%); }
+.ed-icono { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: var(--tinta-tapiz); background: linear-gradient(160deg, #f6dd98, var(--oro-luz) 50%, var(--oro)); border: 1.5px solid #2a1f0c; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
+.ed-icono:hover { filter: brightness(1.08); }
+.ed-centro { color: #f3e9cc; background: #14251b; border-color: var(--oro); }
+@media (pointer: coarse) { .ed-mas { height: 36px; font-size: 14px; } .ed-icono { width: 38px; height: 38px; } }
 .arbol-zoom { position: relative; height: 0; }
 .arbol-zoom { display: flex; justify-content: flex-end; }
 .arbol-zoom > .icono { position: relative; top: -92px; right: 10px; margin-left: 6px; width: 36px; height: 36px; background: var(--tarjeta); border: 1px solid var(--borde); }
 .arbol-ayuda { margin-top: 10px; }
-
-/* ── El abanico ── */
-.abanico-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.leyenda { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--suave); flex-wrap: wrap; }
-.leyenda i { width: 12px; height: 12px; border-radius: 3px; margin-left: 8px; }
-.leyenda i.paterna { background: color-mix(in srgb, var(--hombre) 45%, var(--tarjeta)); }
-.leyenda i.materna { background: color-mix(in srgb, var(--mujer) 45%, var(--tarjeta)); }
-.leyenda i.hueco { border: 1.5px dashed var(--icono); }
-.abanico { display: flex; justify-content: center; }
-.abanico-svg { width: 100%; max-width: 860px; height: auto; font-family: var(--fuente); user-select: none; }
-.abanico-svg path { stroke: var(--fondo); stroke-width: 1.2; cursor: pointer; transition: filter .15s; }
-.abanico-svg path:hover { filter: brightness(1.15); }
-.abanico-svg .seg.paterna { fill: color-mix(in srgb, var(--hombre) 42%, var(--tarjeta)); }
-.abanico-svg .seg.materna { fill: color-mix(in srgb, var(--mujer) 42%, var(--tarjeta)); }
-.abanico-svg .seg.g1 { filter: saturate(.92); }
-.abanico-svg .seg.g2.paterna { fill: color-mix(in srgb, var(--hombre) 32%, var(--tarjeta)); }
-.abanico-svg .seg.g2.materna { fill: color-mix(in srgb, var(--mujer) 32%, var(--tarjeta)); }
-.abanico-svg .seg.g3.paterna, .abanico-svg .seg.g4.paterna { fill: color-mix(in srgb, var(--hombre) 24%, var(--tarjeta)); }
-.abanico-svg .seg.g3.materna, .abanico-svg .seg.g4.materna { fill: color-mix(in srgb, var(--mujer) 24%, var(--tarjeta)); }
-.abanico-svg .hueco { fill: transparent; stroke: var(--icono); stroke-dasharray: 4 3; stroke-width: 1.2; }
-.abanico-svg .hueco:hover { fill: var(--acento-suave); stroke: var(--acento); }
-.abanico-svg text { stroke: none; fill: var(--texto); text-anchor: middle; dominant-baseline: middle; pointer-events: none; font-size: 11.5px; font-weight: 600; }
-.abanico-svg text .anos { fill: var(--texto-medio); font-size: 10px; font-weight: 500; }
-.abanico-svg text.fino { font-size: 9.5px; font-weight: 500; }
-.abanico-svg text.mas { fill: var(--icono); font-size: 18px; font-weight: 400; }
-.abanico-svg .centro { fill: var(--acento-suave); stroke: var(--acento); stroke-width: 2; cursor: pointer; }
-.abanico-svg .centro-texto { font-size: 13px; fill: var(--texto); }
-.abanico-svg .centro-texto .anos { font-size: 10.5px; }
 
 /* ── Listas de personas, documentos y lugares ── */
 .lista-cab { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }

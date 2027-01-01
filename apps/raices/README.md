@@ -5,15 +5,20 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
 
 - **Árbol:** la persona en el centro, sus antepasados arriba (hasta 6
   generaciones) y sus descendientes abajo (hasta 4), con sus parejas y sus
-  hermanos. Se arrastra, se acerca con la rueda o con dos dedos, y al tocar a
-  alguien pasa al centro.
+  hermanos. Se arrastra y se acerca con la rueda o con dos dedos.
   Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
   hojas, cada persona en un medallón dorado con su nombre en una cinta de
-  pergamino y el lema «Familia …» arriba) o, si se prefiere, con tarjetas
-  sencillas: se elige en Ajustes › Apariencia.
-- **Abanico:** los antepasados en semicírculo, la rama paterna a la izquierda y
-  la materna a la derecha. Los huecos punteados son los que faltan, y al
-  tocarlos se añaden.
+  pergamino y el lema «Familia …» arriba).
+  Tiene dos modos:
+  - **Vista previa:** al tocar a alguien pasa al centro; si ya lo está, se abre
+    su ficha.
+  - **Editar:** el árbol se edita desde el propio dibujo. Al tocar a alguien se
+    elige (con un anillo de oro a trazos) y a su alrededor salen los botones:
+    «+ Padre» y «+ Madre» arriba (si faltan), «+ Hermano/a» a la izquierda,
+    «+ Pareja» a la derecha, «+ Hijo/a» debajo, el lápiz para editarlo y, si no
+    es la persona del centro, el botón para ponerla en el centro. Los botones
+    van encima del lienzo, a su tamaño, aunque el árbol esté alejado, y si la
+    persona queda en un borde el árbol se mueve para que se vean.
 - **Personas:** buscador, orden por apellidos, nacimiento o nombre, y cada
   ficha con sus datos, su vida en una línea de tiempo, sus documentos y su
   familia. El parentesco sale en español («tu tía abuela», «tu primo segundo»).
@@ -35,7 +40,7 @@ Las fechas se escriben como se dicen («12 de marzo de 1890», «hacia 1890»,
 | `src/js/modelo.js` | Personas y familias: padres, parejas, hijos, hermanos y el parentesco (sin pantalla) |
 | `src/js/gedcom.js` | Importar y exportar GEDCOM |
 | `src/js/adjuntos.js` | Las fotos y los documentos: cifrados, en IndexedDB y en el repositorio |
-| `src/js/arbol.js`, `abanico.js`, `mapa.js` | Los dibujos: el árbol, el abanico y el mapa |
+| `src/js/arbol.js`, `mapa.js` | Los dibujos: el árbol (con el modo Editar) y el mapa |
 | `src/js/vistas.js`, `editar.js` | Las páginas y los formularios |
 
 Lo demás (`almacen`, `cripto`, `github`, `tema`, `ui`, `suite-puente`) es lo

@@ -353,7 +353,7 @@
     });
   };
 
-  // ── Elegir a una persona (para el árbol y el abanico) ──
+  // ── Elegir a una persona (para el árbol) ──
   RZ.acc.elegirPersona = (el) => {
     const d = S.doc, ir = el.dataset.ir || "arbol";
     const todos = d.personas.slice().sort((a, b) => M.nombre(a).localeCompare(M.nombre(b), "es"));

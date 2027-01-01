@@ -4,7 +4,7 @@
  * La entrada es la de SweetSuite: Raíces arranca ya con la cuenta abierta,
  * con el secreto que le da SweetSuite (suite-puente.js).
  *
- * Las vistas se eligen por el hash: #arbol/<id>, #abanico/<id>, #personas,
+ * Las vistas se eligen por el hash: #arbol/<id>, #personas,
  * #persona/<id>, #lugares, #documentos, #documento/<id> y #ajustes/<pestaña>.
  */
 (function () {
@@ -148,16 +148,7 @@
           <label class="muestra ${propio ? "elegida" : ""}" style="--c:${actual}" title="Personalizado">${ICONO_PIPETA}
             <input type="color" value="${actual}" data-on="ajAcentoPrevio" data-cambio="ajAcentoPropio" aria-label="Color personalizado"></label>
         </div></div>
-        <p class="nota">${propio ? "Color personalizado " + esc(actual) : esc(elegido.nombre) + (actual === RZ.tema.PREDETERMINADO ? " (el de siempre)" : "")} · Guardado en tu perfil cifrado — te acompaña en todos tus dispositivos.</p>
-        <h2>El árbol</h2>
-        <p class="seccion-desc">Cómo se dibuja el árbol.</p>
-        <div class="tarjeta filas">
-          ${fila("Estilo", "Como un tapiz bordado antiguo, o con tarjetas sencillas.",
-            `<div class="segmentado" role="radiogroup" aria-label="Estilo del árbol">${[["tapiz", "Tapiz antiguo"], ["moderno", "Moderno"]].map(([k, t]) => {
-              const si = (S.doc.ajustes.estiloArbol || "tapiz") === k;
-              return `<button type="button" class="${si ? "activo" : ""}" data-a="ajEstiloArbol" data-v="${k}" role="radio" aria-checked="${si}">${t}</button>`;
-            }).join("")}</div>`)}
-        </div>`;
+        <p class="nota">${propio ? "Color personalizado " + esc(actual) : esc(elegido.nombre) + (actual === RZ.tema.PREDETERMINADO ? " (el de siempre)" : "")} · Guardado en tu perfil cifrado — te acompaña en todos tus dispositivos.</p>`;
     },
 
     gedcom() {
@@ -233,7 +224,6 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
-    ajEstiloArbol: (el) => A.cambiarAjustes((a) => { a.estiloArbol = el.dataset.v === "moderno" ? "moderno" : "tapiz"; }),
     ajAcento: (el) => { RZ.tema.aplicar(el.dataset.c); A.cambiarAjustes((a) => { a.acento = el.dataset.c; }); },
     // Mientras se arrastra en el selector de color solo se pinta; al soltar, se guarda
     ajAcentoPrevio: (el) => { if (RZ.tema.valido(el.value)) RZ.tema.aplicar(el.value); },
