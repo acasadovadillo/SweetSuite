@@ -3,20 +3,26 @@
 El **árbol genealógico** de la familia. Vive dentro de SweetSuite
 (`?app=raices`) y usa su cuenta.
 
-- **Árbol:** la persona en el centro, sus antepasados arriba (hasta 6
-  generaciones) y sus descendientes abajo (hasta 4), con sus parejas y sus
-  hermanos. Se arrastra y se acerca con la rueda o con dos dedos.
+- **Árbol:** salen **todas las personas**, aunque solo tengan el nombre, y el
+  árbol está siempre entero y es siempre el mismo: se dibuja desde uno mismo
+  (o, si aún no se ha dicho quién es, desde la primera persona) y no cambia
+  toques a quien toques. En el centro, uno mismo con sus antepasados arriba y sus descendientes
+  abajo, con sus parejas y sus hermanos (y los hijos de estos); alrededor, en
+  la fila que le toca a cada uno, los demás: tíos y primos, familia política,
+  otras parejas… Los que aún no tienen parentesco con nadie van abajo del todo,
+  bajo la cinta «Sin enlazar todavía», y se enlazan desde el modo Editar
+  (en «¿Quién?» se elige a alguien que ya está). Se arrastra y se acerca con la
+  rueda o con dos dedos.
   Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
   hojas, cada persona en un medallón dorado con su nombre en una cinta de
   pergamino y el lema «Familia …» arriba).
   Tiene dos modos:
-  - **Vista previa:** al tocar a alguien pasa al centro; si ya lo está, se abre
-    su ficha.
+  - **Vista previa:** al tocar a alguien se marca (brilla y sale arriba, y la
+    vista va hasta él si no se ve); si ya lo está, se abre su ficha.
   - **Editar:** el árbol se edita desde el propio dibujo. Al tocar a alguien se
     elige (con un anillo de oro a trazos) y a su alrededor salen los botones:
     «+ Padre» y «+ Madre» arriba (si faltan), «+ Hermano/a» a la izquierda,
-    «+ Pareja» a la derecha, «+ Hijo/a» debajo, el lápiz para editarlo y, si no
-    es la persona del centro, el botón para ponerla en el centro. Los botones
+    «+ Pareja» a la derecha, «+ Hijo/a» debajo, y el lápiz para editarlo. Los botones
     van encima del lienzo, a su tamaño, aunque el árbol esté alejado, y si la
     persona queda en un borde el árbol se mueve para que se vean.
 - **Personas:** buscador, orden por apellidos, nacimiento o nombre, y cada

@@ -1219,7 +1219,7 @@ async function main() {
     return previa && !!lapiz && sinMadre && Q("#arbol-caja").classList.contains("editando") &&
       Al.S.doc.ajustes.yo === yo.id && yo.nacimiento.fecha === "1990-03-12" && madre.sexo === "m" && madre.nacimiento.fecha === "~1960" && ap === "Gil" &&
       W.RZ.modelo.parentesco(Al.S.doc, yo.id, madre.id) === "Tu madre" && /Tú/.test(Q("#arbol-caja .medallon.foco").textContent);`));
-  await prueba("Raíces: se importa un GEDCOM y el árbol, las fotos y los documentos suben cifrados", async () => {
+  await prueba("Raíces: se importa un GEDCOM, el árbol sale entero y fijo, y las fotos y los documentos suben cifrados", async () => {
     const r = await Rz.js(`
       const W = marco("raices"), Al = W.RZ.almacen, d = W.document, Q = (s) => d.querySelector(s);
       const ged = new W.File([${JSON.stringify(readFileSync(join(RAIZ, "tools/pruebas/ejemplo-raices.ged"), "utf8"))}], "familia.ged", { type: "text/plain" });
@@ -1235,10 +1235,19 @@ async function main() {
       await hasta(() => Al.S.estado === "ok" && !Al.pendiente() && !W.RZ.adjuntos.hayPendientes(), 30000);
       const api = (r) => fetch("/__dev/api/repos/dev/raices-data-dev/contents/" + r, { headers: { Authorization: "Bearer token-de-prueba" } }).then((x) => x.json());
       const doc = atob((await api("rosa-raices.enc")).content.replace(/\\s/g, "")), img = atob((await api("adjuntos/rosa/" + foto.id + ".enc")).content.replace(/\\s/g, ""));
-      W.location.hash = "#arbol/" + lucia.id; await hasta(() => d.querySelectorAll("#arbol-caja .medallon").length >= 12);
-      return JSON.stringify({ n: Al.S.doc.personas.length, foto: foto.tipo, doc, img });`);
+      W.location.hash = "#arbol/" + lucia.id; await hasta(() => d.querySelectorAll("#arbol-caja .medallon").length === Al.S.doc.personas.length);
+      // Al tocar a otra persona, el árbol no cambia: solo se marca y la vista va hasta ella
+      const sitio = () => [...d.querySelectorAll("#arbol-caja .medallon")].map((b) => b.dataset.id + "@" + b.style.left + "," + b.style.top).sort().join("|");
+      // (la prueba de antes lo dejó en Editar: se vuelve a la vista previa)
+      Q('[data-a="modoArbol"][data-v="ver"]').click();
+      await hasta(() => !Q("#arbol-caja.editando") && d.querySelectorAll("#arbol-caja .medallon").length === Al.S.doc.personas.length);
+      const antes = sitio(), juan = Al.S.doc.personas.find((p) => p.nombre === "Juan");
+      Q('#arbol-caja .medallon[data-id="' + juan.id + '"]').click();
+      await hasta(() => Q("#arbol-caja .medallon.foco") && Q("#arbol-caja .medallon.foco").dataset.id === juan.id);
+      const fijo = sitio() === antes && d.querySelectorAll("#arbol-caja .medallon").length === Al.S.doc.personas.length;
+      return JSON.stringify({ n: Al.S.doc.personas.length, foto: foto.tipo, doc, img, fijo });`);
     const o = JSON.parse(r), doc = JSON.parse(o.doc), img = JSON.parse(o.img);
-    return o.n === 16 && o.foto === "image/jpeg" && !!doc.salt && !!img.salt && !/Lucía|Martín|personas/.test(o.doc) && !/JFIF/.test(o.img);
+    return o.fijo && o.n === 16 && o.foto === "image/jpeg" && !!doc.salt && !!img.salt && !/Lucía|Martín|personas/.test(o.doc) && !/JFIF/.test(o.img);
   });
 
   // ── Ecom: una tienda de dos (una empresa con dos representantes) ──

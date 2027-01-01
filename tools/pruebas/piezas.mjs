@@ -487,6 +487,36 @@ await prueba("el árbol: ningún medallón pisa a otro, todos cuelgan de una ram
   return true;
 });
 
+await prueba("el árbol con todos: salen tíos, primos, parejas de los hermanos y los sueltos, sin pisarse y sin repetir a nadie", () => {
+  const d = RZG.leer(leer("tools/pruebas/ejemplo-raices.ged")), RM = crz.RZ.modelo, por = (n) => d.personas.find((p) => p.nombre === n).id;
+  const np = (nombre, sexo) => RM.nuevaPersona(d, { nombre, apellidos: "", sexo }).id;
+  const luis = np("Luis", "h"); RM.ponerHermano(d, por("Antonio"), luis);
+  const rosario = np("Rosario", "m"); RM.ponerPareja(d, luis, rosario);
+  RM.ponerHijo(d, luis, np("Marcos", "h"));
+  const ana = np("Ana", "m"); RM.ponerPareja(d, por("Pablo"), ana);
+  RM.ponerHijo(d, por("Pablo"), np("Nora", "m"));
+  // Otra pareja de un bisabuelo, con un hijo; y dos sin parentesco, solo con el nombre
+  const otra = np("Dolores", "m"); RM.ponerPareja(d, por("Juan"), otra);
+  RM.ponerHijo(d, otra, np("Ramón", "h"));
+  np("Tomás", ""); np("Aurora", "");
+  const r = crz.RZ.arbol.disponer(d, por("Lucía"), { todos: true });
+  const ids = r.tarjetas.map((t) => t.id);
+  if (new Set(ids).size !== ids.length) throw new Error("hay alguien repetido");
+  const faltan = d.personas.filter((p) => !ids.includes(p.id)).map((p) => p.nombre);
+  if (faltan.length) throw new Error("faltan: " + faltan.join(", "));
+  const W = crz.RZ.arbol.W;
+  for (let i = 0; i < r.tarjetas.length; i++) for (let j = i + 1; j < r.tarjetas.length; j++) {
+    const a = r.tarjetas[i], b = r.tarjetas[j];
+    if (a.y === b.y && Math.abs(a.x - b.x) < W) throw new Error("se pisan " + a.id + " y " + b.id);
+  }
+  // El tío en la fila del padre, el primo en la de Lucía; los sueltos, abajo del todo con su cinta
+  const fila = (n) => r.tarjetas.find((t) => t.id === por(n)).y;
+  const abajo = Math.max(...r.tarjetas.filter((t) => ![por("Tomás"), por("Aurora")].includes(t.id)).map((t) => t.y));
+  return fila("Luis") === fila("Antonio") && fila("Marcos") === fila("Lucía") && fila("Nora") === fila("Elena") &&
+    fila("Tomás") > abajo && fila("Aurora") > abajo && !!r.sueltos && r.sueltos.n === 2 &&
+    RM.parentesco(d, por("Lucía"), por("Marcos")) === "Tu primo hermano";
+});
+
 // ── Friki: los nombres y las imágenes ──────────────────────────────────────
 console.log("\nFriki: los nombres de las wikis y las imágenes que se dejan pasar");
 const cfk = contexto({ FK: {}, URLSearchParams, AbortController });

@@ -131,7 +131,12 @@
     if (a === 1 && b === 1) return g("Tu hermano", "Tu hermana", "Tu hermano o hermana");
     if (b === 1) return a === 2 ? g("Tu tío", "Tu tía", "Tu tío o tía") : g("Tu tío " + bis(a - 3) + "abuelo", "Tu tía " + bis(a - 3) + "abuela", "Tu tío o tía " + bis(a - 3) + "abuelos");
     if (a === 1) return b === 2 ? g("Tu sobrino", "Tu sobrina", "Tu sobrino o sobrina") : g("Tu sobrino " + bis(b - 3) + "nieto", "Tu sobrina " + bis(b - 3) + "nieta", "Tu sobrino o sobrina " + bis(b - 3) + "nietos");
-    if (a === b) { const grado = ["hermano", "segundo", "tercero", "cuarto"][a - 2]; return grado ? g("Tu primo " + grado, "Tu prima " + (grado === "hermano" ? "hermana" : grado.replace(/o$/, "a")), "Tu primo o prima " + grado) : "Pariente lejano"; }
+    if (a === b) {
+      const grado = ["hermano", "segundo", "tercero", "cuarto"][a - 2];
+      if (!grado) return "Pariente lejano";
+      const primo = "Tu primo " + grado, prima = "Tu prima " + (grado === "hermano" ? "hermana" : grado.replace(/o$/, "a"));
+      return g(primo, prima, primo + " o " + prima.slice(3));
+    }
     return "Pariente lejano";
   }
 

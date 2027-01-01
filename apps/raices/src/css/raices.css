@@ -132,6 +132,11 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
     repeating-linear-gradient(90deg, rgba(90, 60, 20, .06) 0 1px, transparent 1px 3px),
     linear-gradient(180deg, var(--pergamino) 0%, #f3e8ca 35%, var(--pergamino-2) 100%);
   clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
+/* Los que aún no tienen parentesco con nadie: su propia cinta, más pequeña */
+.tapiz-sueltos { position: absolute; transform: translateX(-50%); pointer-events: none; text-align: center; }
+.tapiz-sueltos span { display: inline-block; padding: 7px 34px 6px; white-space: nowrap; font-family: var(--letra-tapiz); font-size: 19px; letter-spacing: .05em; color: var(--tinta-tapiz);
+  background: linear-gradient(180deg, #f3e6c4, #e2cf9f); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); }
+.tapiz-sueltos small { display: block; margin-top: 6px; font-family: "IM Fell English", Georgia, serif; font-style: italic; font-size: 13.5px; color: #efe2bd; white-space: nowrap; }
 .tapiz-lema::before, .tapiz-lema::after { content: ""; position: absolute; top: 50%; width: 46px; height: 2px; background: var(--oro); }
 .tapiz-lema::before { right: 100%; margin-right: 8px; }
 .tapiz-lema::after { left: 100%; margin-left: 8px; }
@@ -169,7 +174,6 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .ed-icono { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   color: var(--tinta-tapiz); background: linear-gradient(160deg, #f6dd98, var(--oro-luz) 50%, var(--oro)); border: 1.5px solid #2a1f0c; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
 .ed-icono:hover { filter: brightness(1.08); }
-.ed-centro { color: #f3e9cc; background: #14251b; border-color: var(--oro); }
 @media (pointer: coarse) { .ed-mas { height: 36px; font-size: 14px; } .ed-icono { width: 38px; height: 38px; } }
 .arbol-zoom { position: relative; height: 0; }
 .arbol-zoom { display: flex; justify-content: flex-end; }

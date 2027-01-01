@@ -1,10 +1,11 @@
 /*
- * Raíces — El árbol: tarjetas unidas por líneas, alrededor de una persona.
+ * Raíces — El árbol: todas las personas, alrededor de una.
  *
  * Arriba, sus antepasados (padres, abuelos, bisabuelos…), cada pareja
  * centrada sobre su hijo; en su fila, sus hermanos por orden de nacimiento y
  * sus parejas; abajo, sus descendientes, cada uno con su pareja y sus hijos.
- * Cuántas generaciones se ven hacia arriba y hacia abajo se elige en la barra.
+ * Alrededor, todos los demás (tíos, primos, familia política…), y abajo del
+ * todo los que aún no tienen parentesco con nadie: no se queda nadie fuera.
  *
  * Se calcula en dos pasos: primero el ancho que necesita cada rama (para que
  * ninguna se monte encima de otra) y luego dónde va cada persona. Se pinta
@@ -30,19 +31,66 @@
   const MED_Y = 37, MED_R = 37;
 
   // ── La disposición ──
-  // Devuelve { tarjetas: [{ id, x, y, foco, mas }], ramas: [curva], nudos: [punto], caja: { x0, y0, x1, y1 } }
+  // Devuelve { tarjetas: [{ id, x, y, foco, mas }], ramas: [curva], nudos: [punto], sueltos, caja: { x0, y0, x1, y1 } }
   // Cada rama es una curva [x0 y0 c1x c1y c2x c2y x1 y1]; los nudos, donde se une una pareja.
-  function disponer(d, focoId, { arriba = 3, abajo = 2 } = {}) {
+  //
+  // Primero va el «núcleo»: la persona del centro con sus antepasados, sus
+  // hermanos y sus descendientes (cada uno con sus parejas y sus hijos). Con
+  // «todos», después se cuelga a todos los demás, para que no quede nadie
+  // fuera: los tíos y los primos, las familias políticas, las otras parejas…
+  // Cada grupo que falta se coloca en la fila que le toca, por fuera de lo que
+  // ya está puesto (a la izquierda lo de la rama paterna, a la derecha lo de la
+  // materna), con una rama hasta su pariente. Los que no tienen ningún
+  // parentesco con nadie del árbol van abajo del todo, «sin enlazar todavía».
+
+  // Una rama que baja de (x0, y0) a (x1, y1) en curva; recta, se mece un poco
+  function bajar(ramas, x0, y0, x1, y1) {
+    const dy = y1 - y0, s = Math.abs(x1 - x0) < 1 ? 9 : 0;
+    ramas.push([x0, y0, x0 + s, y0 + dy * 0.6, x1 - s, y1 - dy * 0.6, x1, y1]);
+  }
+  // Una rama de lado a lado (la de una pareja), algo arqueada; «alto», cuánto sube
+  const cruzar = (ramas, x0, x1, y, alto = 12) => ramas.push([x0, y, x0 + (x1 - x0) / 3, y - alto, x0 + (2 * (x1 - x0)) / 3, y - alto, x1, y]);
+
+  // Dónde ocupa cada fila un grupo de tarjetas: y → [x mínima, x máxima]
+  function perfil(ts) {
+    const m = new Map();
+    ts.forEach((t) => { const e = m.get(t.y); if (!e) m.set(t.y, [t.x, t.x + W]); else { e[0] = Math.min(e[0], t.x); e[1] = Math.max(e[1], t.x + W); } });
+    return m;
+  }
+  function mover(g, dx, dy = 0) {
+    g.tarjetas.forEach((t) => { t.x += dx; t.y += dy; });
+    g.ramas.forEach((r) => { for (let i = 0; i < 8; i += 2) { r[i] += dx; r[i + 1] += dy; } });
+    g.nudos.forEach((n) => { n[0] += dx; n[1] += dy; });
+    if (g.enlace) { g.enlace.x += dx; g.enlace.y += dy; }
+  }
+  // Junta el grupo «g» con lo ya puesto («a»), a la izquierda (lado < 0) o a la
+  // derecha: lo más cerca posible de dx0 sin pisar nada en ninguna fila
+  function pegar(a, g, lado, dx0) {
+    const pa = perfil(a.tarjetas);
+    let dx = dx0;
+    perfil(g.tarjetas).forEach(([x0, x1], y) => {
+      const e = pa.get(y);
+      if (e) dx = lado < 0 ? Math.min(dx, e[0] - GX - x1) : Math.max(dx, e[1] + GX - x0);
+    });
+    if (!isFinite(dx)) dx = 0;
+    mover(g, dx);
+    a.tarjetas.push(...g.tarjetas); a.ramas.push(...g.ramas); a.nudos.push(...g.nudos);
+    return dx;
+  }
+  // De dónde sale la rama de los hijos de la familia «f»: del nudo de la
+  // pareja si están los dos juntos, o de debajo del padre o la madre que esté
+  function salida(f, ts) {
+    const cs = f.conyuges.map((c) => c && ts.find((t) => t.id === c)).filter(Boolean);
+    if (!cs.length) return null;
+    if (cs.length === 2 && cs[0].y === cs[1].y && Math.abs(cs[0].x - cs[1].x) <= W + GX + 1) return [(cs[0].x + cs[1].x) / 2 + W / 2, cs[0].y + H / 2 - 9];
+    return [cs[0].x + W / 2, cs[0].y + H - 4];
+  }
+
+  // El núcleo: la persona, sus antepasados, sus hermanos y sus descendientes.
+  // «enlace» es el punto de arriba por el que se le puede colgar de su familia.
+  function nucleo(d, focoId, arriba, abajo) {
     const tarjetas = [], ramas = [], nudos = [];
-    // Una rama que baja de (x0, y0) a (x1, y1) en curva; recta, se mece un poco
-    const bajar = (x0, y0, x1, y1) => {
-      const dy = y1 - y0, s = Math.abs(x1 - x0) < 1 ? 9 : 0;
-      ramas.push([x0, y0, x0 + s, y0 + dy * 0.6, x1 - s, y1 - dy * 0.6, x1, y1]);
-    };
-    // Una rama de lado a lado (la de una pareja), algo arqueada
-    const cruzar = (x0, x1, y) => ramas.push([x0, y, x0 + (x1 - x0) / 3, y - 12, x0 + (2 * (x1 - x0)) / 3, y - 12, x1, y]);
-    const yaPuesta = new Set();
-    const poner = (id, x, y, extra) => { tarjetas.push(Object.assign({ id, x, y }, extra || {})); yaPuesta.add(id + "@" + x + "," + y); };
+    const poner = (id, x, y, extra) => { tarjetas.push(Object.assign({ id, x, y }, extra || {})); };
 
     // Antepasados: el ancho de cada rama
     function rama(id, nivel) {
@@ -59,27 +107,22 @@
       const y = -nivel * FILA;
       poner(r.id, cx - W / 2, y, { mas: r.mas });
       if (!r.p && !r.m) return;
-      const yHijo = y, total = (r.p ? r.p.ancho : 0) + (r.p && r.m ? GX : 0) + (r.m ? r.m.ancho : 0);
+      const total = (r.p ? r.p.ancho : 0) + (r.p && r.m ? GX : 0) + (r.m ? r.m.ancho : 0);
       let x = cx - total / 2;
       const cxs = [];
       if (r.p) { cxs.push(x + r.p.ancho / 2); colocarRama(r.p, x + r.p.ancho / 2, nivel + 1); x += r.p.ancho + GX; }
       if (r.m) { cxs.push(x + r.m.ancho / 2); colocarRama(r.m, x + r.m.ancho / 2, nivel + 1); }
-      unirPadres(cxs, -(nivel + 1) * FILA, [cx], yHijo);
+      unirPadres(cxs, -(nivel + 1) * FILA, [cx], y);
     }
     // La pareja de arriba (o el padre solo) con sus hijos de abajo
     function unirPadres(cxsPadres, yPadres, cxsHijos, yHijos) {
       const medio = yPadres + H / 2;
-      let xBaja;
       if (cxsPadres.length === 2) {
-        const [a, b] = cxsPadres;
-        xBaja = (a + b) / 2;
-        cruzar(a + W / 2 - 4, b - W / 2 + 4, medio);
+        const [a, b] = cxsPadres, xBaja = (a + b) / 2;
+        cruzar(ramas, a + W / 2 - 4, b - W / 2 + 4, medio);
         nudos.push([xBaja, medio - 9]);
-        cxsHijos.forEach((x) => bajar(xBaja, medio - 9, x, yHijos));
-      } else {
-        xBaja = cxsPadres[0];
-        cxsHijos.forEach((x) => bajar(xBaja, yPadres + H - 4, x, yHijos));
-      }
+        cxsHijos.forEach((x) => bajar(ramas, xBaja, medio - 9, x, yHijos));
+      } else cxsHijos.forEach((x) => bajar(ramas, cxsPadres[0], yPadres + H - 4, x, yHijos));
     }
 
     // Descendientes: cada persona con sus parejas al lado y sus hijos debajo
@@ -92,19 +135,19 @@
       const mas = nivel === abajo && fams.some((f) => f.hijos.length);
       return { id, fams, parejas, grupos, anchoFila, ancho: Math.max(anchoFila, anchoHijos), mas };
     }
-    function colocarBloque(b, cx, nivel, { sinPersona = false, xPersona = null } = {}) {
+    function colocarBloque(b, cx, nivel, { xPersona = null, extra = {} } = {}) {
       const y = nivel * FILA;
       // La persona y sus parejas, en fila, centradas en cx (o la persona ya puesta en xPersona)
       let x = xPersona != null ? xPersona - W / 2 : cx - b.anchoFila / 2;
       const xP = x + W / 2;
-      if (!sinPersona) poner(b.id, x, y, { mas: b.mas });
+      poner(b.id, x, y, Object.assign({ mas: b.mas }, extra));
       const xsPareja = [];
       b.parejas.forEach((pid) => {
         if (!pid) { xsPareja.push(null); return; }
         x += W + GX;
         xsPareja.push(x + W / 2);
         poner(pid, x, y, { pareja: true });
-        cruzar(x - GX - 4, x + 4, y + H / 2);
+        cruzar(ramas, x - GX - 4, x + 4, y + H / 2);
         nudos.push([x - GX / 2, y + H / 2 - 9]);
       });
       // Los hijos de cada pareja, debajo y en su orden
@@ -115,33 +158,41 @@
       b.grupos.forEach((g, i) => {
         if (!g.length) return;
         const cxs = g.map((h) => { const c = xh + h.ancho / 2; xh += h.ancho + GX; colocarBloque(h, c, nivel + 1); return c; });
-        // De dónde baja la línea: entre la persona y esa pareja, o de la persona si va sola
+        // De dónde baja la rama: entre la persona y esa pareja, o de la persona si va sola
         const xp = xsPareja[i];
         const xBaja = xp != null ? xp - W / 2 - GX / 2 : xP;
-        const yBaja = xp != null ? y + H / 2 : y + H;
-        cxs.forEach((c) => bajar(xBaja, xp != null ? yBaja - 9 : yBaja - 4, c, (nivel + 1) * FILA));
+        const yBaja = xp != null ? y + H / 2 - 9 : y + H - 4;
+        cxs.forEach((c) => bajar(ramas, xBaja, yBaja, c, (nivel + 1) * FILA));
       });
     }
 
     // La fila de la persona: hermanos mayores, ella con sus parejas, hermanos menores
     const foco = M.persona(d, focoId);
-    if (!foco) return { tarjetas, ramas, nudos, caja: { x0: 0, y0: 0, x1: W, y1: H } };
+    if (!foco) return { tarjetas, ramas, nudos, enlace: null };
     const { padre, madre, familia } = M.padres(d, focoId);
     const hermanos = familia ? M.hijosDe(d, familia).filter((h) => h !== focoId) : [];
     const orden = familia ? M.hijosDe(d, familia) : [focoId];
     const i = orden.indexOf(focoId);
     const mayores = hermanos.filter((h) => orden.indexOf(h) < i), menores = hermanos.filter((h) => orden.indexOf(h) > i);
-    const vistos = new Set([focoId]);
+    const vistos = new Set([focoId, ...hermanos]);
     const b = bloque(focoId, 0, vistos);
     // La persona en x = 0, sus parejas a la derecha y sus hijos centrados debajo de la fila
-    colocarBloque(b, b.anchoFila / 2, 0, { xPersona: W / 2 });
-    tarjetas.find((t) => t.id === focoId).foco = true;
-    // Los hermanos, a los lados de la fila
-    const izq = 0, der = b.anchoFila;
+    colocarBloque(b, b.anchoFila / 2, 0, { xPersona: W / 2, extra: { foco: true } });
+    // Los hermanos, a los lados, cada uno con sus parejas y sus hijos, sin pisar nada
+    const yo = { tarjetas, ramas, nudos };
     const cxsHermanos = [W / 2];
-    mayores.slice().reverse().forEach((h, k) => { const x = izq - (k + 1) * (W + GX); poner(h, x, 0, { hermano: true }); cxsHermanos.push(x + W / 2); });
-    menores.forEach((h, k) => { const x = der + GX + k * (W + GX); poner(h, x, 0, { hermano: true }); cxsHermanos.push(x + W / 2); });
+    const hermano = (h, lado) => {
+      const g = { tarjetas: [], ramas: [], nudos: [] }, antes = [tarjetas.length, ramas.length, nudos.length];
+      colocarBloque(bloque(h, 0, vistos), 0, 0, { extra: { hermano: true } });
+      g.tarjetas = tarjetas.splice(antes[0]); g.ramas = ramas.splice(antes[1]); g.nudos = nudos.splice(antes[2]);
+      pegar(yo, g, lado, lado < 0 ? Infinity : -Infinity);
+      const t = g.tarjetas.find((x) => x.id === h);
+      cxsHermanos.push(t.x + W / 2);
+    };
+    mayores.slice().reverse().forEach((h) => hermano(h, -1));
+    menores.forEach((h) => hermano(h, 1));
     // Los padres, centrados sobre la persona
+    let enlace = null;
     if (arriba > 0 && (padre || madre)) {
       const rp = padre ? rama(padre.id, 1) : null, rm = madre ? rama(madre.id, 1) : null;
       const total = (rp ? rp.ancho : 0) + (rp && rm ? GX : 0) + (rm ? rm.ancho : 0);
@@ -151,13 +202,92 @@
       if (rm) { cxs.push(x + rm.ancho / 2); colocarRama(rm, x + rm.ancho / 2, 1); }
       unirPadres(cxs, -FILA, cxsHermanos, 0);
     } else if (hermanos.length) {
-      // Hermanos sin padres conocidos: nacen de una misma rama
+      // Hermanos sin padres a la vista: nacen de una misma rama
       const xm = (Math.min(...cxsHermanos) + Math.max(...cxsHermanos)) / 2;
-      cxsHermanos.forEach((x) => bajar(xm, -GY + 8, x, 0));
-    }
+      cxsHermanos.forEach((x) => bajar(ramas, xm, -GY + 8, x, 0));
+      enlace = { x: xm, y: -GY + 8 };
+    } else enlace = { x: W / 2, y: 0 };
+    return { tarjetas, ramas, nudos, enlace };
+  }
 
+  // El mismo árbol, pero solo con las personas de «ids» (y sus familias entre ellas)
+  const recorte = (d, ids) => Object.assign({}, d, {
+    personas: d.personas.filter((p) => ids.has(p.id)),
+    familias: d.familias.map((f) => Object.assign({}, f, { conyuges: f.conyuges.map((c) => (ids.has(c) ? c : null)), hijos: f.hijos.filter((h) => ids.has(h)) })),
+  });
+
+  function disponer(d, focoId, { arriba = Infinity, abajo = Infinity, todos = false } = {}) {
+    const a = nucleo(d, focoId, arriba, abajo);
+    let sueltos = null;
+    if (todos && a.tarjetas.length) {
+      const puestos = new Set(a.tarjetas.map((t) => t.id));
+      const donde = (id) => a.tarjetas.find((t) => t.id === id);
+      const centro = W / 2;
+      // Con quién de lo ya puesto tiene parentesco (primero, de quién es hijo)
+      function ancla(id) {
+        for (const f of M.familiasComoHijo(d, id)) { const c = f.conyuges.find((c) => c && puestos.has(c)); if (c) return { tipo: "hijo", f, de: donde(c), fila: donde(c).y + FILA }; }
+        for (const f of M.familiasComoConyuge(d, id)) { const h = f.hijos.find((h) => puestos.has(h)); if (h) return { tipo: "padre", f, de: donde(h), fila: donde(h).y - FILA }; }
+        for (const f of M.familiasComoConyuge(d, id)) { const o = M.otro(f, id); if (o && puestos.has(o)) return { tipo: "pareja", de: donde(o), fila: donde(o).y }; }
+        for (const f of M.familiasComoHijo(d, id)) { const h = f.hijos.find((h) => h !== id && puestos.has(h)); if (h) return { tipo: "hermano", de: donde(h), fila: donde(h).y }; }
+        return null;
+      }
+      const resto = () => d.personas.filter((p) => !puestos.has(p.id));
+      const grupoDe = (id, ids) => nucleo(recorte(d, ids), id, Infinity, Infinity);
+      for (let vueltas = 0; vueltas < 5000; vueltas++) {
+        const quedan = resto();
+        let p = null, an = null;
+        for (const x of quedan) { an = ancla(x.id); if (an) { p = x; break; } }
+        if (!p) break;
+        const g = grupoDe(p.id, new Set(quedan.map((x) => x.id)));
+        mover(g, 0, an.fila);
+        const yoT = g.tarjetas.find((t) => t.id === p.id);
+        const lado = an.de.x + W / 2 < centro ? -1 : 1;
+        pegar(a, g, lado, an.de.x - yoT.x);
+        // La rama hasta su pariente
+        if (an.tipo === "hijo") {
+          const [x0, y0] = salida(an.f, a.tarjetas);
+          bajar(a.ramas, x0, y0, g.enlace.x, g.enlace.y);
+        } else if (an.tipo === "padre") {
+          const [x0, y0] = salida(an.f, g.tarjetas);
+          bajar(a.ramas, x0, y0, an.de.x + W / 2, an.de.y);
+        } else {
+          // Pareja o hermano en la misma fila: una rama en arco por encima
+          const x0 = an.de.x + W / 2, x1 = yoT.x + W / 2, y = yoT.y + 4;
+          cruzar(a.ramas, Math.min(x0, x1), Math.max(x0, x1), y, 40);
+          if (an.tipo === "pareja") a.nudos.push([(x0 + x1) / 2, y - 30]);
+        }
+        g.tarjetas.forEach((t) => puestos.add(t.id));
+      }
+      // Los que no tienen parentesco con nadie del árbol: abajo, en filas
+      const quedan = resto();
+      if (quedan.length) {
+        const pa = perfil(a.tarjetas), ys = [...pa.keys()];
+        const x0 = Math.min(...[...pa.values()].map((e) => e[0])), x1 = Math.max(...[...pa.values()].map((e) => e[1]));
+        const ancho = Math.max(x1 - x0, 5 * (W + GX));
+        let y = Math.max(...ys) + FILA + 110, x = x0, altoFila = 0, xMax = x0;
+        const yCinta = y - 112;
+        while (resto().length) {
+          const q = resto(), g = grupoDe(q[0].id, new Set(q.map((p) => p.id)));
+          g.tarjetas.forEach((t) => puestos.add(t.id));
+          const pg = [...perfil(g.tarjetas).entries()];
+          const gx0 = Math.min(...pg.map(([, e]) => e[0])), gx1 = Math.max(...pg.map(([, e]) => e[1]));
+          const gy0 = Math.min(...pg.map(([k]) => k)), gy1 = Math.max(...pg.map(([k]) => k));
+          if (x > x0 && x + (gx1 - gx0) > x0 + ancho) { y += altoFila + GY; x = x0; altoFila = 0; }
+          mover(g, x - gx0, y - gy0);
+          a.tarjetas.push(...g.tarjetas); a.ramas.push(...g.ramas); a.nudos.push(...g.nudos);
+          xMax = Math.max(xMax, x + gx1 - gx0);
+          x += gx1 - gx0 + GX * 2;
+          altoFila = Math.max(altoFila, gy1 - gy0 + H);
+        }
+        sueltos = { x: (x0 + xMax) / 2, y: yCinta, n: quedan.length };
+      }
+    }
+    const { tarjetas, ramas, nudos } = a;
+    if (!tarjetas.length) return { tarjetas, ramas, nudos, sueltos, caja: { x0: 0, y0: 0, x1: W, y1: H } };
     const xs = tarjetas.map((t) => t.x), ys = tarjetas.map((t) => t.y);
-    return { tarjetas, ramas, nudos, caja: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs) + W, y1: Math.max(...ys) + H } };
+    // La cinta de los sueltos es más ancha que un medallón: también cuenta
+    const xa = sueltos ? [sueltos.x - 170, sueltos.x + 170] : [];
+    return { tarjetas, ramas, nudos, sueltos, caja: { x0: Math.min(...xs, ...xa), y0: Math.min(...ys), x1: Math.max(...xs.map((x) => x + W), ...xa), y1: Math.max(...ys) + H } };
   }
 
   // ── Pintar ──
@@ -166,15 +296,15 @@
     : `<span class="foto ${clase} sin-foto"><b>${esc(M.iniciales(p))}</b></span>`;
 
   // Cada persona, un medallón con su retrato (o sus iniciales) y una cinta con
-  // su nombre y sus años. Al verlo, tocarla la pone en el centro (y, si ya lo
-  // está, abre su ficha); al editar, la elige.
-  function tarjetaHtml(d, t, yo, editar, elegido) {
+  // su nombre y sus años. Al verlo, tocarla la marca (y, si ya lo está, abre su
+  // ficha); al editar, la elige. El árbol no cambia: solo se mueve la vista.
+  function tarjetaHtml(d, t, yo, editar, elegido, marcado) {
     const p = M.persona(d, t.id);
     if (!p) return "";
-    const cls = ["ficha", "medallon", "sexo-" + (p.sexo || "x"), t.foco ? "foco" : "", t.hermano ? "hermano" : "", t.pareja ? "pareja" : "", M.fallecida(p) ? "fallecida" : "", p.id === yo ? "yo" : "", editar && p.id === elegido ? "elegido" : ""].filter(Boolean).join(" ");
+    const cls = ["ficha", "medallon", "sexo-" + (p.sexo || "x"), t.id === marcado ? "foco" : "", t.hermano ? "hermano" : "", t.pareja ? "pareja" : "", M.fallecida(p) ? "fallecida" : "", p.id === yo ? "yo" : "", editar && p.id === elegido ? "elegido" : ""].filter(Boolean).join(" ");
     const anos = [p.id === yo ? "Tú" : "", M.anos(p)].filter(Boolean).join(" · ");
-    const accion = editar ? "elegirEnArbol" : t.foco ? "verFicha" : "enfocar";
-    const que = editar ? ". Elegir para editar" : t.foco ? ". Abrir su ficha" : "";
+    const accion = editar ? "elegirEnArbol" : t.id === marcado ? "verFicha" : "enfocar";
+    const que = editar ? ". Elegir para editar" : t.id === marcado ? ". Abrir su ficha" : "";
     return `<button type="button" class="${cls}" data-a="${accion}" data-id="${esc(p.id)}" style="left:${t.x}px;top:${t.y}px"
         aria-label="${esc(M.nombre(p))}${M.anos(p) ? ", " + esc(M.anos(p)) : ""}${que}" ${editar ? `aria-pressed="${p.id === elegido}"` : ""}>
       <span class="marco">${foto(p)}</span>
@@ -249,9 +379,8 @@
   const ICONOS = {
     mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     lapiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
-    centro: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>',
   };
-  function editorHtml(d, id, foco) {
+  function editorHtml(d, id) {
     const p = M.persona(d, id);
     if (!p) return "";
     const { padre, madre } = M.padres(d, id), n = esc(M.nombreCorto(p));
@@ -260,29 +389,30 @@
       ${mas("hermano", "Hermano/a", "izq", "Añadir un hermano o hermana")}
       ${mas("pareja", "Pareja", "der", "Añadir una pareja")}
       <div class="ed-grupo ed-abajo">${mas("hijo", "Hijo/a", "b", "Añadir un hijo o hija")}</div>
-      <button type="button" class="ed-icono ed-lapiz" data-a="editarPersona" data-id="${esc(id)}" aria-label="Editar a ${n}" title="Editar">${ICONOS.lapiz}</button>
-      ${id === foco ? "" : `<button type="button" class="ed-icono ed-centro" data-a="enfocar" data-id="${esc(id)}" aria-label="Poner a ${n} en el centro" title="Poner en el centro">${ICONOS.centro}</button>`}`;
+      <button type="button" class="ed-icono ed-lapiz" data-a="editarPersona" data-id="${esc(id)}" aria-label="Editar a ${n}" title="Editar">${ICONOS.lapiz}</button>`;
   }
 
-  // Monta el árbol en «caja». Opciones: arriba y abajo (generaciones), modo
-  // («ver» o «editar»), elegido (a quién se edita) y vista (dónde estaba la
+  // Monta el árbol en «caja», entero y siempre igual, desde «focoId» (la raíz:
+  // uno mismo). Opciones: modo («ver» o «editar»), marcado (la persona que se
+  // mira, con el brillo), elegido (a quién se edita) y vista (dónde estaba la
   // vista, para no moverla al volver a pintar). Devuelve { centrar, zoom,
-  // encajar, elegir, estado, tarjetas }.
+  // encajar, elegir, irA, estado, tarjetas }.
   function montar(caja, d, focoId, opciones = {}) {
     const editar = opciones.modo === "editar";
-    let elegido = editar ? opciones.elegido || focoId : null;
-    const { tarjetas, ramas, nudos, caja: c } = disponer(d, focoId, opciones);
+    const marcado = opciones.marcado || focoId;
+    let elegido = editar ? opciones.elegido || marcado : null;
+    const { tarjetas, ramas, nudos, sueltos, caja: c } = disponer(d, focoId, Object.assign({ todos: true }, opciones));
     const yo = d.ajustes.yo;
     // El lema va encima de todo: la caja crece hacia arriba para que quepa
     const fi = tarjetas.find((x) => x.foco);
     if (fi) c.y0 -= 120;
-    const m = 400; // margen alrededor
+    const m = 1400; // margen alrededor (el paño sigue aunque se aleje mucho)
     const ox = -c.x0 + m, oy = -c.y0 + m, anchoL = c.x1 - c.x0 + 2 * m, altoL = c.y1 - c.y0 + 2 * m;
     caja.classList.add("tapiz");
     caja.classList.toggle("editando", editar);
     caja.innerHTML = `<div class="lienzo" style="width:${anchoL}px;height:${altoL}px">
         <svg class="lineas" width="${anchoL}" height="${altoL}" aria-hidden="true"><g transform="translate(${ox} ${oy})">${ramasSvg(ramas, nudos, { x: -ox, y: -oy, w: anchoL, h: altoL })}</g></svg>
-        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${fi ? lemaHtml(d, focoId, fi.x + W / 2, c.y0 + 28) : ""}${tarjetas.map((t) => tarjetaHtml(d, t, yo, editar, elegido)).join("")}</div>
+        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${fi ? lemaHtml(d, focoId, fi.x + W / 2, c.y0 + 28) : ""}${sueltos ? `<div class="tapiz-sueltos" style="left:${sueltos.x}px;top:${sueltos.y}px"><span>Sin enlazar todavía</span><small>${editar ? "Tócalos y añádeles un pariente: en «¿Quién?» puedes elegir a alguien que ya está" : "Aún no tienen parentesco con nadie del árbol"}</small></div>` : ""}${tarjetas.map((t) => tarjetaHtml(d, t, yo, editar, elegido, marcado)).join("")}</div>
       </div>
       ${editar ? '<p class="ed-aviso">Editando · toca a alguien</p><div class="editor" role="group" aria-label="Editar a la persona elegida"></div>' : ""}`;
     RZ.adjuntos.pintar(caja);
@@ -302,13 +432,14 @@
       pon(".ed-der", sx + r + 6, sy);
       pon(".ed-abajo", sx, abajo + 8);
       pon(".ed-lapiz", sx + r * 0.78, sy - r * 0.78);
-      pon(".ed-centro", sx - r * 0.78, sy - r * 0.78);
     }
-    const aplicar = () => { lienzo.style.transform = `translate(${tx}px,${ty}px) scale(${k})`; colocarEditor(); };
+    // El tamaño de la caja se apunta al mover la vista: al volver a pintar, esta caja ya no está en la página
+    let wc = caja.clientWidth, hc = caja.clientHeight;
+    const aplicar = () => { lienzo.style.transform = `translate(${tx}px,${ty}px) scale(${k})`; if (caja.isConnected) { wc = caja.clientWidth; hc = caja.clientHeight; } colocarEditor(); };
     function elegir(id, { mover = true } = {}) {
       elegido = id;
       caja.querySelectorAll(".medallon").forEach((b) => { const si = b.dataset.id === id; b.classList.toggle("elegido", si); b.setAttribute("aria-pressed", si); });
-      if (editor) { editor.innerHTML = editorHtml(d, id, focoId); colocarEditor(); }
+      if (editor) { editor.innerHTML = editorHtml(d, id); colocarEditor(); }
       if (mover) aLaVista(id);
     }
     // Si la persona elegida o sus botones se salen por un lado, el árbol se mueve lo justo
@@ -331,9 +462,9 @@
       aplicar();
       setTimeout(() => { lienzo.classList.remove("animado"); if (editor) editor.classList.remove("animado"); }, 320);
     }
-    // Centra la persona del centro en la caja
-    function centrar(animado) {
-      const t = tarjetas.find((x) => x.foco) || tarjetas[0];
+    // Centra en la caja a la persona marcada (o a «id»)
+    function centrar(animado, id = marcado) {
+      const t = tarjetas.find((x) => x.id === id) || tarjetas.find((x) => x.foco) || tarjetas[0];
       if (!t) return;
       const cx = (t.x + ox + W / 2) * k, cy = (t.y + oy + H / 2) * k;
       tx = caja.clientWidth / 2 - cx;
@@ -344,7 +475,7 @@
       if (animado) setTimeout(() => { lienzo.classList.remove("animado"); if (editor) editor.classList.remove("animado"); }, 320);
     }
     function zoom(f, px, py) {
-      const nk = Math.min(1.6, Math.max(0.25, k * f));
+      const nk = Math.min(1.6, Math.max(0.15, k * f));
       if (px == null) { px = caja.clientWidth / 2; py = caja.clientHeight / 2; }
       tx = px - ((px - tx) * nk) / k; ty = py - ((py - ty) * nk) / k; k = nk;
       aplicar();
@@ -372,7 +503,7 @@
         const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
         const r = caja.getBoundingClientRect();
         const mx = (ps[0].x + ps[1].x) / 2 - r.left, my = (ps[0].y + ps[1].y) / 2 - r.top;
-        const nk = Math.min(1.6, Math.max(0.25, ini.k * (dist(ps[0], ps[1]) / (dist(ps0[0], ps0[1]) || 1))));
+        const nk = Math.min(1.6, Math.max(0.15, ini.k * (dist(ps[0], ps[1]) / (dist(ps0[0], ps0[1]) || 1))));
         const mx0 = (ps0[0].x + ps0[1].x) / 2 - r.left, my0 = (ps0[0].y + ps0[1].y) / 2 - r.top;
         tx = mx - ((mx0 - ini.tx) * nk) / ini.k; ty = my - ((my0 - ini.ty) * nk) / ini.k; k = nk;
         aplicar();
@@ -393,19 +524,29 @@
       else { tx -= ev.deltaX; ty -= ev.deltaY; aplicar(); }
     }, { passive: false });
     // Al abrir: todo el árbol a la vista si cabe sin hacerse ilegible; si no, la persona en el centro
-    function encajar() {
+    // Con «entero» (el botón «Verlo entero»), todo a la vista aunque se vea pequeño
+    function encajar(entero) {
       const cw = caja.clientWidth, ch = caja.clientHeight, bw = c.x1 - c.x0 + 48, bh = c.y1 - c.y0 + 48;
       const kk = Math.min(1, cw / bw, ch / bh);
-      if (kk < 0.5) { k = Math.max(0.5, Math.min(1, cw / 760)); centrar(false); return; }
-      k = kk;
+      if (kk < 0.5 && !entero) { k = Math.max(0.5, Math.min(1, cw / 760)); centrar(false); return; }
+      k = Math.max(0.15, kk);
       tx = cw / 2 - (ox + (c.x0 + c.x1) / 2) * k;
       ty = ch / 2 - (oy + (c.y0 + c.y1) / 2) * k;
       aplicar();
     }
+    // Lleva la vista hasta alguien, solo si no se ve bien
+    function irA(id, animado) {
+      const t = tarjetas.find((x) => x.id === id);
+      if (!t) return;
+      const x0 = tx + (t.x + ox) * k, y0 = ty + (t.y + oy) * k, m = 24;
+      if (x0 >= m && y0 >= m && x0 + W * k <= caja.clientWidth - m && y0 + H * k <= caja.clientHeight - m) return;
+      centrar(animado, id);
+    }
     const v = opciones.vista;
-    if (v && isFinite(v.k) && isFinite(v.tx) && isFinite(v.ty)) { k = v.k; tx = v.tx; ty = v.ty; aplicar(); } else encajar();
+    // (solo si la caja mide lo mismo: al girar el móvil, se vuelve a encajar)
+    if (v && isFinite(v.k) && isFinite(v.tx) && isFinite(v.ty) && v.w === caja.clientWidth && v.h === caja.clientHeight) { k = v.k; tx = v.tx; ty = v.ty; aplicar(); } else encajar();
     if (editar) elegir(elegido, { mover: !v });
-    return { centrar, zoom, encajar, elegir, tarjetas, estado: () => ({ k, tx, ty }) };
+    return { centrar, zoom, encajar, elegir, irA, tarjetas, estado: () => ({ k, tx, ty, w: wc, h: hc }) };
   }
 
   RZ.arbol = { disponer, montar, foto, W, H };

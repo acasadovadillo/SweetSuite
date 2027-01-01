@@ -52,6 +52,9 @@
     return id || null;
   }
   const ajuste = (k, def) => (S.doc.ajustes[k] != null ? S.doc.ajustes[k] : def);
+  // Desde quién se dibuja el árbol: siempre uno mismo (o, si aún no está, el
+  // primero). Así el árbol es siempre el mismo, toques a quien toques.
+  const raizArbol = () => [S.doc.ajustes.yo, S.doc.personas[0] && S.doc.personas[0].id].find((x) => x && M.persona(S.doc, x)) || null;
 
   // ── Vacío: el primer paso ──
   const bienvenida = () => `${cabeza("Tu árbol", "Empieza por ti y ve subiendo: tus padres, tus abuelos, sus padres…")}
@@ -67,41 +70,38 @@
   // Dos modos: «ver» (la vista previa: tocar a alguien lo pone en el centro)
   // y «editar» (tocar a alguien lo elige y salen los botones para editarlo o
   // añadirle familia). El modo y la persona elegida duran lo que la sesión.
-  let vistaArbol = null, modoArbol = "ver", elegidoArbol = null, claveArbol = "";
+  let vistaArbol = null, modoArbol = "ver", elegidoArbol = null, claveArbol = "", marcadoArbol = null;
   RZ.vistas.arbol = {
     html(arg) {
       const d = S.doc, id = foco(arg);
       if (!id) return bienvenida();
       const p = M.persona(d, id);
-      const arriba = ajuste("arriba", 3), abajo = ajuste("abajo", 2);
-      const paso = (k, v, min, max, txt) => `<span class="paso" role="group" aria-label="${txt}"><small>${txt}</small>
-        <button type="button" class="icono" data-a="generaciones" data-k="${k}" data-d="-1" ${v <= min ? "disabled" : ""} aria-label="Menos">${I.menos}</button><b>${v}</b>
-        <button type="button" class="icono" data-a="generaciones" data-k="${k}" data-d="1" ${v >= max ? "disabled" : ""} aria-label="Más">${I.mas}</button></span>`;
       const rel = M.parentesco(d, d.ajustes.yo, id);
       return `<div class="arbol-cab">
           <button type="button" class="arbol-quien" data-a="elegirPersona" data-ir="arbol">${foto(p)}<span><b>${esc(M.nombre(p))}</b><small>${esc([rel, M.anos(p)].filter(Boolean).join(" · ") || "Toca para buscar a otra persona")}</small></span>${I.buscar}</button>
           <div class="arbol-controles">
             <div class="segmentado modo-arbol" role="radiogroup" aria-label="Modo del árbol">${[["ver", I.ojo + "Vista previa"], ["editar", I.editar + "Editar"]].map(([k, t]) =>
               `<button type="button" class="${modoArbol === k ? "activo" : ""}" data-a="modoArbol" data-v="${k}" role="radio" aria-checked="${modoArbol === k}">${t}</button>`).join("")}</div>
-            ${paso("arriba", arriba, 0, 6, "Arriba")}${paso("abajo", abajo, 0, 4, "Abajo")}
             <button type="button" class="icono" data-a="centrarArbol" aria-label="Verlo entero" title="Verlo entero">${I.centrar}</button>
             <a class="btn" href="#persona/${esc(id)}">Ficha</a></div>
         </div>
-        <div class="arbol-caja" id="arbol-caja" tabindex="0" aria-label="Árbol de ${esc(M.nombre(p))}. Arrastra para moverte; con la rueda o pellizcando, acercas y alejas."></div>
+        <div class="arbol-caja" id="arbol-caja" tabindex="0" aria-label="El árbol de la familia entero. Arrastra para moverte; con la rueda o pellizcando, acercas y alejas."></div>
         <div class="arbol-zoom"><button type="button" class="icono" data-a="zoomArbol" data-f="1.2" aria-label="Acercar">${I.mas}</button><button type="button" class="icono" data-a="zoomArbol" data-f="0.83" aria-label="Alejar">${I.menos}</button></div>
         <p class="nota arbol-ayuda">${modoArbol === "editar"
           ? "Toca a alguien para elegirlo: a su alrededor salen los botones para añadirle padre, madre, pareja, hermanos o hijos, y el lápiz para editarlo."
-          : "Toca a alguien para ponerlo en el centro; tócalo otra vez para ver su ficha. El <b>+</b> de un medallón dice que hay más por ese lado. Para añadir o cambiar a alguien, pasa a <b>Editar</b>."}</p>`;
+          : "Salen todas las personas, siempre con el árbol entero. Toca a alguien para marcarlo; tócalo otra vez para ver su ficha. Para añadir o cambiar a alguien, pasa a <b>Editar</b>."}</p>`;
     },
     alPintar(arg) {
-      const id = foco(arg), caja = $("#arbol-caja");
-      if (!id || !caja) return;
-      const arriba = ajuste("arriba", 3), abajo = ajuste("abajo", 2);
-      // Si se vuelve a pintar lo mismo (al añadir a alguien, al sincronizar), la vista no se mueve
-      const clave = [id, arriba, abajo, modoArbol].join("|"), vista = clave === claveArbol && vistaArbol ? vistaArbol.estado() : null;
+      const id = foco(arg), raiz = raizArbol(), caja = $("#arbol-caja");
+      if (!id || !raiz || !caja) return;
+      // El árbol es siempre el mismo: al volver a pintarlo (al tocar a alguien,
+      // al añadir a alguien, al sincronizar) la vista no salta; solo se mueve
+      // hasta la persona marcada si no se ve
+      const clave = [raiz, modoArbol].join("|"), vista = clave === claveArbol && vistaArbol ? vistaArbol.estado() : null;
       if (elegidoArbol && !M.persona(S.doc, elegidoArbol)) elegidoArbol = null;
-      vistaArbol = RZ.arbol.montar(caja, S.doc, id, { arriba, abajo, modo: modoArbol, elegido: elegidoArbol || id, vista });
-      claveArbol = clave;
+      vistaArbol = RZ.arbol.montar(caja, S.doc, raiz, { modo: modoArbol, marcado: id, elegido: elegidoArbol || id, vista });
+      if (id !== marcadoArbol || !vista) vistaArbol.irA(id, !!vista);
+      claveArbol = clave; marcadoArbol = id;
     },
   };
 
@@ -288,16 +288,12 @@
   };
 
   Object.assign(RZ.acc, {
-    centrarArbol: () => vistaArbol && vistaArbol.encajar(),
+    centrarArbol: () => vistaArbol && vistaArbol.encajar(true),
     zoomArbol: (el) => vistaArbol && vistaArbol.zoom(+el.dataset.f),
     enfocar: (el) => { elegidoArbol = el.dataset.id; location.hash = "#arbol/" + el.dataset.id; },
     modoArbol: (el) => { modoArbol = el.dataset.v === "editar" ? "editar" : "ver"; elegidoArbol = null; RZ.app.render(true); },
     elegirEnArbol: (el) => { elegidoArbol = el.dataset.id; if (vistaArbol) vistaArbol.elegir(elegidoArbol); },
     verFicha: (el) => { location.hash = "#persona/" + el.dataset.id; },
-    generaciones: (el) => A.cambiarAjustes((a) => {
-      const k = el.dataset.k, lim = { arriba: [0, 6, 3], abajo: [0, 4, 2] }[k];
-      a[k] = Math.max(lim[0], Math.min(lim[1], (a[k] != null ? a[k] : lim[2]) + +el.dataset.d));
-    }),
     buscarPersonas: (el) => {
       busca = el.value;
       // Solo la lista: así no se pierde el foco al escribir
