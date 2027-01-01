@@ -75,6 +75,89 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .ficha-texto small { font-size: 12px; color: var(--suave); font-variant-numeric: tabular-nums; }
 .ficha-mas { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
   font-style: normal; font-size: 13px; font-weight: 700; line-height: 1; background: var(--acento); color: var(--acento-texto); }
+/* ── El árbol como tapiz ──
+   Como los árboles genealógicos bordados de antes: el fondo, un paño verde
+   tejido; las ramas, hilo crema con hojas; cada persona, un retrato en un
+   medallón con su nombre en una cinta de pergamino. Es igual en los dos temas. */
+.arbol-caja.tapiz {
+  --paño: #16281e; --hilo: #d9cba3; --hilo-luz: #f1e8cc; --hilo-oscuro: #9c8c62; --oro: #c9a55a; --oro-luz: #e6c97f;
+  --pergamino: #e8dab5; --pergamino-2: #d4c193; --tinta-tapiz: #36230f; --tinta-suave: #6a4d2b;
+  --letra-tapiz: "IM Fell English SC", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  background: var(--paño); border-color: #0b150f; }
+/* El marco: un borde de hilo de oro por dentro y las esquinas en sombra */
+.arbol-caja.tapiz::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 1;
+  box-shadow: inset 0 0 0 5px #0f1d15, inset 0 0 0 6px rgba(201, 165, 90, .55), inset 0 0 0 9px #0f1d15, inset 0 0 0 10px rgba(201, 165, 90, .3);
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, .42)); }
+/* El paño: trama y urdimbre finas, y manchas de tinte desigual */
+.tapiz .lienzo {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 20% 30%, rgba(60, 96, 70, .35), transparent 40%),
+    radial-gradient(circle at 75% 65%, rgba(8, 20, 13, .45), transparent 45%),
+    radial-gradient(circle at 60% 15%, rgba(48, 80, 58, .3), transparent 35%),
+    var(--paño); }
+/* Las ramas: sombra, hilo, corteza y un brillo */
+.tapiz .lineas .rama-sombra { fill: none; stroke: rgba(4, 10, 6, .55); stroke-width: 10; stroke-linecap: round; transform: translate(1.5px, 2.5px); }
+.tapiz .lineas .rama { fill: none; stroke: var(--hilo); stroke-width: 6.5; stroke-linecap: round; }
+.tapiz .lineas .rama-corteza { fill: none; stroke: var(--hilo-oscuro); stroke-width: 1.2; stroke-dasharray: 3 9; stroke-linecap: round; }
+.tapiz .lineas .rama-luz { fill: none; stroke: var(--hilo-luz); stroke-width: 1.4; stroke-linecap: round; opacity: .8; transform: translate(-1.2px, -1.4px); }
+.tapiz .lineas .hojas use { fill: var(--hilo); stroke: #5c5236; stroke-width: .9; }
+.tapiz .lineas .hojas #rz-brote path, .tapiz .lineas #rz-brote > path { stroke: var(--hilo); stroke-width: 2; }
+.tapiz .lineas .nudos use { fill: var(--oro); stroke: #3d2e12; stroke-width: 1.4; }
+.tapiz .lineas .nudo-centro { fill: #7a2f28; stroke: none; }
+.tapiz .lineas .fondo-rama { fill: none; stroke: #203a2a; stroke-width: 3.2; stroke-linecap: round; }
+.tapiz .lineas .fondo-hojas use { fill: #1f3828; stroke: none; }
+
+/* Cada persona: el medallón arriba y la cinta debajo */
+.ficha.medallon { width: 150px; height: 112px; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; padding: 0;
+  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--tinta-tapiz); }
+.ficha.medallon::before { display: none; }
+.ficha.medallon:hover, .ficha.medallon.foco { border: 0; box-shadow: none; }
+.ficha.medallon:focus-visible { outline: 2px solid var(--oro-luz); outline-offset: 4px; border-radius: 10px; }
+.medallon .marco { position: relative; z-index: 1; width: 64px; height: 74px; border-radius: 50%; padding: 4px; flex: none;
+  background: linear-gradient(160deg, var(--oro-luz), var(--oro) 45%, #8a6a2c);
+  box-shadow: 0 0 0 1.5px #2a1f0c, 0 3px 8px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 240, 200, .35);
+  transition: transform .15s, box-shadow .15s; }
+.medallon .foto { width: 100%; height: 100%; border-radius: 50%; font-family: var(--letra-tapiz); font-size: 21px; color: #f3e9cc;
+  box-shadow: inset 0 0 0 1.5px #2a1f0c, inset 0 0 14px rgba(0, 0, 0, .5);
+  background: radial-gradient(circle at 40% 35%, #a2725a, #6d3b2c 70%); }
+.medallon.sexo-h .foto { background: radial-gradient(circle at 40% 35%, #7d8d88, #3f5651 70%); }
+.medallon.sexo-m .foto { background: radial-gradient(circle at 40% 35%, #a86a62, #6e2f2b 70%); }
+.medallon .foto b { font-weight: 400; letter-spacing: .04em; text-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
+.medallon .foto img.lista { filter: sepia(.35) saturate(.85) contrast(1.02); }
+.medallon.fallecida .foto img.lista { filter: sepia(.7) saturate(.6); }
+.medallon.fallecida .foto { filter: saturate(.55); }
+/* La cinta: pergamino con las puntas en cola de golondrina */
+.medallon .cinta { position: relative; margin-top: -8px; width: 150px; min-height: 40px; padding: 9px 18px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background:
+    repeating-linear-gradient(90deg, rgba(90, 60, 20, .06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--pergamino) 0%, #f0e4c4 35%, var(--pergamino-2) 100%);
+  clip-path: polygon(0 0, 100% 0, 91% 50%, 100% 100%, 0 100%, 9% 50%);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); text-align: center; }
+.medallon .cinta b { font-family: var(--letra-tapiz); font-weight: 400; font-size: 13.5px; line-height: 1.1; letter-spacing: .02em; color: var(--tinta-tapiz);
+  max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.medallon .cinta small { font-family: "IM Fell English", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-size: 11.5px; line-height: 1.2; color: var(--tinta-suave); font-variant-numeric: oldstyle-nums; }
+.medallon:hover .marco { transform: scale(1.05); }
+.medallon:hover .cinta { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)) brightness(1.05); }
+/* La persona del centro: el marco en oro vivo, con un halo */
+.medallon.foco .marco { transform: scale(1.1); background: linear-gradient(160deg, #f6dd98, var(--oro-luz) 45%, #a88133);
+  box-shadow: 0 0 0 1.5px #2a1f0c, 0 0 0 5px rgba(230, 201, 127, .25), 0 0 26px rgba(230, 201, 127, .5), 0 3px 8px rgba(0, 0, 0, .55); }
+.medallon.foco .cinta b { font-size: 14.5px; }
+.medallon .ficha-mas { top: -10px; z-index: 2; background: var(--oro-luz); color: var(--tinta-tapiz); box-shadow: 0 0 0 1.5px #2a1f0c; font-family: Georgia, serif; }
+/* El lema de arriba, en una cinta grande */
+.tapiz-lema { position: absolute; transform: translateX(-50%); pointer-events: none; }
+.tapiz-lema span { display: block; padding: 14px 58px 12px; white-space: nowrap; font-family: var(--letra-tapiz); font-size: 30px; letter-spacing: .06em; color: var(--tinta-tapiz);
+  background:
+    repeating-linear-gradient(90deg, rgba(90, 60, 20, .06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--pergamino) 0%, #f3e8ca 35%, var(--pergamino-2) 100%);
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
+.tapiz-lema::before, .tapiz-lema::after { content: ""; position: absolute; top: 50%; width: 46px; height: 2px; background: var(--oro); }
+.tapiz-lema::before { right: 100%; margin-right: 8px; }
+.tapiz-lema::after { left: 100%; margin-left: 8px; }
+/* Los botones de acercar, del mismo paño */
+.arbol-caja.tapiz + .arbol-zoom > .icono { background: #13231a; border-color: rgba(201, 165, 90, .45); color: var(--oro-luz, #e6c97f); }
+.arbol-caja.tapiz + .arbol-zoom > .icono svg { stroke: #e6c97f; }
 .arbol-zoom { position: relative; height: 0; }
 .arbol-zoom { display: flex; justify-content: flex-end; }
 .arbol-zoom > .icono { position: relative; top: -92px; right: 10px; margin-left: 6px; width: 36px; height: 36px; background: var(--tarjeta); border: 1px solid var(--borde); }

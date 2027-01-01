@@ -7,6 +7,10 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   generaciones) y sus descendientes abajo (hasta 4), con sus parejas y sus
   hermanos. Se arrastra, se acerca con la rueda o con dos dedos, y al tocar a
   alguien pasa al centro.
+  Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
+  hojas, cada persona en un medallón dorado con su nombre en una cinta de
+  pergamino y el lema «Familia …» arriba) o, si se prefiere, con tarjetas
+  sencillas: se elige en Ajustes › Apariencia.
 - **Abanico:** los antepasados en semicírculo, la rama paterna a la izquierda y
   la materna a la derecha. Los huecos punteados son los que faltan, y al
   tocarlos se añaden.

@@ -470,14 +470,20 @@ await prueba("un GEDCOM entra y sale sin perder a nadie, con lugares, notas y fu
     fuente.titulo === "Partida de bautismo de José Martín Pérez" && fuente.personas.includes(josé.id) &&
     v.personas.find((p) => p.nombre === "Francisco").eventos.some((e) => e.tipo === "residencia" && e.fecha === "1952/1958" && /Buenos Aires/.test(e.lugar));
 });
-await prueba("el árbol: ninguna tarjeta pisa a otra y todos los antepasados pedidos salen", () => {
+await prueba("el árbol, moderno y en tapiz: ninguna tarjeta pisa a otra y todos los antepasados pedidos salen", () => {
   const d = RZG.leer(leer("tools/pruebas/ejemplo-raices.ged")), por = (n) => d.personas.find((p) => p.nombre === n).id;
   for (const [arriba, abajo] of [[3, 2], [1, 0], [6, 4]]) {
-    const { tarjetas } = crz.RZ.arbol.disponer(d, por("Lucía"), { arriba, abajo });
+   for (const estilo of ["moderno", "tapiz"]) {
+    const { tarjetas, ramas } = crz.RZ.arbol.disponer(d, por("Lucía"), { arriba, abajo, estilo });
+    const ancho = crz.RZ.arbol.MEDIDAS[estilo].W;
     for (let i = 0; i < tarjetas.length; i++) for (let j = i + 1; j < tarjetas.length; j++) {
       const a = tarjetas[i], b = tarjetas[j];
-      if (a.y === b.y && Math.abs(a.x - b.x) < crz.RZ.arbol.W) throw new Error(arriba + "/" + abajo + ": se pisan " + a.id + " y " + b.id);
+      if (a.y === b.y && Math.abs(a.x - b.x) < ancho) throw new Error(estilo + " " + arriba + "/" + abajo + ": se pisan " + a.id + " y " + b.id);
     }
+    // En el tapiz, cada persona (menos la de más arriba) cuelga de una rama
+    if (estilo === "tapiz" && ramas.length < tarjetas.length - 2) throw new Error("tapiz " + arriba + "/" + abajo + ": faltan ramas");
+   }
+    const { tarjetas } = crz.RZ.arbol.disponer(d, por("Lucía"), { arriba, abajo });
     const ids = new Set(tarjetas.map((t) => t.id)), deben = arriba >= 3 ? ["Juan", "Isabel", "Manuel", "Elena"] : ["Antonio", "Carmen"];
     if (deben.some((n) => !ids.has(por(n)))) throw new Error(arriba + "/" + abajo + ": falta alguien");
   }

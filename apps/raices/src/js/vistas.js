@@ -90,7 +90,7 @@
     alPintar(arg) {
       const id = foco(arg), caja = $("#arbol-caja");
       if (!id || !caja) return;
-      vistaArbol = RZ.arbol.montar(caja, S.doc, id, { arriba: ajuste("arriba", 3), abajo: ajuste("abajo", 2) });
+      vistaArbol = RZ.arbol.montar(caja, S.doc, id, { arriba: ajuste("arriba", 3), abajo: ajuste("abajo", 2), estilo: ajuste("estiloArbol", "tapiz") });
     },
   };
 

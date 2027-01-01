@@ -10,19 +10,38 @@
  * ninguna se monte encima de otra) y luego dónde va cada tarjeta. Se pinta con
  * tarjetas (botones) colocadas a mano y las líneas en SVG, en un lienzo que se
  * arrastra y se acerca (rueda, pellizco o los botones).
+ *
+ * Tiene dos aspectos (Ajustes › Apariencia): el «tapiz», como los árboles
+ * bordados antiguos (fondo verde tejido, ramas con hojas, cada persona en un
+ * medallón con su nombre en una cinta de pergamino), y el «moderno», con
+ * tarjetas y líneas rectas. Las mismas cuentas; cambian las medidas y el dibujo.
  */
 (function () {
   "use strict";
   const RZ = (window.RZ = window.RZ || {});
   const M = RZ.modelo, esc = RZ.u.esc;
 
-  const W = 172, H = 66, GX = 18, GY = 58;     // tarjeta, hueco entre tarjetas y entre generaciones
-  const FILA = H + GY;
+  // Tarjeta (ancho y alto), hueco entre tarjetas y entre generaciones
+  const MEDIDAS = {
+    moderno: { W: 172, H: 66, GX: 18, GY: 58 },
+    tapiz: { W: 150, H: 112, GX: 26, GY: 70 },
+  };
+  const { W, H } = MEDIDAS.moderno;
 
   // ── La disposición ──
-  // Devuelve { tarjetas: [{ id, x, y, foco, mas }], lineas: [path], caja: { x0, y0, x1, y1 } }
-  function disponer(d, focoId, { arriba = 3, abajo = 2 } = {}) {
-    const tarjetas = [], lineas = [];
+  // Devuelve { tarjetas: [{ id, x, y, foco, mas }], lineas: [path], ramas: [curva], nudos: [punto], caja: { x0, y0, x1, y1 } }
+  // Las «lineas» son rectas (el aspecto moderno); las «ramas», las mismas
+  // uniones en curva, para el tapiz, y los «nudos», donde se une una pareja.
+  function disponer(d, focoId, { arriba = 3, abajo = 2, estilo = "moderno" } = {}) {
+    const { W, H, GX, GY } = MEDIDAS[estilo] || MEDIDAS.moderno, FILA = H + GY;
+    const tarjetas = [], lineas = [], ramas = [], nudos = [];
+    // Una rama que baja de (x0, y0) a (x1, y1) en curva; recta, se mece un poco
+    const bajar = (x0, y0, x1, y1) => {
+      const dy = y1 - y0, s = Math.abs(x1 - x0) < 1 ? 9 : 0;
+      ramas.push([x0, y0, x0 + s, y0 + dy * 0.6, x1 - s, y1 - dy * 0.6, x1, y1]);
+    };
+    // Una rama de lado a lado (la de una pareja), algo arqueada
+    const cruzar = (x0, x1, y) => ramas.push([x0, y, x0 + (x1 - x0) / 3, y - 12, x0 + (2 * (x1 - x0)) / 3, y - 12, x1, y]);
     const yaPuesta = new Set();
     const poner = (id, x, y, extra) => { tarjetas.push(Object.assign({ id, x, y }, extra || {})); yaPuesta.add(id + "@" + x + "," + y); };
 
@@ -57,9 +76,13 @@
         lineas.push(`M${a + W / 2} ${medio}H${b - W / 2}`);         // la pareja, de lado a lado
         xBaja = (a + b) / 2;
         lineas.push(`M${xBaja} ${medio}V${barra}`);
+        cruzar(a + W / 2 - 4, b - W / 2 + 4, medio);
+        nudos.push([xBaja, medio - 9]);
+        cxsHijos.forEach((x) => bajar(xBaja, medio - 9, x, yHijos));
       } else {
         xBaja = cxsPadres[0];
         lineas.push(`M${xBaja} ${yPadres + H}V${barra}`);
+        cxsHijos.forEach((x) => bajar(xBaja, yPadres + H - 4, x, yHijos));
       }
       const xs = cxsHijos.concat(xBaja);
       lineas.push(`M${Math.min(...xs)} ${barra}H${Math.max(...xs)}`);
@@ -89,6 +112,8 @@
         xsPareja.push(x + W / 2);
         poner(pid, x, y, { pareja: true });
         lineas.push(`M${x - GX} ${y + H / 2}H${x}`);
+        cruzar(x - GX - 4, x + 4, y + H / 2);
+        nudos.push([x - GX / 2, y + H / 2 - 9]);
       });
       // Los hijos de cada pareja, debajo y en su orden
       const todos = b.grupos.flat();
@@ -106,12 +131,13 @@
         const xs = cxs.concat(xBaja);
         lineas.push(`M${Math.min(...xs)} ${barra}H${Math.max(...xs)}`);
         cxs.forEach((c) => lineas.push(`M${c} ${barra}V${(nivel + 1) * FILA}`));
+        cxs.forEach((c) => bajar(xBaja, xp != null ? yBaja - 9 : yBaja - 4, c, (nivel + 1) * FILA));
       });
     }
 
     // La fila de la persona: hermanos mayores, ella con sus parejas, hermanos menores
     const foco = M.persona(d, focoId);
-    if (!foco) return { tarjetas, lineas, caja: { x0: 0, y0: 0, x1: W, y1: H } };
+    if (!foco) return { tarjetas, lineas, ramas, nudos, caja: { x0: 0, y0: 0, x1: W, y1: H } };
     const { padre, madre, familia } = M.padres(d, focoId);
     const hermanos = familia ? M.hijosDe(d, familia).filter((h) => h !== focoId) : [];
     const orden = familia ? M.hijosDe(d, familia) : [focoId];
@@ -141,10 +167,12 @@
       const barra = -GY / 2;
       lineas.push(`M${Math.min(...cxsHermanos)} ${barra}H${Math.max(...cxsHermanos)}`);
       cxsHermanos.forEach((x) => lineas.push(`M${x} ${barra}V0`));
+      const xm = (Math.min(...cxsHermanos) + Math.max(...cxsHermanos)) / 2;
+      cxsHermanos.forEach((x) => bajar(xm, -GY + 8, x, 0));
     }
 
     const xs = tarjetas.map((t) => t.x), ys = tarjetas.map((t) => t.y);
-    return { tarjetas, lineas, caja: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs) + W, y1: Math.max(...ys) + H } };
+    return { tarjetas, lineas, ramas, nudos, caja: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs) + W, y1: Math.max(...ys) + H } };
   }
 
   // ── Pintar ──
@@ -152,9 +180,10 @@
     ? `<span class="foto ${clase}"><img data-adjunto="${esc(p.foto)}" alt=""><b>${esc(M.iniciales(p))}</b></span>`
     : `<span class="foto ${clase} sin-foto"><b>${esc(M.iniciales(p))}</b></span>`;
 
-  function tarjetaHtml(d, t, yo) {
+  function tarjetaHtml(d, t, yo, estilo) {
     const p = M.persona(d, t.id);
     if (!p) return "";
+    if (estilo === "tapiz") return medallonHtml(p, t, yo);
     const cls = ["ficha", "sexo-" + (p.sexo || "x"), t.foco ? "foco" : "", t.hermano ? "hermano" : "", t.pareja ? "pareja" : "", M.fallecida(p) ? "fallecida" : "", p.id === yo ? "yo" : ""].filter(Boolean).join(" ");
     return `<button type="button" class="${cls}" data-a="${t.foco ? "verFicha" : "enfocar"}" data-id="${esc(p.id)}" style="left:${t.x}px;top:${t.y}px"
         aria-label="${esc(M.nombre(p))}${M.anos(p) ? ", " + esc(M.anos(p)) : ""}${t.foco ? ". Abrir su ficha" : ""}">
@@ -162,15 +191,96 @@
       ${t.mas ? '<i class="ficha-mas" aria-hidden="true">+</i>' : ""}</button>`;
   }
 
-  // Monta el árbol en «caja». Devuelve { centrar, zoom, destruir }.
-  function montar(caja, d, focoId, opciones) {
-    const { tarjetas, lineas, caja: c } = disponer(d, focoId, opciones);
+  // ── El tapiz ──
+  // Cada persona, un medallón con su retrato (o sus iniciales) y una cinta con
+  // su nombre y sus años
+  function medallonHtml(p, t, yo) {
+    const cls = ["ficha", "medallon", "sexo-" + (p.sexo || "x"), t.foco ? "foco" : "", t.hermano ? "hermano" : "", t.pareja ? "pareja" : "", M.fallecida(p) ? "fallecida" : "", p.id === yo ? "yo" : ""].filter(Boolean).join(" ");
+    const anos = [p.id === yo ? "Tú" : "", M.anos(p)].filter(Boolean).join(" · ");
+    return `<button type="button" class="${cls}" data-a="${t.foco ? "verFicha" : "enfocar"}" data-id="${esc(p.id)}" style="left:${t.x}px;top:${t.y}px"
+        aria-label="${esc(M.nombre(p))}${M.anos(p) ? ", " + esc(M.anos(p)) : ""}${t.foco ? ". Abrir su ficha" : ""}">
+      <span class="marco">${foto(p)}</span>
+      <span class="cinta"><b>${esc(M.nombreCorto(p))}</b>${anos ? `<small>${esc(anos)}</small>` : ""}</span>
+      ${t.mas ? '<i class="ficha-mas" aria-hidden="true">+</i>' : ""}</button>`;
+  }
+
+  // Un número que parece al azar pero sale siempre igual (para que las hojas
+  // no bailen cada vez que se pinta)
+  const azar = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+  // El punto y la dirección de una curva [x0 y0 c1x c1y c2x c2y x1 y1] en t
+  function enCurva(r, t) {
+    const [x0, y0, ax, ay, bx, by, x1, y1] = r, u = 1 - t;
+    const x = u * u * u * x0 + 3 * u * u * t * ax + 3 * u * t * t * bx + t * t * t * x1;
+    const y = u * u * u * y0 + 3 * u * u * t * ay + 3 * u * t * t * by + t * t * t * y1;
+    const dx = 3 * u * u * (ax - x0) + 6 * u * t * (bx - ax) + 3 * t * t * (x1 - bx);
+    const dy = 3 * u * u * (ay - y0) + 6 * u * t * (by - ay) + 3 * t * t * (y1 - by);
+    return { x, y, a: Math.atan2(dy, dx) };
+  }
+  // Las ramas, sus hojas y los nudos de las parejas, en SVG
+  // El bordado del fondo: ramas y hojas en verde, tono sobre tono, que se repiten
+  const FONDO = `<pattern id="rz-fondo" width="260" height="260" patternUnits="userSpaceOnUse">
+      <path class="fondo-rama" d="M-10 200C40 170 60 120 110 110S190 60 270 40M60 140C70 100 50 70 20 50M150 96C170 130 210 140 240 170M110 110C120 160 160 190 150 270M20 -10C40 30 30 60 0 80M200 260C210 230 240 220 270 225"/>
+      <g class="fondo-hojas"><use href="#rz-hoja" transform="translate(60 140) rotate(-110) scale(1.1)"/><use href="#rz-hoja" transform="translate(40 75) rotate(-150)"/>
+        <use href="#rz-hoja" transform="translate(150 96) rotate(30) scale(1.2)"/><use href="#rz-hoja" transform="translate(200 140) rotate(60)"/>
+        <use href="#rz-hoja" transform="translate(130 180) rotate(100) scale(1.1)"/><use href="#rz-hoja" transform="translate(230 50) rotate(-40)"/>
+        <use href="#rz-hoja" transform="translate(25 35) rotate(200) scale(.9)"/><use href="#rz-hoja" transform="translate(150 235) rotate(70)"/>
+        <use href="#rz-hoja" transform="translate(90 113) rotate(-60) scale(.9)"/><use href="#rz-hoja" transform="translate(225 225) rotate(-20) scale(.9)"/></g>
+    </pattern>`;
+  function ramasSvg(ramas, nudos, fondo) {
+    const dCurva = ramas.map((r) => `M${r[0]} ${r[1]}C${r[2]} ${r[3]} ${r[4]} ${r[5]} ${r[6]} ${r[7]}`).join("");
+    const hojas = [];
+    ramas.forEach((r, i) => {
+      const largo = Math.hypot(r[6] - r[0], r[7] - r[1]);
+      const n = Math.max(1, Math.floor(largo / 34));
+      for (let k = 1; k <= n; k++) {
+        const semilla = i * 31 + k * 7;
+        const t = Math.min(0.92, Math.max(0.08, (k - 0.3 + azar(semilla) * 0.6) / (n + 0.4)));
+        const { x, y, a } = enCurva(r, t);
+        const lado = (k + i) % 2 ? 1 : -1;
+        const giro = (a * 180) / Math.PI + lado * (42 + azar(semilla + 1) * 30);
+        const e = (0.75 + azar(semilla + 2) * 0.5).toFixed(2);
+        hojas.push(`<use href="#rz-hoja" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${giro.toFixed(0)}) scale(${e})"/>`);
+        // A veces, un brote de tres hojas pequeñas
+        if (azar(semilla + 3) > 0.72) hojas.push(`<use href="#rz-brote" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(giro + lado * 20).toFixed(0)}) scale(${(e * 0.8).toFixed(2)})"/>`);
+      }
+    });
+    const nudo = nudos.map(([x, y]) => `<use href="#rz-nudo" x="${x}" y="${y}"/>`).join("");
+    return `<defs>
+        <path id="rz-hoja" d="M0 0C5-6 14-7 21-1C14 5 5 5 0 0Z"/>
+        <g id="rz-brote"><path d="M0 0L14 0"/><use href="#rz-hoja" transform="translate(14 0) scale(.55)"/><use href="#rz-hoja" transform="translate(8 0) rotate(-50) scale(.5)"/><use href="#rz-hoja" transform="translate(8 0) rotate(50) scale(.5)"/></g>
+        <g id="rz-nudo"><circle r="6.5"/><circle r="2.6" class="nudo-centro"/></g>
+        ${FONDO}
+      </defs>
+      <rect class="fondo" x="${fondo.x}" y="${fondo.y}" width="${fondo.w}" height="${fondo.h}" fill="url(#rz-fondo)"/>
+      <path class="rama-sombra" d="${dCurva}"/>
+      <path class="rama" d="${dCurva}"/>
+      <path class="rama-corteza" d="${dCurva}"/>
+      <path class="rama-luz" d="${dCurva}"/>
+      <g class="hojas">${hojas.join("")}</g>
+      <g class="nudos">${nudo}</g>`;
+  }
+  // El lema de arriba, en una cinta grande: «Familia Prieto»
+  function lemaHtml(d, focoId, x, y) {
+    const p = M.persona(d, focoId), ap = ((p && p.apellidos) || "").trim().split(/\s+/)[0];
+    return `<div class="tapiz-lema" style="left:${x}px;top:${y}px" aria-hidden="true"><span>${esc(ap ? "Familia " + ap : "Nuestra familia")}</span></div>`;
+  }
+
+  // Monta el árbol en «caja». Devuelve { centrar, zoom, encajar, tarjetas }.
+  function montar(caja, d, focoId, opciones = {}) {
+    const estilo = opciones.estilo === "moderno" ? "moderno" : "tapiz";
+    const { W, H } = MEDIDAS[estilo];
+    const { tarjetas, lineas, ramas, nudos, caja: c } = disponer(d, focoId, Object.assign({}, opciones, { estilo }));
     const yo = d.ajustes.yo;
+    const tapiz = estilo === "tapiz";
+    // El lema va encima de todo: la caja crece hacia arriba para que quepa
+    const fi = tarjetas.find((x) => x.foco);
+    if (tapiz && fi) c.y0 -= 120;
     const m = 400; // margen alrededor
     const ox = -c.x0 + m, oy = -c.y0 + m, anchoL = c.x1 - c.x0 + 2 * m, altoL = c.y1 - c.y0 + 2 * m;
+    caja.classList.toggle("tapiz", tapiz);
     caja.innerHTML = `<div class="lienzo" style="width:${anchoL}px;height:${altoL}px">
-        <svg class="lineas" width="${anchoL}" height="${altoL}" aria-hidden="true"><g transform="translate(${ox} ${oy})"><path d="${lineas.join("")}"/></g></svg>
-        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${tarjetas.map((t) => tarjetaHtml(d, t, yo)).join("")}</div>
+        <svg class="lineas" width="${anchoL}" height="${altoL}" aria-hidden="true"><g transform="translate(${ox} ${oy})">${tapiz ? ramasSvg(ramas, nudos, { x: -ox, y: -oy, w: anchoL, h: altoL }) : `<path d="${lineas.join("")}"/>`}</g></svg>
+        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${tapiz && fi ? lemaHtml(d, focoId, fi.x + W / 2, c.y0 + 28) : ""}${tarjetas.map((t) => tarjetaHtml(d, t, yo, estilo)).join("")}</div>
       </div>`;
     RZ.adjuntos.pintar(caja);
     const lienzo = caja.querySelector(".lienzo");
@@ -251,5 +361,5 @@
     return { centrar, zoom, encajar, tarjetas };
   }
 
-  RZ.arbol = { disponer, montar, foto, W, H };
+  RZ.arbol = { disponer, montar, foto, W, H, MEDIDAS };
 })();
