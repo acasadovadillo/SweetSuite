@@ -604,7 +604,7 @@ await prueba("Raíces: la cinta lleva nombre y primer apellido, nacimiento y def
   return true;
 });
 
-await prueba("Raíces: la familia del padre a la izquierda y la de la madre a la derecha, con su lema cada una y el apellido de los cuatro abuelos", () => {
+await prueba("Raíces: la familia del padre a la izquierda y la de la madre a la derecha, con el apellido de los cuatro abuelos (y sin lemas)", () => {
   const RM = crz.RZ.modelo;
   const d = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
   const np = (nombre, apellidos, sexo) => RM.nuevaPersona(d, { nombre, apellidos, sexo }).id;
@@ -623,14 +623,13 @@ await prueba("Raíces: la familia del padre a la izquierda y la de la madre a la
   if (izq.length || der.length) throw new Error("de lado: " + izq.concat(der).map((id) => d.personas.find((p) => p.id === id).nombre).join(", "));
   // Lo de la madre, todo a la derecha de lo del padre
   if (Math.max(...[pa, ab, aba, tp, pp, tap].map(x)) >= Math.min(...[ma, am, ama, tm, pm, tam].map(x))) throw new Error("las dos mitades se mezclan");
-  const lemas = r.lemas.map((l) => l.texto).join("|"), linajes = r.linajes.map((l) => l.texto).join("|");
-  if (lemas !== "Familia Casado|Familia Vadillo" || !(r.lemas[0].x < r.lemas[1].x)) throw new Error("lemas: " + lemas);
+  const linajes = r.linajes.map((l) => l.texto).join("|");
   if (linajes !== "Casado|Fariñas|Vadillo|Baeza") throw new Error("linajes: " + linajes);
-  // Sin los dos padres, un solo lema, el de la persona
+  // Sin abuelos, ninguna cinta de linaje; y ya no hay lemas «Familia …»
   const solo = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
   const s1 = RM.nuevaPersona(solo, { nombre: "Ana", apellidos: "Prieto López", sexo: "m" }).id;
   const r2 = crz.RZ.arbol.disponer(solo, s1, { todos: true });
-  return r2.lemas.map((l) => l.texto).join("|") === "Familia Prieto" && !r2.linajes.length;
+  return !r2.linajes.length && !("lemas" in r);
 });
 
 // ── Friki: los nombres y las imágenes ──────────────────────────────────────

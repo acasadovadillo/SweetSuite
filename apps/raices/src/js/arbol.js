@@ -352,28 +352,19 @@
       }
     }
     const { tarjetas, ramas, nudos } = a;
-    if (!tarjetas.length) return { tarjetas, ramas, nudos, sueltos, lemas: [], linajes: [], caja: { x0: 0, y0: 0, x1: W, y1: H } };
-    // Los lemas: «Familia …» sobre cada mitad (el primer apellido del padre y
-    // el de la madre); si no están los dos, uno solo, el de la persona
+    if (!tarjetas.length) return { tarjetas, ramas, nudos, sueltos, linajes: [], caja: { x0: 0, y0: 0, x1: W, y1: H } };
     const ap = (p) => ((p && p.apellidos) || "").trim().split(/\s+/)[0];
-    const sobre = (lado) => { const xs = tarjetas.filter((t) => mitad.get(t.id) === lado).map((t) => t.x); return xs.length ? (Math.min(...xs) + Math.max(...xs) + W) / 2 : null; };
-    let lemas = [];
-    if (pa && ma && ap(pa) && ap(ma) && ap(pa) !== ap(ma)) lemas = [{ x: sobre(-1), texto: "Familia " + ap(pa), lado: -1 }, { x: sobre(1), texto: "Familia " + ap(ma), lado: 1 }];
-    else { const fi = tarjetas.find((t) => t.foco), yo = M.persona(d, focoId); if (fi) lemas = [{ x: fi.x + W / 2, texto: ap(yo) ? "Familia " + ap(yo) : "Nuestra familia", lado: 0 }]; }
-    // Que no se pisen: cada uno mide unos 520 de ancho
-    if (lemas.length === 2 && lemas[1].x - lemas[0].x < 560) { const m = (lemas[0].x + lemas[1].x) / 2; lemas[0].x = m - 280; lemas[1].x = m + 280; }
     // Los cuatro linajes: el apellido de cada abuelo, en una cinta sobre él
     const linajes = [];
     [pa, ma].forEach((x) => { if (!x) return; const y = M.padres(d, x.id); [y.padre, y.madre].forEach((ab) => {
       const t = ab && tarjetas.find((t) => t.id === ab.id);
       if (t && ap(ab)) linajes.push({ x: t.x + W / 2, y: t.y, texto: ap(ab), id: ab.id });
     }); });
-    // (lo más alto cuenta también las ramas: el lema va por encima de ellas)
+    // (lo más alto cuenta también las ramas)
     const xs = tarjetas.map((t) => t.x), ys = tarjetas.map((t) => t.y).concat(ramas.map((r) => Math.min(r[1], r[3], r[5], r[7]) - 8));
     // La cinta de los sueltos es más ancha que un medallón: también cuenta
     const xa = sueltos ? [sueltos.x - 170, sueltos.x + 170] : [];
-    const xl = lemas.flatMap((l) => [l.x - 270, l.x + 270]);
-    return { tarjetas, ramas, nudos, sueltos, lemas, linajes, mitad, caja: { x0: Math.min(...xs, ...xa, ...xl), y0: Math.min(...ys, ...linajes.map((l) => l.y - 30)), x1: Math.max(...xs.map((x) => x + W), ...xa, ...xl), y1: Math.max(...ys) + H } };
+    return { tarjetas, ramas, nudos, sueltos, linajes, mitad, caja: { x0: Math.min(...xs, ...xa), y0: Math.min(...ys, ...linajes.map((l) => l.y - 30)), x1: Math.max(...xs.map((x) => x + W), ...xa), y1: Math.max(...ys) + H } };
   }
 
   // ── Pintar ──
@@ -478,10 +469,6 @@
       <g class="hojas">${hojas.join("")}</g>
       <g class="nudos">${nudo}</g>`;
   }
-  // El lema de arriba, en una cinta grande: «Familia Prieto»
-  function lemaHtml(texto, x, y) {
-    return `<div class="tapiz-lema" style="left:${x}px;top:${y}px" aria-hidden="true"><span>${esc(texto)}</span></div>`;
-  }
   // El apellido de cada abuelo, en una cinta pequeña colgada encima de él
   const linajeHtml = (l) => `<div class="tapiz-linaje" style="left:${l.x}px;top:${l.y - 24}px" aria-hidden="true"><span>${esc(l.texto)}</span></div>`;
 
@@ -513,17 +500,15 @@
     const editar = opciones.modo === "editar";
     const marcado = opciones.marcado || focoId;
     let elegido = editar ? opciones.elegido || marcado : null;
-    const { tarjetas, ramas, nudos, sueltos, lemas, linajes, caja: c } = disponer(d, focoId, Object.assign({ todos: true }, opciones));
+    const { tarjetas, ramas, nudos, sueltos, linajes, caja: c } = disponer(d, focoId, Object.assign({ todos: true }, opciones));
     const yo = d.ajustes.yo;
-    // El lema va encima de todo: la caja crece hacia arriba para que quepa
-    if (lemas.length) c.y0 -= 120;
     const m = 1400; // margen alrededor (el paño sigue aunque se aleje mucho)
     const ox = -c.x0 + m, oy = -c.y0 + m, anchoL = c.x1 - c.x0 + 2 * m, altoL = c.y1 - c.y0 + 2 * m;
     caja.classList.add("tapiz");
     caja.classList.toggle("editando", editar);
     caja.innerHTML = `<div class="lienzo" style="width:${anchoL}px;height:${altoL}px">
         <svg class="lineas" width="${anchoL}" height="${altoL}" aria-hidden="true"><g transform="translate(${ox} ${oy})">${ramasSvg(ramas, nudos, { x: -ox, y: -oy, w: anchoL, h: altoL })}</g></svg>
-        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${lemas.map((l) => lemaHtml(l.texto, l.x, c.y0 + 28)).join("")}${linajes.map(linajeHtml).join("")}${sueltos ? `<div class="tapiz-sueltos" style="left:${sueltos.x}px;top:${sueltos.y}px"><span>Sin enlazar todavía</span><small>${editar ? "Tócalos y añádeles un pariente: en «¿Quién?» puedes elegir a alguien que ya está" : "Aún no tienen parentesco con nadie del árbol"}</small></div>` : ""}${tarjetas.map((t) => tarjetaHtml(d, t, yo, editar, elegido, marcado)).join("")}</div>
+        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${linajes.map(linajeHtml).join("")}${sueltos ? `<div class="tapiz-sueltos" style="left:${sueltos.x}px;top:${sueltos.y}px"><span>Sin enlazar todavía</span><small>${editar ? "Tócalos y añádeles un pariente: en «¿Quién?» puedes elegir a alguien que ya está" : "Aún no tienen parentesco con nadie del árbol"}</small></div>` : ""}${tarjetas.map((t) => tarjetaHtml(d, t, yo, editar, elegido, marcado)).join("")}</div>
       </div>
       ${editar ? '<p class="ed-aviso">Editando · toca a alguien</p><div class="editor" role="group" aria-label="Editar a la persona elegida"></div>' : ""}`;
     RZ.adjuntos.pintar(caja);

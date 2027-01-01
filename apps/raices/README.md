@@ -10,9 +10,8 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   abajo, con sus parejas y sus hermanos (y los hijos de estos); alrededor, en
   la fila que le toca a cada uno, los demás: tíos y primos, familia política,
   otras parejas… La familia del padre va siempre a la izquierda y la de la
-  madre a la derecha, cada una con su lema («Familia Casado», «Familia
-  Vadillo»), y sobre cada abuelo, una cinta roja con su apellido: los cuatro
-  linajes. Los que aún no tienen parentesco con nadie van abajo del todo,
+  madre a la derecha, y sobre cada abuelo, una cinta roja con su apellido:
+  los cuatro linajes. Los que aún no tienen parentesco con nadie van abajo del todo,
   bajo la cinta «Sin enlazar todavía», y se enlazan desde el modo Editar
   (en «¿Quién?» se elige a alguien que ya está). Se arrastra y se acerca con la
   rueda o con dos dedos. El botón de las cuatro esquinas, abajo a la derecha
@@ -20,7 +19,7 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   ventana de la app); se sale con el mismo botón o con Esc.
   Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
   hojas, cada persona en un medallón dorado con su nombre en una cinta de
-  pergamino y el lema «Familia …» arriba). La cinta lleva siempre el nombre
+  pergamino). La cinta lleva siempre el nombre
   con el primer apellido y, debajo, cuándo nació («n. 14 may 1965») y, si
   ha muerto, la cruz con la fecha («† 3 feb 2024», o la cruz sola si no se
   sabe); si no cabe, la letra se achica y la cinta crece. Los casados llevan dos alianzas

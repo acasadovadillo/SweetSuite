@@ -127,13 +127,6 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
   box-shadow: 0 0 0 1.5px #2a1f0c, 0 0 0 5px rgba(230, 201, 127, .25), 0 0 26px rgba(230, 201, 127, .5), 0 3px 8px rgba(0, 0, 0, .55); }
 .medallon .ficha-mas { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
   font-style: normal; font-size: 13px; font-weight: 700; line-height: 1; background: var(--oro-luz); color: var(--tinta-tapiz); box-shadow: 0 0 0 1.5px #2a1f0c; font-family: Georgia, serif; }
-/* El lema de arriba, en una cinta grande */
-.tapiz-lema { position: absolute; transform: translateX(-50%); pointer-events: none; }
-.tapiz-lema span { display: block; padding: 14px 58px 12px; white-space: nowrap; font-family: var(--letra-tapiz); font-size: 30px; letter-spacing: .06em; color: var(--tinta-tapiz);
-  background:
-    repeating-linear-gradient(90deg, rgba(90, 60, 20, .06) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, var(--pergamino) 0%, #f3e8ca 35%, var(--pergamino-2) 100%);
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
 /* Los cuatro linajes: el apellido de cada abuelo en una cinta pequeña, colgada
    de su rama encima del medallón */
 .tapiz-linaje { position: absolute; transform: translateX(-50%); pointer-events: none; z-index: 2; }
@@ -145,9 +138,6 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .tapiz-sueltos span { display: inline-block; padding: 7px 34px 6px; white-space: nowrap; font-family: var(--letra-tapiz); font-size: 19px; letter-spacing: .05em; color: var(--tinta-tapiz);
   background: linear-gradient(180deg, #f3e6c4, #e2cf9f); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); }
 .tapiz-sueltos small { display: block; margin-top: 6px; font-family: "IM Fell English", Georgia, serif; font-style: italic; font-size: 13.5px; color: #efe2bd; white-space: nowrap; }
-.tapiz-lema::before, .tapiz-lema::after { content: ""; position: absolute; top: 50%; width: 46px; height: 2px; background: var(--oro); }
-.tapiz-lema::before { right: 100%; margin-right: 8px; }
-.tapiz-lema::after { left: 100%; margin-left: 8px; }
 /* Los botones de acercar, del mismo paño */
 .arbol-caja + .arbol-zoom > .icono { background: #13231a; border-color: rgba(201, 165, 90, .45); color: #e6c97f; }
 .arbol-caja + .arbol-zoom > .icono svg { stroke: #e6c97f; }
