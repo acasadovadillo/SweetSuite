@@ -7,7 +7,7 @@
  * familia donde es hijo; sus parejas, las de las familias donde es cónyuge; y
  * sus hermanos, los otros hijos de la familia de sus padres.
  *
- *   persona: { id, nombre, apellidos, sexo ("h", "m" o ""), nacimiento: { fecha, lugar },
+ *   persona: { id, nombre, apellidos, alias (su mote, cómo le llamaban), sexo ("h", "m" o ""), nacimiento: { fecha, lugar },
  *              defuncion: { fecha, lugar }, fallecida, ocupacion, notas, foto (id de un adjunto),
  *              eventos: [{ id, tipo, fecha, lugar, nota }] }
  *   familia: { id, conyuges: [a, b] (cualquiera puede ser null), hijos: [ids], tipo ("matrimonio" o "pareja"),
@@ -31,6 +31,10 @@
   const persona = (d, id) => (id ? d.personas.find((p) => p.id === id) || null : null);
   const familia = (d, id) => d.familias.find((f) => f.id === id) || null;
   const nombre = (p) => (p ? [p.nombre, p.apellidos].filter(Boolean).join(" ").trim() || "Sin nombre" : "");
+  // Su mote, cómo le llamaban («el Chato», «Lauri»), sin comillas
+  const alias = (p) => (p && p.alias ? String(p.alias).trim().replace(/^[«"'“]+|[»"'”]+$/g, "").trim() : "");
+  // Lo que se mira al buscar a alguien: su nombre y su alias
+  const buscable = (p) => (p ? nombre(p) + " " + alias(p) : "");
   const nombreCorto = (p) => (p ? [p.nombre, (p.apellidos || "").split(/\s+/)[0]].filter(Boolean).join(" ").trim() || "Sin nombre" : "");
   const iniciales = (p) => {
     const n = (p && p.nombre || "").trim(), a = (p && p.apellidos || "").trim();
@@ -144,7 +148,7 @@
   const ahora = () => Date.now();
   const tocar = (x) => { x.mod = ahora(); return x; };
   function nuevaPersona(d, datos) {
-    const p = Object.assign({ id: RZ.u.uid(), nombre: "", apellidos: "", sexo: "", nacimiento: { fecha: "", lugar: "" }, defuncion: { fecha: "", lugar: "" },
+    const p = Object.assign({ id: RZ.u.uid(), nombre: "", apellidos: "", alias: "", sexo: "", nacimiento: { fecha: "", lugar: "" }, defuncion: { fecha: "", lugar: "" },
       fallecida: false, ocupacion: "", notas: "", foto: null, eventos: [], creado: ahora() }, datos);
     d.personas.push(tocar(p));
     return p;
@@ -298,7 +302,7 @@
 
   RZ.modelo = {
     TIPOS_EVENTO, nombreEvento,
-    persona, familia, nombre, nombreCorto, iniciales, fallecida, anos,
+    persona, familia, nombre, nombreCorto, alias, buscable, iniciales, fallecida, anos,
     familiasComoHijo, familiasComoConyuge, otro, padres, parejas, hijos, hijosDe, hermanos,
     generacionesArriba, generaciones, parentesco,
     nuevaPersona, nuevaFamilia, ponerPadre, ponerPareja, ponerHijo, ponerHermano,

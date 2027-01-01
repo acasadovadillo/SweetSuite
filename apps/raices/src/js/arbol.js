@@ -22,10 +22,11 @@
 (function () {
   "use strict";
   const RZ = (window.RZ = window.RZ || {});
-  const M = RZ.modelo, esc = RZ.u.esc;
+  const M = RZ.modelo, F = RZ.fechas, esc = RZ.u.esc;
 
   // Cada persona (ancho y alto), hueco entre personas y entre generaciones
-  const W = 150, H = 112, GX = 26, GY = 70;
+  // (H: el medallón y una cinta de hasta cuatro líneas: nombre y apellido, y las fechas)
+  const W = 150, H = 128, GX = 26, GY = 66;
   const FILA = H + GY;
   // El medallón: dónde cae su centro (desde arriba) y la mitad de su alto
   const MED_Y = 37, MED_R = 37;
@@ -269,6 +270,15 @@
   function disponer(d, focoId, { arriba = Infinity, abajo = Infinity, todos = false } = {}) {
     const a = nucleo(d, focoId, arriba, abajo);
     let sueltos = null;
+    // Las dos mitades: lo de la rama del padre (él y sus antepasados), a la
+    // izquierda (-1); lo de la madre, a la derecha (1). Lo demás, en medio (0)
+    const mitad = new Map(), { padre: pa, madre: ma } = M.padres(d, focoId);
+    const subir = (id, lado, vistos = new Set()) => {
+      if (!id || vistos.has(id)) return; vistos.add(id); mitad.set(id, lado);
+      const x = M.padres(d, id); subir(x.padre && x.padre.id, lado, vistos); subir(x.madre && x.madre.id, lado, vistos);
+    };
+    if (pa) subir(pa.id, -1);
+    if (ma) subir(ma.id, 1);
     if (todos && a.tarjetas.length) {
       const puestos = new Set(a.tarjetas.map((t) => t.id));
       const donde = (id) => a.tarjetas.find((t) => t.id === id);
@@ -299,8 +309,11 @@
         // Una pareja o un hermano en la misma fila (o si no hay lado claro): donde quede más cerca
         const dx0 = an.de.x - yoT.x;
         const cerca = () => (Math.abs(hueco(a, g, -1, dx0) - dx0) < Math.abs(hueco(a, g, 1, dx0) - dx0) ? -1 : 1);
-        const lado = an.tipo === "pareja" || an.tipo === "hermano" || Math.abs(ref - centro) <= 1 ? cerca() : ref < centro ? -1 : 1;
+        // Lo que cuelga de una de las dos mitades va siempre a su lado
+        const mi = mitad.get(an.de.id) || 0;
+        const lado = mi || (an.tipo === "pareja" || an.tipo === "hermano" || Math.abs(ref - centro) <= 1 ? cerca() : ref < centro ? -1 : 1);
         pegar(a, g, lado, dx0);
+        g.tarjetas.forEach((t) => { if (!mitad.has(t.id)) mitad.set(t.id, mi); });
         // La rama hasta su pariente, por el hueco entre las filas
         if (an.tipo === "hijo") {
           // Hasta la rama de los hermanos (el punto de ella más cercano) o hasta él
@@ -339,12 +352,28 @@
       }
     }
     const { tarjetas, ramas, nudos } = a;
-    if (!tarjetas.length) return { tarjetas, ramas, nudos, sueltos, caja: { x0: 0, y0: 0, x1: W, y1: H } };
+    if (!tarjetas.length) return { tarjetas, ramas, nudos, sueltos, lemas: [], linajes: [], caja: { x0: 0, y0: 0, x1: W, y1: H } };
+    // Los lemas: «Familia …» sobre cada mitad (el primer apellido del padre y
+    // el de la madre); si no están los dos, uno solo, el de la persona
+    const ap = (p) => ((p && p.apellidos) || "").trim().split(/\s+/)[0];
+    const sobre = (lado) => { const xs = tarjetas.filter((t) => mitad.get(t.id) === lado).map((t) => t.x); return xs.length ? (Math.min(...xs) + Math.max(...xs) + W) / 2 : null; };
+    let lemas = [];
+    if (pa && ma && ap(pa) && ap(ma) && ap(pa) !== ap(ma)) lemas = [{ x: sobre(-1), texto: "Familia " + ap(pa), lado: -1 }, { x: sobre(1), texto: "Familia " + ap(ma), lado: 1 }];
+    else { const fi = tarjetas.find((t) => t.foco), yo = M.persona(d, focoId); if (fi) lemas = [{ x: fi.x + W / 2, texto: ap(yo) ? "Familia " + ap(yo) : "Nuestra familia", lado: 0 }]; }
+    // Que no se pisen: cada uno mide unos 520 de ancho
+    if (lemas.length === 2 && lemas[1].x - lemas[0].x < 560) { const m = (lemas[0].x + lemas[1].x) / 2; lemas[0].x = m - 280; lemas[1].x = m + 280; }
+    // Los cuatro linajes: el apellido de cada abuelo, en una cinta sobre él
+    const linajes = [];
+    [pa, ma].forEach((x) => { if (!x) return; const y = M.padres(d, x.id); [y.padre, y.madre].forEach((ab) => {
+      const t = ab && tarjetas.find((t) => t.id === ab.id);
+      if (t && ap(ab)) linajes.push({ x: t.x + W / 2, y: t.y, texto: ap(ab), id: ab.id });
+    }); });
     // (lo más alto cuenta también las ramas: el lema va por encima de ellas)
     const xs = tarjetas.map((t) => t.x), ys = tarjetas.map((t) => t.y).concat(ramas.map((r) => Math.min(r[1], r[3], r[5], r[7]) - 8));
     // La cinta de los sueltos es más ancha que un medallón: también cuenta
     const xa = sueltos ? [sueltos.x - 170, sueltos.x + 170] : [];
-    return { tarjetas, ramas, nudos, sueltos, caja: { x0: Math.min(...xs, ...xa), y0: Math.min(...ys), x1: Math.max(...xs.map((x) => x + W), ...xa), y1: Math.max(...ys) + H } };
+    const xl = lemas.flatMap((l) => [l.x - 270, l.x + 270]);
+    return { tarjetas, ramas, nudos, sueltos, lemas, linajes, mitad, caja: { x0: Math.min(...xs, ...xa, ...xl), y0: Math.min(...ys, ...linajes.map((l) => l.y - 30)), x1: Math.max(...xs.map((x) => x + W), ...xa, ...xl), y1: Math.max(...ys) + H } };
   }
 
   // ── Pintar ──
@@ -355,17 +384,33 @@
   // Cada persona, un medallón con su retrato (o sus iniciales) y una cinta con
   // su nombre y sus años. Al verlo, tocarla la marca (y, si ya lo está, abre su
   // ficha); al editar, la elige. El árbol no cambia: solo se mueve la vista.
+  // Lo que dice la cinta: el nombre con el primer apellido y, debajo, cuándo
+  // nació y cuándo murió, con su cruz (en una línea si cabe; si no, en dos).
+  // La letra del nombre se achica si no cabe; la cinta crece con lo que lleve.
+  const ANCHO_CINTA = W - 36;
+  function cinta(p, esYo) {
+    const nombre = M.nombreCorto(p);
+    // (un apellido compuesto, «Fernández-Villaverde», se parte por el guion)
+    const palabra = Math.max(...nombre.split(/[\s-]+/).map((x) => x.length));
+    // (que quepa la palabra más larga a lo ancho y todo el nombre en dos líneas)
+    const letra = Math.max(9.5, Math.min(13.5, ANCHO_CINTA / (0.6 * palabra), (2 * ANCHO_CINTA) / (0.66 * nombre.length)));
+    const n = F.corta(p.nacimiento && p.nacimiento.fecha), m = F.corta(p.defuncion && p.defuncion.fecha);
+    const partes = [n && "n. " + n, M.fallecida(p) && (m ? "† " + m : "†")].filter(Boolean);
+    let lineas = partes.join(" · ").length <= 21 ? (partes.length ? [partes.join(" · ")] : []) : partes;
+    if (esYo) lineas = lineas.length && (lineas[0] + " · Tú").length <= 21 ? ["Tú · " + lineas[0]].concat(lineas.slice(1)) : ["Tú"].concat(lineas);
+    return { nombre, letra: Math.round(letra * 10) / 10, lineas };
+  }
   function tarjetaHtml(d, t, yo, editar, elegido, marcado) {
     const p = M.persona(d, t.id);
     if (!p) return "";
     const cls = ["ficha", "medallon", "sexo-" + (p.sexo || "x"), t.id === marcado ? "foco" : "", t.hermano ? "hermano" : "", t.pareja ? "pareja" : "", M.fallecida(p) ? "fallecida" : "", p.id === yo ? "yo" : "", editar && p.id === elegido ? "elegido" : ""].filter(Boolean).join(" ");
-    const anos = [p.id === yo ? "Tú" : "", M.anos(p)].filter(Boolean).join(" · ");
+    const c = cinta(p, p.id === yo);
     const accion = editar ? "elegirEnArbol" : t.id === marcado ? "verFicha" : "enfocar";
     const que = editar ? ". Elegir para editar" : t.id === marcado ? ". Abrir su ficha" : "";
     return `<button type="button" class="${cls}" data-a="${accion}" data-id="${esc(p.id)}" style="left:${t.x}px;top:${t.y}px"
-        aria-label="${esc(M.nombre(p))}${M.anos(p) ? ", " + esc(M.anos(p)) : ""}${que}" ${editar ? `aria-pressed="${p.id === elegido}"` : ""}>
+        aria-label="${esc(M.nombre(p))}${M.alias(p) ? ", «" + esc(M.alias(p)) + "»" : ""}${M.anos(p) ? ", " + esc(M.anos(p)) : ""}${que}" ${editar ? `aria-pressed="${p.id === elegido}"` : ""}>
       <span class="marco">${foto(p)}</span>
-      <span class="cinta"><b>${esc(M.nombreCorto(p))}</b>${anos ? `<small>${esc(anos)}</small>` : ""}</span>
+      <span class="cinta"><b${c.letra < 13.5 ? ` style="font-size:${c.letra}px"` : ""}>${esc(c.nombre)}</b>${M.alias(p) ? `<small class="alias">«${esc(M.alias(p))}»</small>` : ""}${c.lineas.map((l) => `<small>${esc(l)}</small>`).join("")}</span>
       ${t.mas ? '<i class="ficha-mas" aria-hidden="true">+</i>' : ""}</button>`;
   }
 
@@ -434,10 +479,11 @@
       <g class="nudos">${nudo}</g>`;
   }
   // El lema de arriba, en una cinta grande: «Familia Prieto»
-  function lemaHtml(d, focoId, x, y) {
-    const p = M.persona(d, focoId), ap = ((p && p.apellidos) || "").trim().split(/\s+/)[0];
-    return `<div class="tapiz-lema" style="left:${x}px;top:${y}px" aria-hidden="true"><span>${esc(ap ? "Familia " + ap : "Nuestra familia")}</span></div>`;
+  function lemaHtml(texto, x, y) {
+    return `<div class="tapiz-lema" style="left:${x}px;top:${y}px" aria-hidden="true"><span>${esc(texto)}</span></div>`;
   }
+  // El apellido de cada abuelo, en una cinta pequeña colgada encima de él
+  const linajeHtml = (l) => `<div class="tapiz-linaje" style="left:${l.x}px;top:${l.y - 24}px" aria-hidden="true"><span>${esc(l.texto)}</span></div>`;
 
   // ── Editar desde el árbol ──
   // Los botones de alrededor de la persona elegida: qué le falta y qué se le
@@ -467,18 +513,17 @@
     const editar = opciones.modo === "editar";
     const marcado = opciones.marcado || focoId;
     let elegido = editar ? opciones.elegido || marcado : null;
-    const { tarjetas, ramas, nudos, sueltos, caja: c } = disponer(d, focoId, Object.assign({ todos: true }, opciones));
+    const { tarjetas, ramas, nudos, sueltos, lemas, linajes, caja: c } = disponer(d, focoId, Object.assign({ todos: true }, opciones));
     const yo = d.ajustes.yo;
     // El lema va encima de todo: la caja crece hacia arriba para que quepa
-    const fi = tarjetas.find((x) => x.foco);
-    if (fi) c.y0 -= 120;
+    if (lemas.length) c.y0 -= 120;
     const m = 1400; // margen alrededor (el paño sigue aunque se aleje mucho)
     const ox = -c.x0 + m, oy = -c.y0 + m, anchoL = c.x1 - c.x0 + 2 * m, altoL = c.y1 - c.y0 + 2 * m;
     caja.classList.add("tapiz");
     caja.classList.toggle("editando", editar);
     caja.innerHTML = `<div class="lienzo" style="width:${anchoL}px;height:${altoL}px">
         <svg class="lineas" width="${anchoL}" height="${altoL}" aria-hidden="true"><g transform="translate(${ox} ${oy})">${ramasSvg(ramas, nudos, { x: -ox, y: -oy, w: anchoL, h: altoL })}</g></svg>
-        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${fi ? lemaHtml(d, focoId, fi.x + W / 2, c.y0 + 28) : ""}${sueltos ? `<div class="tapiz-sueltos" style="left:${sueltos.x}px;top:${sueltos.y}px"><span>Sin enlazar todavía</span><small>${editar ? "Tócalos y añádeles un pariente: en «¿Quién?» puedes elegir a alguien que ya está" : "Aún no tienen parentesco con nadie del árbol"}</small></div>` : ""}${tarjetas.map((t) => tarjetaHtml(d, t, yo, editar, elegido, marcado)).join("")}</div>
+        <div class="tarjetas" style="transform:translate(${ox}px,${oy}px)">${lemas.map((l) => lemaHtml(l.texto, l.x, c.y0 + 28)).join("")}${linajes.map(linajeHtml).join("")}${sueltos ? `<div class="tapiz-sueltos" style="left:${sueltos.x}px;top:${sueltos.y}px"><span>Sin enlazar todavía</span><small>${editar ? "Tócalos y añádeles un pariente: en «¿Quién?» puedes elegir a alguien que ya está" : "Aún no tienen parentesco con nadie del árbol"}</small></div>` : ""}${tarjetas.map((t) => tarjetaHtml(d, t, yo, editar, elegido, marcado)).join("")}</div>
       </div>
       ${editar ? '<p class="ed-aviso">Editando · toca a alguien</p><div class="editor" role="group" aria-label="Editar a la persona elegida"></div>' : ""}`;
     RZ.adjuntos.pintar(caja);
@@ -615,5 +660,5 @@
     return { centrar, zoom, encajar, elegir, irA, tarjetas, estado: () => ({ k, tx, ty, w: wc, h: hc }) };
   }
 
-  RZ.arbol = { disponer, montar, foto, W, H };
+  RZ.arbol = { disponer, montar, foto, cinta, W, H };
 })();

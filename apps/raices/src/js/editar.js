@@ -85,13 +85,14 @@
     const titulo = p ? "Editar a " + esc(M.nombreCorto(p)) : r ? `Añadir ${r.titulo} de ${esc(M.nombreCorto(base))}` : yo ? "Empieza por ti" : "Añadir una persona";
     // Al añadir un pariente se puede elegir a alguien que ya está
     const candidatos = r ? d.personas.filter((x) => x.id !== de).sort((a, b) => M.nombre(a).localeCompare(M.nombre(b), "es")) : [];
-    const v = p || { nombre: "", apellidos: r ? apellidosSugeridos(rel, de, familia) : "", sexo: r ? r.sexo : "", nacimiento: {}, defuncion: {}, fallecida: false, ocupacion: "", notas: "" };
+    const v = p || { nombre: "", apellidos: r ? apellidosSugeridos(rel, de, familia) : "", alias: "", sexo: r ? r.sexo : "", nacimiento: {}, defuncion: {}, fallecida: false, ocupacion: "", notas: "" };
     const familias = rel === "hijo" ? M.familiasComoConyuge(d, de) : [];
     const cuerpo = `${datalistLugares()}
       ${candidatos.length ? campo("¿Quién?", `<select name="existente" class="selector" data-cambio="verExistente"><option value="">Una persona nueva</option>${candidatos.map((x) => `<option value="${esc(x.id)}">${esc(M.nombre(x))}${M.anos(x) ? " (" + esc(M.anos(x)) + ")" : ""}</option>`).join("")}</select>`) : ""}
       ${familias.length > 1 ? campo("Con", `<select name="familia" class="selector">${familias.map((f) => { const o = M.persona(d, M.otro(f, de)); return `<option value="${esc(f.id)}" ${f.id === familia ? "selected" : ""}>${o ? esc(M.nombre(o)) : "Pareja desconocida"}</option>`; }).join("")}</select>`) : ""}
       <div class="campos-nuevos">
         <div class="dos">${campo("Nombre", texto("nombre", v.nombre, 'autocapitalize="words"'))}${campo("Apellidos", texto("apellidos", v.apellidos, 'autocapitalize="words"'))}</div>
+        ${campo("Alias", texto("alias", M.alias(v), 'placeholder="Su mote o cómo le llamaban: Lauri, el Chato, la Nena…" autocapitalize="words"'))}
         ${sexo(v.sexo)}
         <div class="dos">${fecha("nac_fecha", "Nacimiento", v.nacimiento.fecha)}${lugar("nac_lugar", "Lugar de nacimiento", v.nacimiento.lugar)}</div>
         <label class="casilla"><input type="checkbox" name="fallecida" data-cambio="verFallecida" ${M.fallecida(v) ? "checked" : ""}> Ha fallecido</label>
@@ -104,7 +105,7 @@
     formulario(titulo, cuerpo, async (f) => {
       const existente = f.existente && f.existente.value;
       const datos = {
-        nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), sexo: f.sexo.value,
+        nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), alias: M.alias({ alias: f.alias.value }), sexo: f.sexo.value,
         nacimiento: { fecha: leerFecha(f.nac_fecha.value), lugar: f.nac_lugar.value.trim() },
         fallecida: f.fallecida.checked,
         defuncion: f.fallecida.checked ? { fecha: leerFecha(f.def_fecha.value), lugar: f.def_lugar.value.trim() } : { fecha: "", lugar: "" },
@@ -361,7 +362,7 @@
       <div class="lista elegir-lista" id="elegir-lista"></div>`);
     const pintar = () => {
       const q = F.sinAcentos($("#elegir-q").value.trim());
-      const xs = todos.filter((p) => !q || F.sinAcentos(M.nombre(p)).includes(q)).slice(0, 60);
+      const xs = todos.filter((p) => !q || F.sinAcentos(M.buscable(p)).includes(q)).slice(0, 60);
       $("#elegir-lista").innerHTML = (d.ajustes.yo && !q ? `<button type="button" class="persona-fila" data-a="irPersona" data-id="${esc(d.ajustes.yo)}">${RZ.arbol.foto(M.persona(d, d.ajustes.yo))}<span class="pf-texto"><b>Tú</b><small>${esc(M.nombre(M.persona(d, d.ajustes.yo)))}</small></span></button>` : "") +
         xs.map((p) => `<button type="button" class="persona-fila" data-a="irPersona" data-id="${esc(p.id)}">${RZ.arbol.foto(p)}<span class="pf-texto"><b>${esc(M.nombre(p))}</b><small>${esc(M.anos(p) || "\u00a0")}</small></span></button>`).join("");
       RZ.adjuntos.pintar($("#elegir-lista"));

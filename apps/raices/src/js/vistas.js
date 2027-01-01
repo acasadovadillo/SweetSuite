@@ -39,7 +39,7 @@
   // (con «accion», un botón al lado del enlace: nunca uno dentro de otro)
   const filaPersona = (p, extra = "", accion = "") => {
     if (!p) return "";
-    const dentro = `${foto(p)}<span class="pf-texto"><b>${esc(M.nombre(p))}</b><small>${esc([M.anos(p), extra].filter(Boolean).join(" · ") || "\u00a0")}</small></span>`;
+    const dentro = `${foto(p)}<span class="pf-texto"><b>${esc(M.nombre(p))}${M.alias(p) ? ` <i class="alias">«${esc(M.alias(p))}»</i>` : ""}</b><small>${esc([M.anos(p), extra].filter(Boolean).join(" · ") || "\u00a0")}</small></span>`;
     return accion ? `<div class="persona-fila con-accion"><a class="pf-enlace" href="#persona/${esc(p.id)}">${dentro}</a>${accion}</div>`
       : `<a class="persona-fila" href="#persona/${esc(p.id)}">${dentro}</a>`;
   };
@@ -121,7 +121,7 @@
       const d = S.doc;
       if (!d.personas.length) return bienvenida();
       const q = F.sinAcentos(busca);
-      let xs = d.personas.filter((p) => (!q || F.sinAcentos(M.nombre(p) + " " + (p.nacimiento.lugar || "") + " " + (p.ocupacion || "")).includes(q)) &&
+      let xs = d.personas.filter((p) => (!q || F.sinAcentos(M.buscable(p) + " " + (p.nacimiento.lugar || "") + " " + (p.ocupacion || "")).includes(q)) &&
         (!apellido || (p.apellidos || "").split(/\s+/)[0] === apellido));
       const cmp = orden === "nacimiento" ? (a, b) => F.orden(a.nacimiento.fecha) - F.orden(b.nacimiento.fecha) || M.nombre(a).localeCompare(M.nombre(b), "es")
         : orden === "nombre" ? (a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es") || (a.apellidos || "").localeCompare(b.apellidos || "", "es")
@@ -132,7 +132,7 @@
       return `${cabeza("Personas", `${plural(d.personas.length, "persona", "personas")} · ${plural(M.generaciones(d), "generación", "generaciones")}`,
           `<button class="btn primario" data-a="nuevaPersona">${I.mas}Añadir persona</button>`)}
         <div class="lista-cab">
-          <label class="rz-buscar">${I.buscar}<input type="search" id="buscar-personas" placeholder="Nombre, lugar u oficio…" value="${esc(busca)}" data-on="buscarPersonas" aria-label="Buscar personas" autocomplete="off"></label>
+          <label class="rz-buscar">${I.buscar}<input type="search" id="buscar-personas" placeholder="Nombre, alias, lugar u oficio…" value="${esc(busca)}" data-on="buscarPersonas" aria-label="Buscar personas" autocomplete="off"></label>
           <select class="selector" data-cambio="ordenPersonas" aria-label="Ordenar">${[["apellidos", "Por apellidos"], ["nombre", "Por nombre"], ["nacimiento", "Por nacimiento"]].map(([k, t]) => `<option value="${k}" ${k === orden ? "selected" : ""}>${t}</option>`).join("")}</select>
         </div>
         ${ap.length > 1 ? `<div class="chips" role="group" aria-label="Apellidos">${ap.map(([a, n]) => `<button type="button" class="chip ${a === apellido ? "activo" : ""}" data-a="filtroApellido" data-k="${esc(a)}" aria-pressed="${a === apellido}">${esc(a)} <small>${n}</small></button>`).join("")}</div>` : ""}
@@ -170,6 +170,7 @@
       return `<section class="ficha-cab">
           <button type="button" class="ficha-foto" data-a="cambiarFoto" data-id="${esc(p.id)}" aria-label="${p.foto ? "Cambiar la foto" : "Poner una foto"}">${foto(p, "grande")}<i>${I.editar}</i></button>
           <div class="ficha-titulo"><h1>${esc(M.nombre(p))}</h1>
+            ${M.alias(p) ? `<p class="ficha-alias">${M.fallecida(p) ? "Le llamaban" : "Le llaman"} «${esc(M.alias(p))}»</p>` : ""}
             <p>${[rel && `<span class="chip activo">${esc(rel)}</span>`, esc(M.anos(p)), edad && esc(edad), p.ocupacion && esc(p.ocupacion)].filter(Boolean).join(" <span class='sep'>·</span> ")}</p>
             <div class="botones"><button class="btn primario" data-a="editarPersona" data-id="${esc(p.id)}">${I.editar}Editar</button>
               <a class="btn" href="#arbol/${esc(p.id)}">${I.arbol}Árbol</a>

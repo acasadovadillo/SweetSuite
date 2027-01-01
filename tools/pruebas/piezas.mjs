@@ -570,6 +570,69 @@ await prueba("el árbol: los casados llevan dos alianzas en su nudo; las parejas
   return true;
 });
 
+await prueba("Raíces: el alias (el mote) se limpia, se busca y pasa por GEDCOM (NICK)", () => {
+  const RM = crz.RZ.modelo;
+  const d = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
+  const p = RM.nuevaPersona(d, { nombre: "Laurentino", apellidos: "Casado", sexo: "h", alias: " «Lauri» " });
+  d.ajustes.yo = p.id;
+  if (RM.alias(p) !== "Lauri" || !RM.buscable(p).includes("Lauri")) throw new Error("alias " + RM.alias(p));
+  if (RM.alias({ nombre: "X" }) !== "") throw new Error("sin alias");
+  const ged = RZG.escribir(d, { usuario: "prueba" });
+  if (!/2 NICK «?Lauri/.test(ged)) throw new Error("no sale NICK");
+  const v = RZG.leer(ged).personas[0];
+  if (RM.alias(v) !== "Lauri") throw new Error("no vuelve: " + v.alias);
+  // Un GEDCOM de fuera, con el NICK en el nombre
+  const w = RZG.leer("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Josefa /Herrero/\n2 NICK la Pepa\n0 TRLR\n").personas[0];
+  if (w.alias !== "la Pepa") throw new Error("NICK de fuera: " + w.alias);
+  return true;
+});
+
+await prueba("Raíces: la cinta lleva nombre y primer apellido, nacimiento y defunción con su cruz, y se adapta si no cabe", () => {
+  const c = crz.RZ.arbol.cinta, F = crz.RZ.fechas;
+  if (F.corta("1965-06-11") !== "11 jun 1965" || F.corta("1965-06") !== "jun 1965" || F.corta("~1890") !== "h. 1890" || F.corta("1880/1890") !== "h. 1880") throw new Error("fechas cortas");
+  const p = (x) => Object.assign({ nombre: "", apellidos: "", nacimiento: { fecha: "" }, defuncion: { fecha: "" }, fallecida: false }, x);
+  const a = c(p({ nombre: "Laurentino", apellidos: "Casado Fariñas", nacimiento: { fecha: "1965" }, defuncion: { fecha: "2024" }, fallecida: true }));
+  if (a.nombre !== "Laurentino Casado" || a.lineas.join("|") !== "n. 1965 · † 2024" || a.letra !== 13.5) throw new Error("corta: " + JSON.stringify(a));
+  const b = c(p({ nombre: "José", apellidos: "Martín", nacimiento: { fecha: "1925-03-12" }, defuncion: { fecha: "2004-11-03" }, fallecida: true }));
+  if (b.lineas.join("|") !== "n. 12 mar 1925|† 3 nov 2004") throw new Error("dos líneas: " + b.lineas.join("|"));
+  const e = c(p({ nombre: "Isabel", apellidos: "Fariñas", fallecida: true }));
+  if (e.lineas.join("|") !== "†") throw new Error("solo la cruz: " + e.lineas.join("|"));
+  const v = c(p({ nombre: "Lucía", apellidos: "Martín", nacimiento: { fecha: "1990-05-14" } }), true);
+  if (v.lineas.join("|") !== "Tú · n. 14 may 1990") throw new Error("tú: " + v.lineas.join("|"));
+  const l = c(p({ nombre: "Bartolomé", apellidos: "Constantinopolitano" })), m = c(p({ nombre: "Maximiliano", apellidos: "Fernández-Villaverde" }));
+  if (!(l.letra < 13.5 && l.letra >= 9.5 && m.letra < 13.5 && m.letra > l.letra - 3)) throw new Error("letra: " + l.letra + " " + m.letra);
+  return true;
+});
+
+await prueba("Raíces: la familia del padre a la izquierda y la de la madre a la derecha, con su lema cada una y el apellido de los cuatro abuelos", () => {
+  const RM = crz.RZ.modelo;
+  const d = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
+  const np = (nombre, apellidos, sexo) => RM.nuevaPersona(d, { nombre, apellidos, sexo }).id;
+  const yo = np("Alberto", "Casado Vadillo", "h"); d.ajustes.yo = yo;
+  const pa = np("Laurentino", "Casado Fariñas", "h"), ma = np("María José", "Vadillo Baeza", "m"); RM.ponerPadre(d, yo, pa); RM.ponerPadre(d, yo, ma);
+  const ab = np("Laurentino", "Casado Araújo", "h"), aba = np("Isabel", "Fariñas Esteban", "m"); RM.ponerPadre(d, pa, ab); RM.ponerPadre(d, pa, aba);
+  const am = np("Francisco", "Vadillo Gil", "h"), ama = np("Elena", "Baeza Ruiz", "m"); RM.ponerPadre(d, ma, am); RM.ponerPadre(d, ma, ama);
+  // Tíos, primos y tíos abuelos de las dos ramas, con sus parejas
+  const tp = np("Guadalupe", "Casado Fariñas", "m"); RM.ponerHijo(d, ab, tp); RM.ponerPareja(d, tp, np("José", "Muñoz", "h")); const pp = np("Mario", "Muñoz Casado", "h"); RM.ponerHijo(d, tp, pp);
+  const tap = np("María del Carmen", "Fariñas Esteban", "m"); RM.ponerHermano(d, aba, tap);
+  const tm = np("Rosa", "Vadillo Baeza", "m"); RM.ponerHijo(d, am, tm); RM.ponerPareja(d, tm, np("Andrés", "Gil", "h")); const pm = np("Lucas", "Gil Vadillo", "h"); RM.ponerHijo(d, tm, pm);
+  const tam = np("Ramón", "Baeza Ruiz", "h"); RM.ponerHermano(d, ama, tam);
+  const r = crz.RZ.arbol.disponer(d, yo, { todos: true });
+  const x = (id) => r.tarjetas.find((t) => t.id === id).x, cx = x(yo);
+  const izq = [pa, ab, aba, tp, pp, tap].filter((id) => !(x(id) < cx)), der = [ma, am, ama, tm, pm, tam].filter((id) => !(x(id) > cx));
+  if (izq.length || der.length) throw new Error("de lado: " + izq.concat(der).map((id) => d.personas.find((p) => p.id === id).nombre).join(", "));
+  // Lo de la madre, todo a la derecha de lo del padre
+  if (Math.max(...[pa, ab, aba, tp, pp, tap].map(x)) >= Math.min(...[ma, am, ama, tm, pm, tam].map(x))) throw new Error("las dos mitades se mezclan");
+  const lemas = r.lemas.map((l) => l.texto).join("|"), linajes = r.linajes.map((l) => l.texto).join("|");
+  if (lemas !== "Familia Casado|Familia Vadillo" || !(r.lemas[0].x < r.lemas[1].x)) throw new Error("lemas: " + lemas);
+  if (linajes !== "Casado|Fariñas|Vadillo|Baeza") throw new Error("linajes: " + linajes);
+  // Sin los dos padres, un solo lema, el de la persona
+  const solo = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
+  const s1 = RM.nuevaPersona(solo, { nombre: "Ana", apellidos: "Prieto López", sexo: "m" }).id;
+  const r2 = crz.RZ.arbol.disponer(solo, s1, { todos: true });
+  return r2.lemas.map((l) => l.texto).join("|") === "Familia Prieto" && !r2.linajes.length;
+});
+
 // ── Friki: los nombres y las imágenes ──────────────────────────────────────
 console.log("\nFriki: los nombres de las wikis y las imágenes que se dejan pasar");
 const cfk = contexto({ FK: {}, URLSearchParams, AbortController });

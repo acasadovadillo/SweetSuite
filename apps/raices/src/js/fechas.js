@@ -109,6 +109,16 @@
     if (a == null) return "";
     return (normal(s) && /^[~<>]/.test(s) ? (s[0] === "~" ? "h. " : s[0] === "<" ? "a. " : "d. ") : normal(s) && s.includes("/") ? "h. " : "") + a;
   }
+  // La fecha entera pero corta, para las cintas del árbol: «14 may 1965»,
+  // «may 1965», «1965», «h. 1890», «a. 1900»… (lo que no se entiende, su año)
+  function corta(s) {
+    if (!s) return "";
+    if (!normal(s) || s.includes("/")) return anoCorto(s);
+    const pre = s[0] === "~" ? "h. " : s[0] === "<" ? "a. " : s[0] === ">" ? "d. " : "";
+    const x = simple(pre ? s.slice(1) : s);
+    const mes = (m) => MESES[m - 1].slice(0, 3);
+    return pre + (x.d ? x.d + " " + mes(x.m) + " " + x.a : x.m ? mes(x.m) + " " + x.a : String(x.a));
+  }
   // Para ordenar: año, mes y día (lo que falte, a cero)
   function orden(s) {
     if (!s) return Infinity;
@@ -161,5 +171,5 @@
     return deGedSimple(u) || t;
   }
 
-  RZ.fechas = { leer, mostrar, normal, ano, anoCorto, orden, mesDia, aGedcom, deGedcom, MESES, sinAcentos };
+  RZ.fechas = { leer, mostrar, normal, ano, anoCorto, corta, orden, mesDia, aGedcom, deGedcom, MESES, sinAcentos };
 })();

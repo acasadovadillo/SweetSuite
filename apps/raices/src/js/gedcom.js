@@ -82,6 +82,8 @@
         // Los dos apellidos de aquí a veces van uno en SURN y otro detrás
         if (!valor(nm, "GIVN") && !valor(nm, "SURN")) { /* ya está */ }
       }
+      // El mote: NICK, dentro del nombre (lo normal) o suelto
+      const alias = ((nm && valor(nm, "NICK")) || valor(n, "NICK") || "").trim();
       const sexo = { M: "h", F: "m" }[valor(n, "SEX").toUpperCase()] || "";
       const nac = hecho(hijo(n, "BIRT")), def = hecho(hijo(n, "DEAT"));
       const eventos = [];
@@ -95,7 +97,7 @@
       todos(n, "EVEN").forEach((x) => ev("EVEN", "otro", x));
       const occu = todos(n, "OCCU");
       const id = idDe(n.id);
-      personas.push({ id, nombre, apellidos, sexo, nacimiento: nac, defuncion: def,
+      personas.push({ id, nombre, apellidos, alias, sexo, nacimiento: nac, defuncion: def,
         fallecida: !!hijo(n, "DEAT") || !!def.fecha, ocupacion: occu.map((o) => o.valor.trim()).filter(Boolean).join(", "),
         notas: nota(n), foto: null, eventos: eventos.filter((e) => e.fecha || e.lugar || e.nota || e.tipo === "entierro"), creado: ahora, mod: ahora });
       // Las fuentes citadas en la persona o en sus hechos
@@ -156,6 +158,7 @@
       linea(1, "NAME", ((p.nombre || "") + " /" + (p.apellidos || "") + "/").trim());
       if (p.nombre) linea(2, "GIVN", p.nombre);
       if (p.apellidos) linea(2, "SURN", p.apellidos);
+      if ((p.alias || "").trim()) linea(2, "NICK", p.alias.trim());
       if (p.sexo) linea(1, "SEX", p.sexo === "h" ? "M" : "F");
       hecho(1, "BIRT", p.nacimiento);
       if (p.defuncion && (p.defuncion.fecha || p.defuncion.lugar)) hecho(1, "DEAT", p.defuncion);

@@ -9,7 +9,10 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   toques a quien toques. En el centro, uno mismo con sus antepasados arriba y sus descendientes
   abajo, con sus parejas y sus hermanos (y los hijos de estos); alrededor, en
   la fila que le toca a cada uno, los demás: tíos y primos, familia política,
-  otras parejas… Los que aún no tienen parentesco con nadie van abajo del todo,
+  otras parejas… La familia del padre va siempre a la izquierda y la de la
+  madre a la derecha, cada una con su lema («Familia Casado», «Familia
+  Vadillo»), y sobre cada abuelo, una cinta roja con su apellido: los cuatro
+  linajes. Los que aún no tienen parentesco con nadie van abajo del todo,
   bajo la cinta «Sin enlazar todavía», y se enlazan desde el modo Editar
   (en «¿Quién?» se elige a alguien que ya está). Se arrastra y se acerca con la
   rueda o con dos dedos. El botón de las cuatro esquinas, abajo a la derecha
@@ -17,7 +20,10 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   ventana de la app); se sale con el mismo botón o con Esc.
   Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
   hojas, cada persona en un medallón dorado con su nombre en una cinta de
-  pergamino y el lema «Familia …» arriba). Los casados llevan dos alianzas
+  pergamino y el lema «Familia …» arriba). La cinta lleva siempre el nombre
+  con el primer apellido y, debajo, cuándo nació («n. 14 may 1965») y, si
+  ha muerto, la cruz con la fecha («† 3 feb 2024», o la cruz sola si no se
+  sabe); si no cabe, la letra se achica y la cinta crece. Los casados llevan dos alianzas
   de oro cruzadas en el nudo que los une; las parejas sin casar y los
   separados, un nudo sencillo (se cambia en la unión: tipo y separación).
   Tiene dos modos:
@@ -32,6 +38,9 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
 - **Personas:** buscador, orden por apellidos, nacimiento o nombre, y cada
   ficha con sus datos, su vida en una línea de tiempo, sus documentos y su
   familia. El parentesco sale en español («tu tía abuela», «tu primo segundo»).
+  Cada persona puede llevar un **alias** (su mote, cómo le llamaban): sale en
+  su ficha («Le llamaban «Lauri»»), en la lista y en su cinta del árbol, se
+  puede buscar por él y va y viene en GEDCOM como NICK.
 - **Lugares:** los sitios del árbol en un mapa de OpenStreetMap. Se sitúan a
   mano o buscándolos en Nominatim, solo al pulsar «Buscar».
 - **Documentos:** partidas, fotos, cartas o censos, con su archivo (foto o PDF)
