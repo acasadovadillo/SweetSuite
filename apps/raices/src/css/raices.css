@@ -179,6 +179,15 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .arbol-zoom { display: flex; justify-content: flex-end; }
 .arbol-zoom > .icono { position: relative; top: -92px; right: 10px; margin-left: 6px; width: 36px; height: 36px; background: var(--tarjeta); border: 1px solid var(--borde); }
 .arbol-ayuda { margin-top: 10px; }
+/* La pantalla completa: el recuadro ocupa toda la pantalla (por encima de las
+   barras, por debajo de las hojas y los avisos) */
+.arbol-marco.completo { position: fixed; inset: 0; z-index: 30; background: #0b150f; }
+.arbol-marco.completo .arbol-caja { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+.arbol-marco.completo .arbol-zoom { position: absolute; height: auto; z-index: 2;
+  right: calc(10px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+.arbol-marco.completo .arbol-zoom > .icono { top: 0; right: 0; }
+html.arbol-completo, html.arbol-completo body { overflow: hidden; }
+html.arbol-completo main { z-index: 30; }   /* (el contenido, por encima de la barra de arriba y de las pestañas) */
 
 /* ── Listas de personas, documentos y lugares ── */
 .lista-cab { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }

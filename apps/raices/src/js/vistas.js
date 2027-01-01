@@ -22,6 +22,8 @@
     mas: svg('<path d="M12 5v14M5 12h14"/>'),
     menos: svg('<path d="M5 12h14"/>'),
     centrar: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>'),
+    ampliar: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    reducir: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
     editar: svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>'),
     ojo: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'),
     buscar: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
@@ -70,7 +72,7 @@
   // Dos modos: «ver» (la vista previa: tocar a alguien lo pone en el centro)
   // y «editar» (tocar a alguien lo elige y salen los botones para editarlo o
   // añadirle familia). El modo y la persona elegida duran lo que la sesión.
-  let vistaArbol = null, modoArbol = "ver", elegidoArbol = null, claveArbol = "", marcadoArbol = null;
+  let vistaArbol = null, modoArbol = "ver", elegidoArbol = null, claveArbol = "", marcadoArbol = null, completoArbol = false;
   RZ.vistas.arbol = {
     html(arg) {
       const d = S.doc, id = foco(arg);
@@ -85,8 +87,10 @@
             <button type="button" class="icono" data-a="centrarArbol" aria-label="Verlo entero" title="Verlo entero">${I.centrar}</button>
             <a class="btn" href="#persona/${esc(id)}">Ficha</a></div>
         </div>
+        <div class="arbol-marco${completoArbol ? " completo" : ""}">
         <div class="arbol-caja" id="arbol-caja" tabindex="0" aria-label="El árbol de la familia entero. Arrastra para moverte; con la rueda o pellizcando, acercas y alejas."></div>
-        <div class="arbol-zoom"><button type="button" class="icono" data-a="zoomArbol" data-f="1.2" aria-label="Acercar">${I.mas}</button><button type="button" class="icono" data-a="zoomArbol" data-f="0.83" aria-label="Alejar">${I.menos}</button></div>
+        <div class="arbol-zoom"><button type="button" class="icono" data-a="pantallaArbol" aria-label="${completoArbol ? "Salir de la pantalla completa" : "Pantalla completa"}" title="${completoArbol ? "Salir de la pantalla completa (Esc)" : "Pantalla completa"}">${completoArbol ? I.reducir : I.ampliar}</button><button type="button" class="icono" data-a="zoomArbol" data-f="1.2" aria-label="Acercar">${I.mas}</button><button type="button" class="icono" data-a="zoomArbol" data-f="0.83" aria-label="Alejar">${I.menos}</button></div>
+        </div>
         <p class="nota arbol-ayuda">${modoArbol === "editar"
           ? "Toca a alguien para elegirlo: a su alrededor salen los botones para añadirle padre, madre, pareja, hermanos o hijos, y el lápiz para editarlo."
           : "Salen todas las personas, siempre con el árbol entero. Toca a alguien para marcarlo; tócalo otra vez para ver su ficha. Para añadir o cambiar a alguien, pasa a <b>Editar</b>."}</p>`;
@@ -287,7 +291,28 @@
     },
   };
 
+  // La pantalla completa: el recuadro del árbol ocupa toda la pantalla. Donde
+  // se puede (el ordenador, el iPad, Android), también a pantalla completa de
+  // verdad, sin la barra del navegador; en el iPhone, toda la ventana de la app
+  function pantallaArbol(si) {
+    if (si === completoArbol) return;
+    completoArbol = si;
+    document.documentElement.classList.toggle("arbol-completo", si);
+    const raiz = document.documentElement;
+    if (si && raiz.requestFullscreen && !document.fullscreenElement) raiz.requestFullscreen().catch(() => {});
+    if (!si && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    RZ.app.render(true);
+    // El recuadro cambia de tamaño: se vuelve a ver el árbol entero
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (vistaArbol) vistaArbol.encajar(true); const b = $('[data-a="pantallaArbol"]'); if (b) b.focus(); }));
+  }
+  // Al salir con Esc o con el gesto del sistema, o al irse a otra pantalla
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && completoArbol) pantallaArbol(false); });
+  // (antes que nadie: si hay una hoja abierta, Esc la cierra a ella y nada más)
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && completoArbol && !document.querySelector(".hoja.abierta")) pantallaArbol(false); }, true);
+  window.addEventListener("hashchange", () => { if (completoArbol && !/^#arbol/.test(location.hash || "#arbol")) pantallaArbol(false); });
+
   Object.assign(RZ.acc, {
+    pantallaArbol: () => pantallaArbol(!completoArbol),
     centrarArbol: () => vistaArbol && vistaArbol.encajar(true),
     zoomArbol: (el) => vistaArbol && vistaArbol.zoom(+el.dataset.f),
     enfocar: (el) => { elegidoArbol = el.dataset.id; location.hash = "#arbol/" + el.dataset.id; },

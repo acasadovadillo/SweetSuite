@@ -25,7 +25,7 @@
 (function () {
   "use strict";
   const E = window.SweetEntorno, L = window.SweetLlavero, T = window.SweetTema;
-  const VERSION = "1.37.0";
+  const VERSION = "1.38.0";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fallo = (msg, code) => { const e = new Error(msg); e.code = code; return e; };
@@ -577,6 +577,7 @@
       f = document.createElement("iframe");
       f.id = "marco-" + id;
       f.title = app.nombre;
+      f.allow = "fullscreen";    // para que el árbol de Raíces, por ejemplo, pueda verse a pantalla completa
       f.src = app.ruta + "index.html";
       vigilarMarco(f);
       $("#marcos").appendChild(f);

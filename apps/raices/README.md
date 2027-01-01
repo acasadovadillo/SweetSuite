@@ -12,7 +12,9 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   otras parejas… Los que aún no tienen parentesco con nadie van abajo del todo,
   bajo la cinta «Sin enlazar todavía», y se enlazan desde el modo Editar
   (en «¿Quién?» se elige a alguien que ya está). Se arrastra y se acerca con la
-  rueda o con dos dedos.
+  rueda o con dos dedos. El botón de las cuatro esquinas, abajo a la derecha
+  del recuadro, lo abre a **pantalla completa** (en el iPhone, toda la
+  ventana de la app); se sale con el mismo botón o con Esc.
   Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
   hojas, cada persona en un medallón dorado con su nombre en una cinta de
   pergamino y el lema «Familia …» arriba). Los casados llevan dos alianzas
