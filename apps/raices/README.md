@@ -15,7 +15,9 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   rueda o con dos dedos.
   Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
   hojas, cada persona en un medallón dorado con su nombre en una cinta de
-  pergamino y el lema «Familia …» arriba).
+  pergamino y el lema «Familia …» arriba). Los casados llevan dos alianzas
+  de oro cruzadas en el nudo que los une; las parejas sin casar y los
+  separados, un nudo sencillo (se cambia en la unión: tipo y separación).
   Tiene dos modos:
   - **Vista previa:** al tocar a alguien se marca (brilla y sale arriba, y la
     vista va hasta él si no se ve); si ya lo está, se abre su ficha.

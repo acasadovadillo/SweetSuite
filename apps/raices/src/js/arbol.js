@@ -51,6 +51,9 @@
   // Una rama de lado a lado (la de una pareja), algo arqueada; «alto», cuánto sube
   const cruzar = (ramas, x0, x1, y, alto = 12) => ramas.push([x0, y, x0 + (x1 - x0) / 3, y - alto, x0 + (2 * (x1 - x0)) / 3, y - alto, x1, y]);
 
+  // Los casados (y no separados) llevan dos alianzas en su nudo; las demás parejas, el nudo
+  const casados = (f) => !!f && f.tipo !== "pareja" && !f.separacion;
+
   // Una rama de un pariente que queda lejos: baja hasta el hueco entre las dos
   // filas («yHueco»), va por él de lado a lado y baja hasta (x1, y1). Así no
   // atraviesa los medallones de la fila de arriba.
@@ -75,10 +78,10 @@
   }
   // Dos de la misma fila (hermanos sin padres a la vista, o pareja que no está
   // al lado): una rama por el hueco de encima que baja a cada uno
-  function unirEnFila(ramas, nudos, xa, xb, yFila, pareja) {
+  function unirEnFila(ramas, nudos, xa, xb, yFila, pareja, f) {
     const yh = yFila - GY / 2 - 4;
     bus(ramas, [xa, xb], yh, yFila);
-    if (pareja) nudos.push([(xa + xb) / 2, yh - 3]);
+    if (pareja) nudos.push([(xa + xb) / 2, yh - 3, casados(f)]);
   }
 
   // Hermanos sin padres a la vista: una rama por encima de todos («yb»), de la
@@ -157,15 +160,15 @@
       const cxs = [];
       if (r.p) { cxs.push(x + r.p.ancho / 2); colocarRama(r.p, x + r.p.ancho / 2, nivel + 1); x += r.p.ancho + GX; }
       if (r.m) { cxs.push(x + r.m.ancho / 2); colocarRama(r.m, x + r.m.ancho / 2, nivel + 1); }
-      unirPadres(cxs, -(nivel + 1) * FILA, [cx], y);
+      unirPadres(cxs, -(nivel + 1) * FILA, [cx], y, M.padres(d, r.id).familia);
     }
     // La pareja de arriba (o el padre solo) con sus hijos de abajo
-    function unirPadres(cxsPadres, yPadres, cxsHijos, yHijos) {
+    function unirPadres(cxsPadres, yPadres, cxsHijos, yHijos, f) {
       const medio = yPadres + H / 2;
       if (cxsPadres.length === 2) {
         const [a, b] = cxsPadres, xBaja = (a + b) / 2;
         cruzar(ramas, a + W / 2 - 4, b - W / 2 + 4, medio);
-        nudos.push([xBaja, medio - 9]);
+        nudos.push([xBaja, medio - 9, casados(f)]);
         cxsHijos.forEach((x) => bajarLejos(ramas, xBaja, medio - 9, x, yHijos, yHijos - GY / 2));
       } else cxsHijos.forEach((x) => bajarLejos(ramas, cxsPadres[0], yPadres + H - 4, x, yHijos, yHijos - GY / 2));
     }
@@ -189,13 +192,13 @@
       const xP = x + W / 2;
       poner(b.id, x, y, Object.assign({ mas: b.mas }, extra));
       const xsPareja = [];
-      b.parejas.forEach((pid) => {
+      b.parejas.forEach((pid, i) => {
         if (!pid) { xsPareja.push(null); return; }
         x += W + GX;
         xsPareja.push(x + W / 2);
         poner(pid, x, y, { pareja: true });
         cruzar(ramas, x - GX - 4, x + 4, y + H / 2);
-        nudos.push([x - GX / 2, y + H / 2 - 9]);
+        nudos.push([x - GX / 2, y + H / 2 - 9, casados(b.fams[i])]);
       });
       // Los hijos de cada pareja, debajo y en su orden
       const todos = b.grupos.flat();
@@ -247,7 +250,7 @@
       const cxs = [];
       if (rp) { cxs.push(x + rp.ancho / 2); colocarRama(rp, x + rp.ancho / 2, 1); x += rp.ancho + GX; }
       if (rm) { cxs.push(x + rm.ancho / 2); colocarRama(rm, x + rm.ancho / 2, 1); }
-      unirPadres(cxs, -FILA, cxsHermanos, 0);
+      unirPadres(cxs, -FILA, cxsHermanos, 0, familia);
     } else if (hermanos.length) {
       // Hermanos sin padres a la vista: cuelgan de una misma rama
       const yb = -GY / 2 - 4;
@@ -274,7 +277,7 @@
       function ancla(id) {
         for (const f of M.familiasComoHijo(d, id)) { const c = f.conyuges.find((c) => c && puestos.has(c)); if (c) return { tipo: "hijo", f, de: donde(c), fila: donde(c).y + FILA }; }
         for (const f of M.familiasComoConyuge(d, id)) { const h = f.hijos.find((h) => puestos.has(h)); if (h) return { tipo: "padre", f, de: donde(h), fila: donde(h).y - FILA }; }
-        for (const f of M.familiasComoConyuge(d, id)) { const o = M.otro(f, id); if (o && puestos.has(o)) return { tipo: "pareja", de: donde(o), fila: donde(o).y }; }
+        for (const f of M.familiasComoConyuge(d, id)) { const o = M.otro(f, id); if (o && puestos.has(o)) return { tipo: "pareja", f, de: donde(o), fila: donde(o).y }; }
         for (const f of M.familiasComoHijo(d, id)) { const h = f.hijos.find((h) => h !== id && puestos.has(h)); if (h) return { tipo: "hermano", de: donde(h), fila: donde(h).y }; }
         return null;
       }
@@ -307,7 +310,7 @@
           const [x0, y0] = salida(an.f, g.tarjetas);
           bajarLejos(a.ramas, x0, y0, an.de.x + W / 2, an.de.y, an.de.y - GY / 2);
         } else {
-          unirEnFila(a.ramas, a.nudos, an.de.x + W / 2, yoT.x + W / 2, yoT.y, an.tipo === "pareja");
+          unirEnFila(a.ramas, a.nudos, an.de.x + W / 2, yoT.x + W / 2, yoT.y, an.tipo === "pareja", an.f);
         }
         g.tarjetas.forEach((t) => puestos.add(t.id));
       }
@@ -401,16 +404,25 @@
         const lado = (k + i) % 2 ? 1 : -1;
         const giro = (a * 180) / Math.PI + lado * (42 + azar(semilla + 1) * 30);
         const e = (0.75 + azar(semilla + 2) * 0.5).toFixed(2);
+        // (sin hojas encima de los nudos ni de las alianzas)
+        if (nudos.some((n) => Math.abs(n[0] - x) < 26 && Math.abs(n[1] - y) < 20)) continue;
         hojas.push(`<use href="#rz-hoja" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${giro.toFixed(0)}) scale(${e})"/>`);
         // A veces, un brote de tres hojas pequeñas
         if (azar(semilla + 3) > 0.72) hojas.push(`<use href="#rz-brote" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(giro + lado * 20).toFixed(0)}) scale(${(e * 0.8).toFixed(2)})"/>`);
       }
     });
-    const nudo = nudos.map(([x, y]) => `<use href="#rz-nudo" x="${x}" y="${y}"/>`).join("");
+    const nudo = nudos.map(([x, y, anillos]) => `<use href="#${anillos ? "rz-alianzas" : "rz-nudo"}" x="${x}" y="${y}"/>`).join("");
     return `<defs>
         <path id="rz-hoja" d="M0 0C5-6 14-7 21-1C14 5 5 5 0 0Z"/>
         <g id="rz-brote"><path d="M0 0L14 0"/><use href="#rz-hoja" transform="translate(14 0) scale(.55)"/><use href="#rz-hoja" transform="translate(8 0) rotate(-50) scale(.5)"/><use href="#rz-hoja" transform="translate(8 0) rotate(50) scale(.5)"/></g>
         <g id="rz-nudo"><circle r="6.5"/><circle r="2.6" class="nudo-centro"/></g>
+        <linearGradient id="rz-oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7a8"/><stop offset=".45" stop-color="#e0bd6a"/><stop offset="1" stop-color="#9c7630"/></linearGradient>
+        <g id="rz-alianzas"><g transform="scale(1.5)">
+          <circle fill="none" stroke="#2a1f0c" stroke-width="4.4" cx="-5" cy="0" r="7.2"/><circle fill="none" stroke="url(#rz-oro)" stroke-width="2.5" cx="-5" cy="0" r="7.2"/>
+          <circle fill="none" stroke="#2a1f0c" stroke-width="4.4" cx="5" cy="0" r="7.2"/><circle fill="none" stroke="url(#rz-oro)" stroke-width="2.5" cx="5" cy="0" r="7.2"/>
+          <path fill="none" stroke="#2a1f0c" stroke-width="4.4" d="M-1.62 -6.36A7.2 7.2 0 0 1 1.36 -3.38"/><path fill="none" stroke="url(#rz-oro)" stroke-width="2.5" d="M-1.62 -6.36A7.2 7.2 0 0 1 1.36 -3.38"/>
+          <path fill="none" stroke="#fff6d8" stroke-width="1" stroke-linecap="round" opacity=".85" d="M-10.64 -2.05A6 6 0 0 1 -8 -5.2M2.95 -5.64A6 6 0 0 1 7.05 -5.64"/>
+        </g></g>
         ${FONDO}
       </defs>
       <rect class="fondo" x="${fondo.x}" y="${fondo.y}" width="${fondo.w}" height="${fondo.h}" fill="url(#rz-fondo)"/>

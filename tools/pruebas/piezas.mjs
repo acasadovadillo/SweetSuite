@@ -549,6 +549,27 @@ await prueba("el árbol: ninguna rama pasa por encima de un medallón ni de su n
   return true;
 });
 
+await prueba("el árbol: los casados llevan dos alianzas en su nudo; las parejas y los separados, el nudo de siempre", () => {
+  const RM = crz.RZ.modelo;
+  const d = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
+  const np = (nombre, sexo) => RM.nuevaPersona(d, { nombre, apellidos: "", sexo }).id;
+  const yo = np("Yo", "h"); d.ajustes.yo = yo;
+  const pa = np("Padre", "h"), ma = np("Madre", "m"); RM.ponerPadre(d, yo, pa); RM.ponerPadre(d, yo, ma);
+  const her = np("Hermana", "m"); RM.ponerHermano(d, yo, her); RM.ponerPareja(d, her, np("Cuñado", "h"));
+  RM.ponerPareja(d, yo, np("Novia", "m"));
+  const ab = np("Abuelo", "h"); RM.ponerPadre(d, pa, ab);
+  const ex = np("Tío", "h"); RM.ponerHijo(d, ab, ex);
+  RM.ponerPareja(d, ex, np("Exmujer", "m"));
+  const fam = (a) => d.familias.find((f) => f.conyuges.includes(a) && f.conyuges.filter(Boolean).length === 2);
+  fam(yo).tipo = "pareja";
+  fam(ex).separacion = "1990";
+  const r = crz.RZ.arbol.disponer(d, yo, { todos: true });
+  const con = r.nudos.filter((n) => n[2]).length, sin = r.nudos.filter((n) => !n[2]).length;
+  // Casados: los padres y la hermana con su marido. Sin alianzas: yo con mi novia y el tío separado
+  if (con !== 2 || sin !== 2) throw new Error("alianzas " + con + ", nudos " + sin);
+  return true;
+});
+
 // ── Friki: los nombres y las imágenes ──────────────────────────────────────
 console.log("\nFriki: los nombres de las wikis y las imágenes que se dejan pasar");
 const cfk = contexto({ FK: {}, URLSearchParams, AbortController });
