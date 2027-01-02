@@ -1249,6 +1249,12 @@ async function main() {
       const alto = Q("#arbol-caja").clientHeight;
       Q('[data-a="pantallaArbol"]').click();
       await hasta(() => Q(".arbol-marco.completo") && Q("#arbol-caja").clientHeight === W.innerHeight && d.querySelectorAll("#arbol-caja .medallon").length === Al.S.doc.personas.length);
+      // …sin la barra lateral, y con Vista previa / Editar dentro, sin salir de ella
+      if (W.getComputedStyle(Q(".lateral")).display !== "none") throw new Error("la barra lateral sale en pantalla completa");
+      Q('.arbol-modo-completo [data-v="editar"]').click();
+      await hasta(() => Q(".arbol-marco.completo") && Q('.arbol-modo-completo [data-v="editar"].activo') && Q("#arbol-caja .medallon.editable, #arbol-caja .ed-mas, #arbol-caja [data-a^='ed']"));
+      Q('.arbol-modo-completo [data-v="ver"]').click();
+      await hasta(() => Q(".arbol-marco.completo") && Q('.arbol-modo-completo [data-v="ver"].activo'));
       d.dispatchEvent(new W.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       await hasta(() => !Q(".arbol-marco.completo") && Q("#arbol-caja").clientHeight === alto);
       const completa = true;

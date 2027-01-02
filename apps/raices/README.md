@@ -11,12 +11,17 @@ El **árbol genealógico** de la familia. Vive dentro de SweetSuite
   la fila que le toca a cada uno, los demás: tíos y primos, familia política,
   otras parejas… La familia del padre va siempre a la izquierda y la de la
   madre a la derecha, y sobre cada abuelo, una cinta roja con su apellido:
-  los cuatro linajes. Los que aún no tienen parentesco con nadie van abajo del todo,
+  los cuatro linajes. Se coloca primero a los parientes más cercanos (los tíos
+  antes que los tíos abuelos), así cada grupo de hermanos va junto sea cual
+  sea el orden en que se añadieron; los abuelos se centran sobre todos sus
+  hijos, y cada rama llega al medallón de su persona, no a sus alianzas. Los que aún no tienen parentesco con nadie van abajo del todo,
   bajo la cinta «Sin enlazar todavía», y se enlazan desde el modo Editar
   (en «¿Quién?» se elige a alguien que ya está). Se arrastra y se acerca con la
   rueda o con dos dedos. El botón de las cuatro esquinas, abajo a la derecha
   del recuadro, lo abre a **pantalla completa** (en el iPhone, toda la
-  ventana de la app); se sale con el mismo botón o con Esc.
+  ventana de la app), sin la barra lateral y con Vista previa / Editar arriba a
+  la izquierda para cambiar de modo sin salir; se sale con el mismo botón o
+  con Esc.
   Se dibuja como un **tapiz bordado antiguo** (fondo verde tejido, ramas con
   hojas, cada persona en un medallón dorado con su nombre en una cinta de
   pergamino). La cinta lleva siempre el nombre

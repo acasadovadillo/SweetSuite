@@ -73,6 +73,9 @@
   // y «editar» (tocar a alguien lo elige y salen los botones para editarlo o
   // añadirle familia). El modo y la persona elegida duran lo que la sesión.
   let vistaArbol = null, modoArbol = "ver", elegidoArbol = null, claveArbol = "", marcadoArbol = null, completoArbol = false;
+  // Vista previa / Editar (arriba, y también dentro de la pantalla completa)
+  const modos = () => `<div class="segmentado modo-arbol" role="radiogroup" aria-label="Modo del árbol">${[["ver", I.ojo + "Vista previa"], ["editar", I.editar + "Editar"]].map(([k, t]) =>
+    `<button type="button" class="${modoArbol === k ? "activo" : ""}" data-a="modoArbol" data-v="${k}" role="radio" aria-checked="${modoArbol === k}">${t}</button>`).join("")}</div>`;
   RZ.vistas.arbol = {
     html(arg) {
       const d = S.doc, id = foco(arg);
@@ -82,12 +85,12 @@
       return `<div class="arbol-cab">
           <button type="button" class="arbol-quien" data-a="elegirPersona" data-ir="arbol">${foto(p)}<span><b>${esc(M.nombre(p))}</b><small>${esc([rel, M.anos(p)].filter(Boolean).join(" · ") || "Toca para buscar a otra persona")}</small></span>${I.buscar}</button>
           <div class="arbol-controles">
-            <div class="segmentado modo-arbol" role="radiogroup" aria-label="Modo del árbol">${[["ver", I.ojo + "Vista previa"], ["editar", I.editar + "Editar"]].map(([k, t]) =>
-              `<button type="button" class="${modoArbol === k ? "activo" : ""}" data-a="modoArbol" data-v="${k}" role="radio" aria-checked="${modoArbol === k}">${t}</button>`).join("")}</div>
+            ${modos()}
             <button type="button" class="icono" data-a="centrarArbol" aria-label="Verlo entero" title="Verlo entero">${I.centrar}</button>
             <a class="btn" href="#persona/${esc(id)}">Ficha</a></div>
         </div>
         <div class="arbol-marco${completoArbol ? " completo" : ""}">
+        ${completoArbol ? `<div class="arbol-modo-completo">${modos()}</div>` : ""}
         <div class="arbol-caja" id="arbol-caja" tabindex="0" aria-label="El árbol de la familia entero. Arrastra para moverte; con la rueda o pellizcando, acercas y alejas."></div>
         <div class="arbol-zoom"><button type="button" class="icono" data-a="pantallaArbol" aria-label="${completoArbol ? "Salir de la pantalla completa" : "Pantalla completa"}" title="${completoArbol ? "Salir de la pantalla completa (Esc)" : "Pantalla completa"}">${completoArbol ? I.reducir : I.ampliar}</button><button type="button" class="icono" data-a="zoomArbol" data-f="1.2" aria-label="Acercar">${I.mas}</button><button type="button" class="icono" data-a="zoomArbol" data-f="0.83" aria-label="Alejar">${I.menos}</button></div>
         </div>

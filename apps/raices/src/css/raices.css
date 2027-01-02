@@ -186,6 +186,14 @@ body.vista-persona main, body.vista-documento main, body.vista-lugares main { ma
 .arbol-marco.completo .arbol-zoom > .icono { top: 0; right: 0; }
 html.arbol-completo, html.arbol-completo body { overflow: hidden; }
 html.arbol-completo main { z-index: 30; }   /* (el contenido, por encima de la barra de arriba y de las pestañas) */
+/* Sin la barra lateral, la de arriba ni las pestañas */
+html.arbol-completo .lateral, html.arbol-completo .lateral-velo, html.arbol-completo .barra-sup, html.arbol-completo .tabs { display: none; }
+/* Vista previa / Editar, arriba a la izquierda, del mismo paño que los botones */
+.arbol-modo-completo { position: absolute; z-index: 3; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); }
+.arbol-modo-completo .segmentado { background: rgba(10, 20, 14, .88); border-color: rgba(201, 165, 90, .45); }
+.arbol-modo-completo .segmentado button { color: #d8c79a; }
+.arbol-modo-completo .segmentado button.activo { background: rgba(201, 165, 90, .22); color: #f3e6c2; }
+.arbol-marco.completo .ed-aviso { display: none; }   /* (ya lo dice el botón de Editar) */
 
 /* ── Listas de personas, documentos y lugares ── */
 .lista-cab { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }

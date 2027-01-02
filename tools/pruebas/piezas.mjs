@@ -549,6 +549,40 @@ await prueba("el árbol: ninguna rama pasa por encima de un medallón ni de su n
   return true;
 });
 
+await prueba("el árbol: cada grupo de hermanos va junto (aunque se añadieran en otro orden), los abuelos sobre todos sus hijos y cada rama llega al medallón de su persona, no a las alianzas", () => {
+  const RM = crz.RZ.modelo, Wd = crz.RZ.arbol.W;
+  const d = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };
+  const np = (nombre, sexo) => RM.nuevaPersona(d, { nombre, apellidos: "", sexo }).id;
+  const yo = np("Alberto", "h"); d.ajustes.yo = yo;
+  const pa = np("Laurentino", "h"), ma = np("María José", "m"); RM.ponerPadre(d, yo, pa); RM.ponerPadre(d, yo, ma);
+  const ab = np("Abuelo", "h"), aba = np("Isabel", "m"); RM.ponerPadre(d, pa, ab); RM.ponerPadre(d, pa, aba);
+  // Primero las hermanas de la abuela y sus hijos (con pareja y nietos); luego, los tíos
+  const de = np("Demetria", "m"); RM.ponerHermano(d, aba, de);
+  const mf = np("María del Carmen", "m"); RM.ponerHermano(d, aba, mf); RM.ponerPareja(d, mf, np("Carlos", "h"));
+  RM.ponerHermano(d, aba, np("Dámaso", "h"));
+  const mm = np("María del Carmen M.", "m"); RM.ponerHijo(d, mf, mm); RM.ponerPareja(d, mm, np("Joaquín", "h"));
+  RM.ponerHijo(d, mm, np("Jorge", "h")); RM.ponerHijo(d, mf, np("Marina", "m")); RM.ponerHijo(d, mf, np("Carlos M.", "h"));
+  const gu = np("Guadalupe", "m"); RM.ponerHijo(d, ab, gu); RM.ponerPareja(d, gu, np("José", "h")); RM.ponerHijo(d, gu, np("Mario", "h"));
+  const ic = np("Isabel C.", "m"); RM.ponerHijo(d, ab, ic); RM.ponerPareja(d, ic, np("Francisco José", "h")); RM.ponerHijo(d, ic, np("Miguel", "h"));
+  const fc = np("Francisco", "h"); RM.ponerHijo(d, ab, fc);
+  const r = crz.RZ.arbol.disponer(d, yo, { todos: true });
+  const t = (id) => r.tarjetas.find((c) => c.id === id), nom = (id) => d.personas.find((p) => p.id === id).nombre;
+  // En la fila del padre, entre sus hermanos no se mete nadie que no sea de ellos (sus parejas)
+  const hermanos = [gu, ic, fc, pa], suyos = new Set(hermanos.concat(hermanos.flatMap((h) => RM.familiasComoConyuge(d, h).map((f) => RM.otro(f, h)).filter(Boolean))));
+  const xs = hermanos.map((h) => t(h).x), a0 = Math.min(...xs), a1 = Math.max(...xs);
+  const intruso = r.tarjetas.find((c) => c.y === t(pa).y && c.x > a0 && c.x < a1 && !suyos.has(c.id));
+  if (intruso) throw new Error(nom(intruso.id) + " se mete entre los hermanos del padre");
+  // Los abuelos, centrados sobre sus cuatro hijos
+  const cAbuelos = (t(ab).x + t(aba).x + Wd) / 2, cHijos = (a0 + a1 + Wd) / 2;
+  if (Math.abs(cAbuelos - cHijos) > 1) throw new Error("los abuelos no están sobre sus hijos: " + Math.round(cAbuelos) + " / " + Math.round(cHijos));
+  // Toda rama que llega a la fila de una persona, por encima de su medallón, llega a su centro
+  for (const q of r.ramas) {
+    const c = r.tarjetas.find((c) => Math.abs(q[7] - c.y) < 0.5 && q[6] > c.x - 1 && q[6] < c.x + Wd + 1);
+    if (c && Math.abs(q[6] - (c.x + Wd / 2)) > 1) throw new Error("la rama a " + nom(c.id) + " no llega a su medallón (" + Math.round(q[6] - c.x - Wd / 2) + ")");
+  }
+  return true;
+});
+
 await prueba("el árbol: los casados llevan dos alianzas en su nudo; las parejas y los separados, el nudo de siempre", () => {
   const RM = crz.RZ.modelo;
   const d = { personas: [], familias: [], lugares: [], fuentes: [], documentos: [], ajustes: {} };

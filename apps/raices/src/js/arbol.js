@@ -203,18 +203,20 @@
       });
       // Los hijos de cada pareja, debajo y en su orden
       const todos = b.grupos.flat();
-      if (!todos.length) return;
+      if (!todos.length) return xP;
       const total = todos.reduce((s, h, i) => s + h.ancho + (i ? GX : 0), 0);
       let xh = cx - total / 2;
       b.grupos.forEach((g, i) => {
         if (!g.length) return;
-        const cxs = g.map((h) => { const c = xh + h.ancho / 2; xh += h.ancho + GX; colocarBloque(h, c, nivel + 1); return c; });
+        // (la rama va a cada hijo, no al centro de su fila: si tiene pareja, no a sus alianzas)
+        const cxs = g.map((h) => { const c = xh + h.ancho / 2; xh += h.ancho + GX; return colocarBloque(h, c, nivel + 1); });
         // De dónde baja la rama: entre la persona y esa pareja, o de la persona si va sola
         const xp = xsPareja[i];
         const xBaja = xp != null ? xp - W / 2 - GX / 2 : xP;
         const yBaja = xp != null ? y + H / 2 - 9 : y + H - 4;
         cxs.forEach((c) => bajarLejos(ramas, xBaja, yBaja, c, (nivel + 1) * FILA, (nivel + 1) * FILA - GY / 2));
       });
+      return xP;
     }
 
     // La fila de la persona: hermanos mayores, ella con sus parejas, hermanos menores
@@ -267,6 +269,29 @@
     familias: d.familias.map((f) => Object.assign({}, f, { conyuges: f.conyuges.map((c) => (ids.has(c) ? c : null)), hijos: f.hijos.filter((h) => ids.has(h)) })),
   });
 
+  // Lo lejos que está cada persona de la del centro: un paso por cada padre,
+  // hijo o pareja; dos por un hermano sin padres a la vista (como si se
+  // pasara por ellos)
+  function lejania(d, focoId) {
+    const dist = new Map([[focoId, 0]]), cola = [[0, focoId]];
+    const vecinos = (id) => {
+      const v = [];
+      M.familiasComoHijo(d, id).forEach((f) => {
+        f.conyuges.forEach((c) => c && v.push([c, 1]));
+        if (!f.conyuges.some(Boolean)) f.hijos.forEach((h) => h !== id && v.push([h, 2]));
+      });
+      M.familiasComoConyuge(d, id).forEach((f) => { f.conyuges.forEach((c) => c && c !== id && v.push([c, 1])); f.hijos.forEach((h) => v.push([h, 1])); });
+      return v;
+    };
+    while (cola.length) {
+      cola.sort((a, b) => a[0] - b[0]);
+      const [k, id] = cola.shift();
+      if (k > dist.get(id)) continue;
+      vecinos(id).forEach(([o, c]) => { if (!dist.has(o) || k + c < dist.get(o)) { dist.set(o, k + c); cola.push([k + c, o]); } });
+    }
+    return dist;
+  }
+
   function disponer(d, focoId, { arriba = Infinity, abajo = Infinity, todos = false } = {}) {
     const a = nucleo(d, focoId, arriba, abajo);
     let sueltos = null;
@@ -293,10 +318,66 @@
       }
       const resto = () => d.personas.filter((p) => !puestos.has(p.id));
       const grupoDe = (id, ids) => nucleo(recorte(d, ids), id, Infinity, Infinity);
+      // Se cuelga primero a los parientes más cercanos: los tíos antes que los
+      // tíos abuelos, y estos antes que sus hijos… Así cada grupo de hermanos
+      // queda junto, al lado de su hermano, y lo más lejano va por fuera
+      const lejos = lejania(d, focoId);
+      // Los padres de un grupo de hermanos que acaba de colgarse (los abuelos,
+      // con los tíos recién puestos) estaban centrados sobre el hijo del
+      // núcleo: se llevan sobre todos sus hijos, y se vuelve a bajar la rama a
+      // los que ya estaban. Solo si son lo más alto de su rama (sin padres a la
+      // vista), si sus hijos de antes son todos del núcleo y si caben en su fila
+      const delNucleo = new Set(puestos), recentrados = new Set();
+      function recentrar(f, g) {
+        if (recentrados.has(f.id)) return null;
+        recentrados.add(f.id);
+        const cs = f.conyuges.map((c) => c && donde(c)).filter(Boolean);
+        if (!cs.length || (cs.length === 2 && cs[0].y !== cs[1].y)) return null;
+        if (cs.some((c) => { const x = M.padres(d, c.id); return (x.padre && puestos.has(x.padre.id)) || (x.madre && puestos.has(x.madre.id)); })) return null;
+        const nuevos = new Set(g.tarjetas.map((t) => t.id)), fila = cs[0].y;
+        const hijos = f.hijos.map((h) => a.tarjetas.find((t) => t.id === h)).filter((t) => t && t.y === fila + FILA);
+        const antes = hijos.filter((t) => !nuevos.has(t.id));
+        if (!antes.length || antes.some((t) => !delNucleo.has(t.id))) return null;
+        const x0 = Math.min(...cs.map((c) => c.x)), x1 = Math.max(...cs.map((c) => c.x)) + W;
+        let dx = (Math.min(...hijos.map((t) => t.x)) + Math.max(...hijos.map((t) => t.x)) + W) / 2 - (x0 + x1) / 2;
+        // Sin pisar a nadie de su fila
+        a.tarjetas.forEach((t) => {
+          if (t.y !== fila || cs.includes(t)) return;
+          if (dx < 0 && t.x + W <= x0) dx = Math.max(dx, t.x + W + GX - x0);
+          if (dx > 0 && t.x >= x1) dx = Math.min(dx, t.x - GX - x1);
+        });
+        if (Math.abs(dx) < 1) return null;
+        // Se quitan las ramas que bajaban a los hijos de antes (se siguen desde
+        // donde salían hasta que llegan a su fila)
+        const sal = salida(f, a.tarjetas), fuera = new Set();
+        let puntas = [sal[0] + "," + sal[1]];
+        while (puntas.length) {
+          const siguen = [];
+          a.ramas.forEach((r, i) => {
+            if (fuera.has(i) || !puntas.includes(r[0] + "," + r[1])) return;
+            fuera.add(i);
+            if (r[7] < fila + FILA - 0.5) siguen.push(r[6] + "," + r[7]);
+          });
+          puntas = siguen;
+        }
+        const quedan = a.ramas.filter((r, i) => !fuera.has(i));
+        a.ramas.length = 0; a.ramas.push(...quedan);
+        // Se mueven las tarjetas, la rama de la pareja y su nudo
+        const yMedio = fila + H / 2;
+        a.ramas.forEach((r) => { if (cs.length === 2 && r[1] === yMedio && r[7] === yMedio && r[0] >= x0 && r[6] <= x1) for (let i = 0; i < 8; i += 2) r[i] += dx; });
+        a.nudos.forEach((n) => { if (n[1] === yMedio - 9 && n[0] > x0 && n[0] < x1) n[0] += dx; });
+        cs.forEach((c) => { c.x += dx; });
+        const nueva = salida(f, a.tarjetas);
+        antes.forEach((t) => bajarLejos(a.ramas, nueva[0], nueva[1], t.x + W / 2, t.y, t.y - GY / 2));
+        return nueva;
+      }
       for (let vueltas = 0; vueltas < 5000; vueltas++) {
         const quedan = resto();
         let p = null, an = null;
-        for (const x of quedan) { an = ancla(x.id); if (an) { p = x; break; } }
+        for (const x of quedan) {
+          const e = ancla(x.id);
+          if (e && (!p || (lejos.get(x.id) ?? Infinity) < (lejos.get(p.id) ?? Infinity))) { p = x; an = e; }
+        }
         if (!p) break;
         const g = grupoDe(p.id, new Set(quedan.map((x) => x.id)));
         mover(g, 0, an.fila);
@@ -316,9 +397,11 @@
         g.tarjetas.forEach((t) => { if (!mitad.has(t.id)) mitad.set(t.id, mi); });
         // La rama hasta su pariente, por el hueco entre las filas
         if (an.tipo === "hijo") {
+          // Los padres, centrados sobre todos sus hijos (si nada se lo impide)
+          const sal2 = recentrar(an.f, g) || sal;
           // Hasta la rama de los hermanos (el punto de ella más cercano) o hasta él
-          const e = g.enlace, x1 = Math.min(e.x1, Math.max(e.x0, sal[0]));
-          bajarLejos(a.ramas, sal[0], sal[1], x1, e.y, e.y < an.fila ? e.y : an.fila - GY / 2);
+          const e = g.enlace, x1 = Math.min(e.x1, Math.max(e.x0, sal2[0]));
+          bajarLejos(a.ramas, sal2[0], sal2[1], x1, e.y, e.y < an.fila ? e.y : an.fila - GY / 2);
         } else if (an.tipo === "padre") {
           const [x0, y0] = salida(an.f, g.tarjetas);
           bajarLejos(a.ramas, x0, y0, an.de.x + W / 2, an.de.y, an.de.y - GY / 2);
